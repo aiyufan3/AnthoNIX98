@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+
+# secrets and local settings
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
+.claude/
+.kiro/settings/
+.vscode/
+
+# test output
+playwright-report/
+test-results/
+coverage/
