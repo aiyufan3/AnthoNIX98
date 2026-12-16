@@ -31,3 +31,13 @@
   background: none;
   caret-color: currentcolor;
 }
+
+@media (pointer: coarse) {
+  .terminal__input {
+    min-height: var(--control-height);
+  }
+
+  .terminal__line {
+    align-items: center;
+  }
+}

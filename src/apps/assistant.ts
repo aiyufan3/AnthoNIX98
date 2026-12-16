@@ -1,0 +1,109 @@
+import { answer, type Answer } from '../assistant/answer.ts';
+import { renderBlocks } from '../assistant/blocks.ts';
+import { assistant } from '../assistant/current.ts';
+import { createConversation, type Entry } from '../assistant/conversation.ts';
+import { MAX_QUESTION } from '../assistant/protocol.ts';
+import type { AppContext, AppModule } from '../shell/app.ts';
+import { copyButton } from '../ui/copy.ts';
+import { el } from '../ui/element.ts';
+import { typeOut } from '../ui/typing.ts';
+
+/** Where an answer came from, in a line under it. */
+function sourceLine({ from, sources, fellBack }: Answer): string {
+  const parts = [];
+  if (from === 'model' && !sources.length)
+    parts.push('Not backed by the files (SPURIOUS ATTRACTOR)');
+  else if (sources.length) parts.push(`From the files: ${sources.join(', ')}`);
+  if (fellBack) parts.push('The model could not be reached');
+  return parts.join('. ');
+}
+
+export const mount: AppModule['mount'] = (body, { open, signal }: AppContext) => {
+  const log = el('div', { class: 'chat__log', role: 'log', 'aria-label': 'Conversation' });
+  const input = el('input', {
+    type: 'text',
+    'aria-label': 'Question',
+    maxlength: MAX_QUESTION,
+    autocomplete: 'off',
+    'data-focus': true,
+  });
+  const send = el('button', { type: 'submit', class: 'button' }, 'Ask');
+  const form = el('form', { class: 'chat__form field' }, input, send);
+  const suggestions = el('div', { class: 'row chat__suggestions' });
+
+  const buttonsFor = (given: Answer) => {
+    const about = assistant.facts.filter(({ title }) => given.sources.includes(title));
+    const windows = new Set(about.flatMap(({ window }) => window ?? []));
+    return [
+      copyButton('Copy', () => given.text),
+      ...[...windows].map((id) => {
+        const button = el('button', { type: 'button', class: 'button' }, 'Show me');
+        button.addEventListener('click', () => open(id));
+        return button;
+      }),
+    ];
+  };
+
+  const answerNode = (given: Answer) => {
+    const text = el('div', { class: 'prose' }, ...renderBlocks(given.text));
+    const line = sourceLine(given);
+    const node = el(
+      'div',
+      { class: 'well chat__answer' },
+      text,
+      ...(line ? [el('p', { class: 'chat__source' }, line)] : []),
+      el('div', { class: 'row' }, ...buttonsFor(given)),
+    );
+    return { node, text };
+  };
+
+  // Each entry is drawn once and its answer once, so a new one never disturbs what is already there.
+  const drawn: { waiting?: HTMLElement }[] = [];
+  const draw = (entry: Entry, i: number) => {
+    let row = drawn[i];
+    if (!row) {
+      row = { waiting: el('p', { class: 'chat__waiting' }, 'Looking…') };
+      drawn[i] = row;
+      log.append(el('p', { class: 'chat__question' }, entry.question), row.waiting ?? '');
+      log.scrollTop = log.scrollHeight;
+    }
+    if (!entry.answer || !row.waiting) return;
+    const { node, text } = answerNode(entry.answer);
+    row.waiting.replaceWith(node);
+    delete row.waiting;
+    node.scrollIntoView({ block: 'nearest' });
+    void typeOut(text, signal);
+  };
+
+  const conversation = createConversation(
+    (question, before) => answer(question, before, assistant, signal),
+    () => {
+      if (signal.aborted) return;
+      conversation.entries().forEach(draw);
+      send.disabled = conversation.busy();
+      for (const button of suggestions.querySelectorAll('button')) button.disabled = send.disabled;
+    },
+  );
+
+  for (const question of assistant.suggestions) {
+    const button = el('button', { type: 'button', class: 'button' }, question);
+    button.addEventListener('click', () => {
+      void conversation.ask(question);
+      input.focus();
+    });
+    suggestions.append(button);
+  }
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const question = input.value;
+    // What was typed while an answer is on its way stays in the field.
+    if (conversation.busy() || !question.trim()) return;
+    input.value = '';
+    void conversation.ask(question);
+  });
+
+  log.append(el('p', { class: 'chat__greeting' }, assistant.greeting));
+  body.classList.add('frame__body--flush');
+  body.append(el('div', { class: 'chat' }, log, suggestions, form));
+  if (body.parentElement?.contains(document.activeElement)) input.focus();
+};

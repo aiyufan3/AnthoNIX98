@@ -58,7 +58,7 @@
 .screen__beam {
   position: absolute;
   inset: 0;
-  background: var(--color-on-desktop);
+  background: var(--color-on-terminal);
   animation: collapse 600ms ease-in forwards;
 }
 

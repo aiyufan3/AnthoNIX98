@@ -43,6 +43,24 @@ function denylist(): Rule[] {
   return parseDenylist(readFileSync(file, 'utf8'));
 }
 
+/** A fork's own contact details belong here. The repository itself is scanned in strict mode, and has none. */
+const OWN_DETAILS = 'site.config.ts';
+
+const readStrict = () => (env.SCAN_IDENTITY || gitConfig('scan.identity')) === 'strict';
+
+/** Every branch is scanned, so the lists of every branch count. */
+function listedAssets(): Asset[] {
+  const tips = lines(gitText('for-each-ref', '--format=%(objectname)', 'refs')).map((tip) => {
+    const shown = spawnSync('git', ['show', `${tip}:assets.json`], { cwd: root, encoding: 'utf8' });
+    return shown.status === 0 ? shown.stdout : '';
+  });
+  const file = join(root, 'assets.json');
+  const here = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  return [here, ...new Set(tips)]
+    .filter(Boolean)
+    .flatMap((list) => (JSON.parse(list) as { assets: Asset[] }).assets);
+}
+
 function scanFile(prefix: string, path: string, data: Buffer, assets: Asset[], denied: Rule[]) {
   const where = `${prefix}${safeName(path, denied)}`;
   const named = scanText(`${where} (name)`, path, denied);
@@ -53,7 +71,9 @@ function scanFile(prefix: string, path: string, data: Buffer, assets: Asset[], d
         .filter((rule) => rule.pattern.test(data.toString('latin1')))
         .map((rule) => ({ where, rule: rule.name }))
     : scanText(where, data.toString('utf8'), denied);
-  return [...named, ...media, ...content];
+  const own = path === OWN_DETAILS && !readStrict();
+  const kept = own ? content.filter(({ rule }) => !rule.startsWith('personal:')) : content;
+  return [...named, ...media, ...kept];
 }
 
 /** A link is scanned as the path it points to, the way git stores it. */
@@ -151,12 +171,9 @@ function runGitleaks(): string {
 try {
   if (gitText('rev-parse', '--is-shallow-repository').trim() === 'true')
     throw new Error('this is a shallow clone, so its history cannot be scanned');
-  const manifest = join(root, 'assets.json');
-  const { assets } = existsSync(manifest)
-    ? (JSON.parse(readFileSync(manifest, 'utf8')) as { assets: Asset[] })
-    : { assets: [] };
+  const assets = listedAssets();
   const denied = denylist();
-  const strict = (env.SCAN_IDENTITY || gitConfig('scan.identity')) === 'strict';
+  const strict = readStrict();
   const tree = scanTree(assets, denied);
   const history = scanHistory(assets, denied, strict);
   const findings = [...tree.findings, ...history.findings, ...scanRefs(denied, strict)];

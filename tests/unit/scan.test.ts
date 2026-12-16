@@ -234,3 +234,26 @@ test('a missing gitleaks fails where it is required', () => {
   expect(run.status).toBe(1);
   expect(run.stderr).toContain('gitleaks is required');
 });
+
+test('a fork may put its own contact details in site.config.ts, but not a key', () => {
+  write('site.config.ts', `email: '${fakeEmail}'`);
+  expect(scan().ok).toBe(true);
+  expect(scan({ SCAN_IDENTITY: 'strict' }).output).toContain('email address');
+  write('site.config.ts', fakeKey);
+  expect(scan().ok).toBe(false);
+});
+
+test('media on another branch counts as listed when that branch lists it', () => {
+  git('switch', '-q', '-c', 'pictures');
+  write('icon.png', png);
+  const asset = { path: 'icon.png', sha256: sha256(png), origin: 'drawn here', license: 'MIT' };
+  write('assets.json', JSON.stringify({ assets: [asset] }));
+  commit('picture');
+  git('switch', '-q', '-');
+  expect(scan().ok).toBe(true);
+  git('switch', '-q', 'pictures');
+  write('assets.json', '{ "assets": [] }');
+  commit('forget the picture');
+  git('switch', '-q', '-');
+  expect(scan().ok).toBe(false);
+});

@@ -17,7 +17,12 @@ const COLUMN = 14;
 const bytes = (text: string) => new TextEncoder().encode(text).length.toLocaleString('en-US');
 
 /** A command prompt over a small read-only drive. It returns what to show and never touches the page. */
-export function createSession(root: Folder, version: string, now: () => Date) {
+export function createSession(
+  root: Folder,
+  version: string,
+  now: () => Date,
+  ask: (question: string) => string,
+) {
   let path: string[] = [];
 
   const resolve = (argument: string): string[] | undefined => {
@@ -61,6 +66,10 @@ export function createSession(root: Folder, version: string, now: () => Date) {
   };
 
   const commands: Readonly<Record<string, Command>> = {
+    ASK: {
+      about: 'Ask a question, such as ASK WHO ARE YOU',
+      run: (argument) => ({ text: argument ? ask(argument) : 'Ask what?' }),
+    },
     CD: {
       about: 'Show or change the folder',
       run: (argument) => {
