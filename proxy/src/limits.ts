@@ -15,6 +15,9 @@ export class Limits extends DurableObject {
     super(ctx, env);
     this.run('CREATE TABLE IF NOT EXISTS spent (day TEXT PRIMARY KEY, amount INTEGER NOT NULL)');
     this.run('CREATE TABLE IF NOT EXISTS visits (visitor TEXT NOT NULL, at INTEGER NOT NULL)');
+    // Without these every request would read every visit, and use up the free plan's reads.
+    this.run('CREATE INDEX IF NOT EXISTS visits_by_visitor ON visits (visitor)');
+    this.run('CREATE INDEX IF NOT EXISTS visits_by_time ON visits (at)');
   }
 
   private run<Row>(query: string, ...values: (string | number)[]): Row[] {

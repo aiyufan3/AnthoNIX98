@@ -83,6 +83,7 @@ test('one IPv6 home is one visitor, and nobody can be recognised', async () => {
   expect(network('2001:0DB8:1:2::9')).toBe('2001:db8:1:2');
   expect(network('2001:db8::1')).toBe('2001:db8:0:0');
   expect(network('203.0.113.9')).toBe('203.0.113.9');
+  expect(network('::ffff:203.0.113.9')).toBe('203.0.113.9');
   const name = await visitorName('203.0.113.9', '2026-12-15', KEY);
   expect(name).toMatch(/^[0-9a-f]{32}$/);
   expect(await visitorName('203.0.113.9', '2026-12-16', KEY)).not.toBe(name);

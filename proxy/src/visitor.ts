@@ -2,7 +2,9 @@
  * The part of an address that stands for one visitor. A home or a phone gets a whole IPv6 network, so its first half
  * is what counts.
  */
-export function network(address: string): string {
+export function network(given: string): string {
+  // An IPv4 address is sometimes written inside an IPv6 one.
+  const address = given.replace(/^::ffff:(?=\d+\.)/i, '');
   if (!address.includes(':')) return address;
   const [front = '', back] = address.toLowerCase().split('::');
   const head = front.split(':').filter(Boolean);
