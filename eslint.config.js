@@ -9,12 +9,12 @@ const NO_PROXY = {
   message: 'The site must not import proxy code.',
 };
 
-/**
- * Field names that ask for a key or a prompt. A count of tokens, such as "budget_tokens", and a few switches of
- * providers that have "prompt" in their name are ordinary settings.
- */
-const SECRET =
-  '/^(?!(?:prompt_cache_key|safe_prompt|cache_prompt|add_generation_prompt)$)(?:.*(?:keys?|token|secrets?|passw(?:or)?ds?|credentials?|prompts?|instructions?)$|.*(?:access|auth|api|bearer|refresh|session|id)_?tokens$|.*authori[sz]ation|.*bearer|.*headers|system)/i';
+/** Counts of tokens, and switches of providers that happen to have "prompt" in their name. */
+const ORDINARY =
+  '(?:max|min|budget|top_n|prompt|completion|output|input|special|reasoning|cached|thinking)_?tokens$|^(?:prompt_cache_key|safe_prompt|cache_prompt|add_generation_prompt)$';
+
+/** Field names that ask for a key, a token or a prompt: anywhere in the name, or at its end. */
+const SECRET = `/^(?!.*(?:${ORDINARY}))(?:.*(?:secret|passw|credential|api_?key|private_?key|access_?key|bearer|authori[sz]ation|headers)|.*(?:keys?|tokens?|prompts?|instructions?)$|system)/i`;
 
 export default tseslint.config(
   { ignores: ['dist/', '**/.wrangler/', 'playwright-report/', 'test-results/'] },
