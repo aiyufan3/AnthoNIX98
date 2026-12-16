@@ -219,3 +219,34 @@
 .trackbar[aria-disabled='true']::-moz-range-thumb {
   visibility: hidden;
 }
+
+/* High contrast draws no bevels and no backgrounds of its own, so the groove and the thumb get edges. */
+@media (forced-colors: active) {
+  .trackbar::-webkit-slider-runnable-track {
+    border: 1px solid CanvasText;
+  }
+
+  .trackbar::-moz-range-track {
+    border: 1px solid CanvasText;
+  }
+
+  .trackbar::-webkit-slider-thumb {
+    box-sizing: border-box;
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+  }
+
+  .trackbar::-moz-range-thumb {
+    box-sizing: border-box;
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+  }
+
+  .trackbar[aria-disabled='true']::-webkit-slider-runnable-track {
+    border-color: GrayText;
+  }
+
+  .trackbar[aria-disabled='true']::-moz-range-track {
+    border-color: GrayText;
+  }
+}

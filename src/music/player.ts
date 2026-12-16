@@ -89,15 +89,31 @@ function readInfo(info: Record<string, unknown>, ids: readonly string[]): Player
   };
 }
 
+interface Message {
+  readonly event?: unknown;
+  readonly info?: unknown;
+}
+
+/** The message as an object, or undefined when it is not a JSON object. */
+function parse(data: unknown): Message | undefined {
+  if (typeof data !== 'string') return undefined;
+  try {
+    const message: unknown = JSON.parse(data);
+    return message && typeof message === 'object' && !Array.isArray(message)
+      ? (message as Message)
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Only a JSON object counts as an answer of the player: anything else is not read at all. */
+export const isPlayerMessage = (data: unknown): data is string => parse(data) !== undefined;
+
 /** What a message from the player says, or nothing when it is not one. */
 export function readPlayerMessage(data: unknown, ids: readonly string[]): PlayerNews {
-  if (typeof data !== 'string') return {};
-  let message: { event?: unknown; info?: unknown };
-  try {
-    message = (JSON.parse(data) ?? {}) as typeof message;
-  } catch {
-    return {};
-  }
+  const message = parse(data);
+  if (!message) return {};
   const { event, info } = message;
   if (event === 'onReady') return { ready: true };
   if (event === 'onError') return finite(info) ? { error: info } : {};

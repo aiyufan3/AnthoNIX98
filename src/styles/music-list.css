@@ -38,6 +38,11 @@
   white-space: nowrap;
 }
 
+/* The lengths are set to the right, and so is the name of their column. */
+.music__head span:last-child {
+  text-align: right;
+}
+
 .music__list {
   margin: 0;
   padding: 0;

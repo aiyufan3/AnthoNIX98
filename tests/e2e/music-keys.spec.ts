@@ -8,6 +8,7 @@ import {
   openMusic,
   players,
   playing,
+  resize,
   song,
   start,
   status,
@@ -152,8 +153,13 @@ test('the deck takes one column, two side by side, or stacks, by the room it has
     await oneColumn('320x568');
   } else {
     await oneColumn('1280x800');
+    // Maximised, the window is tall: one column still, and the list takes the height.
     await control(music(page), 'Maximise').click();
+    await expect.poll(async () => (await parts()).deck.width).toBeGreaterThan(1200);
+    await oneColumn('maximised');
+    await control(music(page), 'Restore').click();
+    await resize(page, 900, 330);
     await expect.poll(async () => (await parts()).songs.x > (await parts()).shown.x).toBe(true);
-    await twoColumns('maximised');
+    await twoColumns('900x330');
   }
 });

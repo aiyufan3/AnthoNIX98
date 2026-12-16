@@ -1,13 +1,14 @@
 import { site } from '../../site.config.ts';
 import { createEngine } from '../music/connection.ts';
 import { startDeck, step, type Input, type Output } from '../music/deck.ts';
-import { createDisplay, setText } from '../music/display.ts';
+import { createDisplay } from '../music/display.ts';
 import { embedUrl } from '../music/player.ts';
 import { createSongs } from '../music/songs.ts';
 import { createTransport } from '../music/transport.ts';
 import { sentence } from '../music/words.ts';
 import type { WindowModule } from '../shell/app.ts';
 import { el } from '../ui/element.ts';
+import { setText } from '../ui/update.ts';
 
 const TICK_MS = 250;
 const SETTLE_MS = 300;

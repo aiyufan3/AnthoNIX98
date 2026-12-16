@@ -2,8 +2,8 @@ import { MEDIA } from '../icons/glyphs.ts';
 import { pixelDrawing } from '../icons/pixel.ts';
 import { el } from '../ui/element.ts';
 import { createTrackbar } from '../ui/trackbar.ts';
+import { setAttribute } from '../ui/update.ts';
 import type { Deck, Input } from './deck.ts';
-import { setAttribute } from './display.ts';
 import { lengthOf, position, spokenTime } from './time.ts';
 
 /** Position keys: arrows move 5 seconds, Page Up and Page Down 30. */
@@ -16,6 +16,8 @@ const STEPS: Readonly<Record<string, number>> = {
   PageUp: 30,
 };
 const VOLUME_MS = 150;
+/** How long the Volume thumb stays where the visitor put it when the player does not report back. */
+const ASKED_MS = 1000;
 
 interface Options {
   readonly dispatch: (input: Input) => void;
@@ -55,6 +57,8 @@ export function createTransport({ dispatch, read, fixedLoudness, signal }: Optio
   let held = false;
   let shownValue = 0;
   let painted = '';
+  /** Where a step starts: a seek still on its way, or where the song is. Undefined when neither is known. */
+  const from = (deck: Deck, now: number) => deck.seek?.to ?? position(deck, now);
   bar.addEventListener('pointerdown', () => (held = true));
   bar.addEventListener('keydown', (event) => {
     const by = STEPS[event.key];
@@ -63,8 +67,10 @@ export function createTransport({ dispatch, read, fixedLoudness, signal }: Optio
     const { deck, now } = read();
     const length = lengthOf(deck);
     if (off(bar) || length === undefined) return;
-    const at = position(deck, now) ?? 0;
-    const to = by !== undefined ? at + by : event.key === 'Home' ? 0 : length;
+    const at = from(deck, now);
+    // A step from a time nobody reported would be a guess.
+    if (by !== undefined && at === undefined) return;
+    const to = by !== undefined ? (at ?? 0) + by : event.key === 'Home' ? 0 : length;
     dispatch({ kind: 'seek', to: Math.max(0, Math.min(to, length)) });
   });
   bar.addEventListener('change', () => {
@@ -72,8 +78,8 @@ export function createTransport({ dispatch, read, fixedLoudness, signal }: Optio
     if (held) return dispatch({ kind: 'seek', to: bar.valueAsNumber });
     // A swipe of a screen reader: move by as much as it moved the thumb, from where the song is now.
     const { deck, now } = read();
-    const at = position(deck, now) ?? 0;
-    dispatch({ kind: 'seek', to: at + bar.valueAsNumber - shownValue });
+    const at = from(deck, now);
+    if (at !== undefined) dispatch({ kind: 'seek', to: at + bar.valueAsNumber - shownValue });
   });
   bar.addEventListener('focus', () => {
     painted = '';
@@ -81,7 +87,8 @@ export function createTransport({ dispatch, read, fixedLoudness, signal }: Optio
     paintPosition(deck, now);
   });
 
-  // Volume: sent at most every 150 ms while it moves, and always at the end.
+  // Volume: sent at most every 150 ms while it moves, and always at the end. The thumb stays where the visitor put
+  // it until the player reports a volume of its own, so that the next key steps on from there.
   const loudness = fixedLoudness
     ? undefined
     : createTrackbar('Volume', { min: 0, max: 100, step: 5 });
@@ -89,10 +96,13 @@ export function createTransport({ dispatch, read, fixedLoudness, signal }: Optio
   let last = -Infinity;
   let sentValue: number | undefined;
   let later: ReturnType<typeof setTimeout> | undefined;
+  /** The volume reported when the visitor last asked for one, and when that was. */
+  let asked: { readonly was?: number; readonly at: number } | undefined;
   const sendVolume = (value: number) => {
     clearTimeout(later);
     last = performance.now();
     sentValue = value;
+    asked = { was: asked?.was ?? read().deck.volume, at: last };
     dispatch({ kind: 'volume', value });
   };
   if (loudness) {
@@ -163,13 +173,12 @@ export function createTransport({ dispatch, read, fixedLoudness, signal }: Optio
       mute.replaceChildren(pixelDrawing(MEDIA[muted ? 'muted' : 'sound'], 'music__sign'));
     if (!loudness) return;
     disable(loudness.element, deck.volume === undefined);
-    if (dragging) return;
-    const volume = deck.volume ?? 0;
-    loudness.show(
-      volume,
-      100,
-      deck.volume === undefined ? 'Not known yet' : `${muted ? 'Muted, ' : ''}${volume} percent`,
-    );
+    if (asked && (deck.volume !== asked.was || now >= asked.at + ASKED_MS)) asked = undefined;
+    if (deck.volume === undefined) return loudness.show(0, 100, 'Not known yet');
+    // Under the visitor's hand, or asked for and not reported yet: said as asked, never as the player's own.
+    const wanted = loudness.element.valueAsNumber;
+    if (dragging || asked) return loudness.show(wanted, 100, `Going to ${wanted} percent`);
+    loudness.show(deck.volume, 100, `${muted ? 'Muted, ' : ''}${deck.volume} percent`);
   };
 
   const keys = el(
@@ -184,5 +193,5 @@ export function createTransport({ dispatch, read, fixedLoudness, signal }: Optio
     repeat,
     el('div', { class: 'music__loud' }, mute, ...(loudness ? [loudness.element] : [])),
   );
-  return { seek: el('div', { class: 'music__seek' }, bar), keys, play, stop, paint };
+  return { seek: el('div', { class: 'music__seek' }, bar), keys, play, paint };
 }

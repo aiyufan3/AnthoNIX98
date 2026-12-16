@@ -1,14 +1,16 @@
 /*
  * The music window: a grey deck over the player that makes the sound. The player stays rendered under the deck, which
- * is opaque where it lies, so nothing of it is seen. Three layouts by the window's own width: stacked under 340 pixels,
- * one column to 719, and two columns from 720. The deck scrolls when the window is too small for it.
+ * is opaque where it lies, so nothing of it is seen. Three layouts by the window's own size: stacked under 340 pixels
+ * wide, one column, and two columns side by side when the window is at least 720 wide but too short for one column, as
+ * on a phone on its side. A tall window, maximised for one, gives its height to the list. The deck scrolls when the
+ * window is too small for it.
  */
 .music {
   position: relative;
   isolation: isolate;
   height: 100%;
   min-height: var(--player-size);
-  container: music / inline-size;
+  container: music / size;
 }
 
 .music__engine {
@@ -53,16 +55,24 @@
   }
 }
 
-@container music (width >= 720px) {
+/* Wide and short: the list beside the display, and the keys at the bottom beside the status bar. */
+@container music (width >= 720px) and (height < 340px) {
   .music__deck {
     grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr);
-    grid-template-rows: minmax(max-content, 1fr) max-content max-content;
-    grid-template-areas: 'display songs' 'seek songs' 'keys bar';
+    grid-template-rows: max-content max-content minmax(0, 1fr) max-content;
+    grid-template-areas: 'display songs' 'seek songs' '. songs' 'keys bar';
   }
 
   /* The list fills the height of its column and scrolls inside, without making the rows beside it taller. */
   .music__songs {
     contain: size;
+  }
+}
+
+/* Wide enough on a desktop for the list to keep its columns beside the display. */
+@container music (width >= 960px) and (height < 340px) {
+  .music__deck {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 
@@ -195,20 +205,26 @@
   font-size: var(--text-small);
 }
 
+/* High contrast: system colours only. The display has its own rules, in music-display.css. */
 @media (forced-colors: active) {
-  .music__display,
   .music__songs,
   .music__key,
-  .music__status {
+  .music__status,
+  .music__info {
     border: 1px solid CanvasText;
   }
 
-  .music__display,
   .music__key {
     --icon-ink: currentcolor;
   }
 
-  .music__display {
-    --icon-shade: Canvas;
+  .music__key[aria-disabled='true'] {
+    --icon-ink: GrayText;
+  }
+
+  /* The dither and the sunken edge are not drawn here, so a key that is on is drawn as a selection. */
+  .music__key[aria-pressed='true'] {
+    background: Highlight;
+    color: HighlightText;
   }
 }

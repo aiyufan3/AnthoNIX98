@@ -36,6 +36,17 @@ export async function openMusic(page: Page, options: StandInOptions = {}) {
 }
 
 export const music = (page: Page) => frame(page, 'music');
+
+/** Gives the music window another size, as dragging its corner would. */
+export const resize = (page: Page, width: number, height: number) =>
+  page.evaluate(
+    ([width, height]) => {
+      const window = document.querySelector<HTMLElement>('[data-window="music"]');
+      if (window) Object.assign(window.style, { width: `${width}px`, height: `${height}px` });
+    },
+    [width, height] as const,
+  );
+
 export const status = (page: Page) => music(page).getByRole('status');
 export const key = (page: Page, name: string) =>
   music(page).getByRole('button', { name, exact: true });

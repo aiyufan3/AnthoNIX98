@@ -78,13 +78,15 @@ const ANSWER_MS = 8000;
 const SEEK_MS = 2000;
 /** A seek is confirmed by a report this close to where it went. */
 const NEAR = 2;
-/** What is known of a player that was just built or taken away: nothing. */
+/** What is known of a player that was just built or taken away: nothing, not even its volume or sound. */
 const UNKNOWN = {
   inPlayer: -1,
   foreign: false,
   playing: -1,
   heard: false,
   time: undefined,
+  volume: undefined,
+  muted: undefined,
   pending: undefined,
   seek: undefined,
 } as const;
@@ -111,7 +113,7 @@ export const shown = (deck: Deck) =>
   (deck.inPlayer >= 0 ? deck.inPlayer : deck.loaded ? deck.start : deck.cue);
 
 /** The last song of the round that began at `start`. */
-export const lastOfRound = (deck: Deck) => (deck.start - 1 + deck.count) % deck.count;
+const lastOfRound = (deck: Deck) => (deck.start - 1 + deck.count) % deck.count;
 
 const wrap = (deck: Deck, index: number) => (index + deck.count) % deck.count;
 
@@ -130,7 +132,6 @@ export function step(deck: Deck, input: Input, now: number): { deck: Deck; out: 
   const unload = (cue: number, said: Said) => {
     out.push({ kind: 'remove' });
     Object.assign(d, UNKNOWN, { loaded: false, cue, state: undefined, said });
-    Object.assign(d, { volume: undefined, muted: undefined });
     Object.assign(d, { startBy: undefined, answerBy: undefined });
   };
   const seek = (to: number) => {
@@ -261,11 +262,19 @@ function hear(
     d.startBy = undefined;
   }
   if (news.state !== undefined) {
+    // The time counts on from when the player says it plays, not from the report before it stopped.
+    if (news.state === 1 && d.state !== 1 && d.time) d.time = { seconds: d.time.seconds, at: now };
     d.state = news.state;
     if (news.state === 1 && d.inPlayer >= 0) {
       const changed = d.playing !== d.inPlayer;
       d.playing = d.inPlayer;
       d.startBy = undefined;
+      // A song that plays after all is no longer marked as one that cannot play here.
+      if (d.refused.has(d.playing)) {
+        const refused = new Set(d.refused);
+        refused.delete(d.playing);
+        d.refused = refused;
+      }
       const quiet = d.said.kind === 'sound-off' && d.muted === true;
       const said = d.said.kind === 'playing' && d.said.index === d.playing;
       if (!quiet && (changed || !said)) d.said = { kind: 'playing', index: d.playing };

@@ -1,5 +1,11 @@
 import { el } from '../ui/element.ts';
-import { commandText, PLAYER_ORIGIN, readPlayerMessage, type PlayerNews } from './player.ts';
+import {
+  commandText,
+  isPlayerMessage,
+  PLAYER_ORIGIN,
+  readPlayerMessage,
+  type PlayerNews,
+} from './player.ts';
 
 const LISTEN_MS = 250;
 const LISTEN_TIMES = 20;
@@ -77,7 +83,8 @@ export function createEngine(
     (event) => {
       if (!player || event.origin !== PLAYER_ORIGIN || event.source !== player.contentWindow)
         return;
-      if (typeof event.data !== 'string') return;
+      // Anything that is not JSON is not an answer: it neither stops the calls nor counts as one.
+      if (!isPlayerMessage(event.data)) return;
       if (!heard) {
         heard = true;
         quiet();

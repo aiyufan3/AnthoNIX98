@@ -1,9 +1,12 @@
-/* The display of the music window: amber on black, with ghost segments behind the digits. */
+/*
+ * The display of the music window: amber on black, with ghost segments behind the digits. The tape sits beside the
+ * time and the title, so that no gap opens under the time when the tape is taller than it.
+ */
 .music__display {
   grid-area: display;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'top art' 'title title' 'bottom bottom';
+  grid-template-areas: 'top art' 'title art' 'bottom bottom';
   align-content: start;
   align-items: center;
   gap: var(--space-1) var(--space-2);
@@ -43,7 +46,7 @@
   display: flex;
   align-items: center;
   justify-self: start;
-  gap: 6px;
+  gap: var(--space-1);
   min-height: var(--control-height);
   padding: 0 2px;
   border: 0;
@@ -153,13 +156,40 @@
   --icon-red: var(--color-display-lit);
 }
 
-/* A maximised window: the display fills its column, with everything in it twice the size, in whole pixels. */
+/* A maximised window: everything in the display is twice the size, in whole pixels. */
 @container deck (width >= 1000px) and (height >= 480px) {
-  .music__display {
-    align-content: center;
-  }
-
   .music__display > * {
     zoom: 2;
+  }
+}
+
+/*
+ * High contrast: lit is the text colour and unlit is the background, so the ghost segments are not seen. These rules
+ * come after the ones above, which they replace.
+ */
+@media (forced-colors: active) {
+  .music__display {
+    border: 1px solid CanvasText;
+    --icon-ink: currentcolor;
+    --icon-shade: Canvas;
+  }
+
+  .music__glyph[data-dim] {
+    --icon-ink: GrayText;
+  }
+
+  .music__lamps {
+    color: GrayText;
+  }
+
+  .music__lamp[data-lit] {
+    color: CanvasText;
+  }
+
+  .music__cassette {
+    --icon-ink: currentcolor;
+    --icon-face: Canvas;
+    --icon-paper: Canvas;
+    --icon-red: currentcolor;
   }
 }

@@ -2,6 +2,7 @@ import { COLON, digitPixels } from '../icons/digits.ts';
 import { MEDIA } from '../icons/glyphs.ts';
 import { ICONS, pixelDrawing } from '../icons/pixel.ts';
 import { el } from '../ui/element.ts';
+import { setAttribute, setText } from '../ui/update.ts';
 import { shown, type Deck, type Input } from './deck.ts';
 import { lengthOf, position, spokenTime, timeText } from './time.ts';
 
@@ -9,18 +10,6 @@ interface Song {
   readonly title: string;
   readonly artist: string;
 }
-
-/** Writes only what changed, so that nothing is read out or redrawn for nothing. */
-export const setText = (node: Node, text: string) => {
-  if (node.textContent !== text) node.textContent = text;
-};
-/** Sets or removes an attribute when it differs, and says whether it did. */
-export const setAttribute = (node: Element, name: string, value: string | false) => {
-  if (node.getAttribute(name) === (value === false ? null : value)) return false;
-  if (value === false) node.removeAttribute(name);
-  else node.setAttribute(name, value);
-  return true;
-};
 
 const two = (value: number) => String(value).padStart(2, '0');
 
@@ -50,6 +39,7 @@ function digitsFor(deck: Deck, now: number): string {
 
 function spokenFor(deck: Deck, now: number): string {
   if (!deck.count) return 'No songs';
+  if (deck.foreign) return 'Not on this tape';
   const song = `Song ${shown(deck) + 1} of ${deck.count}`;
   if (!deck.loaded) return `${song}, stopped`;
   const at = position(deck, now);
@@ -107,8 +97,10 @@ export function createDisplay(songs: readonly Song[], dispatch: (input: Input) =
   let glyph = '';
   const paint = (deck: Deck, now: number) => {
     const index = shown(deck);
-    const song = songs[index];
-    const reported = deck.loaded && !deck.pending && (deck.state === 1 || deck.state === 2);
+    // Something that is not on the tape is none of its songs.
+    const song = deck.foreign ? { title: 'Not on this tape', artist: '' } : songs[index];
+    const reported =
+      deck.loaded && !deck.pending && !deck.foreign && (deck.state === 1 || deck.state === 2);
     const next = !deck.loaded ? 'stop' : reported && deck.state === 2 ? 'pause' : 'play';
     if (next !== glyph) {
       glyph = next;
@@ -123,8 +115,9 @@ export function createDisplay(songs: readonly Song[], dispatch: (input: Input) =
       digits.dataset.text = text;
       digits.replaceChildren(...[...text].map(drawing));
     }
-    setText(track, `TRACK ${two(deck.count ? index + 1 : 0)}/${two(deck.count)}`);
-    const known = deck.lengths.get(index);
+    const number = deck.foreign ? '--' : two(deck.count ? index + 1 : 0);
+    setText(track, `TRACK ${number}/${two(deck.count)}`);
+    const known = deck.foreign ? undefined : deck.lengths.get(index);
     setText(length, `LENGTH ${timeText(known)}`);
     setText(title, song?.title ?? '');
     setText(artist, song?.artist ?? '');
@@ -132,5 +125,5 @@ export function createDisplay(songs: readonly Song[], dispatch: (input: Input) =
     setAttribute(mute, 'data-lit', deck.muted === true && '');
     setText(timer, spokenFor(deck, now));
   };
-  return { element, time, paint };
+  return { element, paint };
 }

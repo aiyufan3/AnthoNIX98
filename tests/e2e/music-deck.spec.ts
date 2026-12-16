@@ -21,6 +21,8 @@ import {
 
 const [first, second] = tracks;
 const path = (index: number) => `/embed/${tracks[index]!.youtube}`;
+/** The play sign in the display, lit only for what the player reported. */
+const sign = (page: Page) => music(page).locator('.music__glyph');
 const seeks = async (page: Page) =>
   (await received(page)).filter(({ func }) => func === 'seekTo').map(({ args }) => args);
 
@@ -175,8 +177,11 @@ test('quick presses of Next add up to one load', async ({ page }) => {
   });
   await openMusic(page);
   await start(page);
+  await expect(sign(page)).not.toHaveAttribute('data-dim');
   for (let i = 0; i < 3; i++) await key(page, 'Next song').click();
   await expect(display(page)).toContainText('TRACK 04/04');
+  // Only asked for, not reported: the sign is dim.
+  await expect(sign(page)).toHaveAttribute('data-dim', '');
   await expect.poll(() => players(page)).toEqual([path(3)]);
   await page.waitForTimeout(500);
   expect(built).toEqual([path(0), path(3)]);
@@ -221,12 +226,15 @@ test('a player that does not start is said so, and Play asks it again', async ({
   await openMusic(page, { hold: true });
   await key(page, 'Play').click();
   await expect(status(page)).toHaveText(`Loading ${first!.title}…`);
+  await expect(sign(page)).toHaveAttribute('data-dim', '');
   await expect(status(page)).toHaveText('Not started yet. Press Play again.', { timeout: 6000 });
   await expect(current(page)).toHaveCount(0);
+  await expect(sign(page)).toHaveAttribute('data-dim', '');
   await key(page, 'Play').click();
   await expect.poll(() => funcs(page)).toEqual(['playVideo']);
   await expect(status(page)).toHaveText(playing(0));
   await expect(song(page, first!.title)).toHaveAttribute('aria-current', 'true');
+  await expect(sign(page)).not.toHaveAttribute('data-dim');
 });
 
 test('a player that never answers is said so', async ({ page }) => {
@@ -248,4 +256,10 @@ test('a song that is not on the tape marks no row and shows no time', async ({ p
   await expect(status(page)).toHaveText('Playing something that is not on this tape.');
   await expect(current(page)).toHaveCount(0);
   await expect(digits(page)).toHaveAttribute('data-text', '--:--');
+  // Nor does the display say that a song of the tape plays.
+  await expect(sign(page)).toHaveAttribute('data-dim', '');
+  await expect(display(page)).not.toContainText(first!.title);
+  await expect(display(page)).toContainText('TRACK --/04');
+  await expect(display(page)).toContainText('LENGTH --:--');
+  await expect(music(page).getByRole('timer')).toHaveText('Not on this tape');
 });

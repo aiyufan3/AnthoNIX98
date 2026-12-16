@@ -98,6 +98,20 @@ test('Stop takes the player away and keeps the song it was on', () => {
   ]);
   expect(loads(feed(deck, [press('play'), 1300]).out)).toEqual([2]);
   expect(feed(deck, [press('stop'), 1300]).out).toEqual([]);
+  // Without a player there is no volume and no sound to show.
+  expect([deck.volume, deck.muted]).toEqual([undefined, undefined]);
+});
+
+test('a new player, or none, keeps nothing the old one said about its volume and sound', () => {
+  const muted = feed(playing(), [news({ muted: true }), 1000]).deck;
+  const next = feed(muted, [press('next'), 1100], [press('settle'), 1400]).deck;
+  expect([next.loaded, next.volume, next.muted]).toEqual([true, undefined, undefined]);
+  // Mute is unavailable until the new player has said whether the sound is on.
+  const pressed = feed(next, [press('mute'), 1500]);
+  expect([pressed.out, pressed.deck.wantMuted]).toEqual([[], undefined]);
+  // The tape that ends takes the player away too.
+  const ended = feed(muted, [news({ video: 3, state: 1 }), 1100], [news({ state: 0 }), 1200]).deck;
+  expect([ended.loaded, ended.volume, ended.muted]).toEqual([false, undefined, undefined]);
 });
 
 test('the end of the round starts it again with Repeat, and stops without it', () => {
@@ -134,6 +148,13 @@ test('a song that cannot play is marked, and the list waits for one that does', 
   expect(deck.playing).toBe(0);
   ({ deck } = feed(deck, [news({ video: 1, state: 1 }), 1200]));
   expect([deck.playing, deck.said]).toEqual([1, { kind: 'playing', index: 1 }]);
+  // A song that plays after all is no longer marked.
+  ({ deck } = feed(
+    deck,
+    [{ kind: 'choose', index: 0 }, 1300],
+    [news({ video: 0, state: 1 }), 1400],
+  ));
+  expect([deck.playing, [...deck.refused]]).toEqual([0, []]);
 });
 
 test('a player that answers but does not start, or never answers, is said so once', () => {
@@ -161,6 +182,8 @@ test('a player that answers but does not start, or never answers, is said so onc
 test('the loudness the visitor chose is sent again to every new player', () => {
   let { deck, out } = feed(playing(), [{ kind: 'volume', value: 40 }, 1000], [press('mute'), 1100]);
   expect(sent(out)).toEqual(['setVolume 40', 'mute']);
+  // Mute follows what the player reports, never the press.
+  expect(deck.muted).toBe(false);
   ({ deck, out } = feed(deck, [press('next'), 1200], [press('settle'), 1500]));
   expect(loads(out)).toEqual([1]);
   // Nothing is sent before the new player has said a word.
@@ -170,8 +193,8 @@ test('the loudness the visitor chose is sent again to every new player', () => {
     1600,
   ]).out;
   expect(sent(out)).toEqual(['setVolume 40', 'mute']);
-  // Mute follows what the player reports, never the press.
-  expect(deck.muted).toBe(false);
+  // The new player has not said yet whether its sound is on.
+  expect(deck.muted).toBeUndefined();
 });
 
 test('a player that starts without sound says so until the sound is on', () => {
@@ -216,6 +239,24 @@ test('the time counts on for at most 1.5 seconds past a report, and never past t
   const end = feed(playing(), [news({ time: 199.5 }), 1000]).deck;
   expect(position(end, 3000)).toBe(200);
   expect(position(startDeck(2), 0)).toBeUndefined();
+});
+
+test('after a pause the time counts on from when the player says it plays again', () => {
+  const paused = feed(playing(), [news({ time: 30, state: 2 }), 1000]).deck;
+  const again = feed(paused, [news({ state: 1 }), 61_000]).deck;
+  expect(position(again, 61_000)).toBe(30);
+  expect(position(again, 62_000)).toBe(31);
+});
+
+test('while another song waits to be loaded, no time is known and Previous moves the choice', () => {
+  const at10 = feed(playing(), [news({ time: 10 }), 1000]).deck;
+  const waiting = feed(at10, [press('next'), 1100]).deck;
+  expect([shown(waiting), position(waiting, 1100)]).toEqual([1, undefined]);
+  const back = feed(waiting, [press('previous'), 1200]);
+  expect([sent(back.out), back.deck.pending]).toEqual([[], { target: 0 }]);
+  // Back on the song in the player, its time is known again.
+  expect(position(back.deck, 1200)).toBe(10.2);
+  expect(feed(waiting, [{ kind: 'seek', to: 50 }, 1200]).out).toEqual([]);
 });
 
 test('a seek shows where it goes until the player gets there, or for 2 seconds', () => {

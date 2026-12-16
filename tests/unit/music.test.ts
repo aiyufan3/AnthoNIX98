@@ -5,7 +5,8 @@ import * as player from '../../src/music/player.ts';
 import { shortTime, spokenTime, timeText } from '../../src/music/time.ts';
 import { sentence, type Said } from '../../src/music/words.ts';
 
-const { checkMusic, commandText, embedUrl, PLAYER_ORIGIN, readPlayerMessage } = player;
+const { checkMusic, commandText, embedUrl, isPlayerMessage, PLAYER_ORIGIN, readPlayerMessage } =
+  player;
 
 const tracks = [
   { title: 'One', artist: 'A', youtube: 'AAAAAAAAAAA' },
@@ -54,6 +55,13 @@ test('only what the player says about a known song is believed', () => {
   expect(say('onStateChange', 'playing')).toEqual({});
   for (const junk of ['', '{', 'null', '[]', 42, { event: 'onError', info: 1 }, '{"event":"x"}'])
     expect(readPlayerMessage(junk, ids)).toEqual({});
+});
+
+test('only a message in JSON counts as an answer of the player', () => {
+  for (const message of ['{"event":"onReady"}', '{"event":"x"}', '{}'])
+    expect(isPlayerMessage(message), message).toBe(true);
+  for (const junk of ['not json', '', '{', 'null', '42', '"text"', '[]', 42, { event: 'onReady' }])
+    expect(isPlayerMessage(junk), String(junk)).toBe(false);
 });
 
 test('the first words of the player and everything it reports are read', () => {

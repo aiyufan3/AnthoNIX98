@@ -1,8 +1,8 @@
 import { MEDIA } from '../icons/glyphs.ts';
 import { pixelDrawing } from '../icons/pixel.ts';
 import { el } from '../ui/element.ts';
+import { setAttribute } from '../ui/update.ts';
 import type { Deck, Input } from './deck.ts';
-import { setAttribute } from './display.ts';
 import { shortTime } from './time.ts';
 
 interface Song {
@@ -107,8 +107,10 @@ export function createSongs(songs: readonly Song[], dispatch: (input: Input) => 
     playing = deck.playing;
     const row = rows[playing];
     if (!row) return;
-    // The Tab stop follows the song only while the keyboard is elsewhere: focus is never pulled.
-    if (!list.contains(document.activeElement)) stopAt(playing);
+    // The Tab stop and the view follow the song only while the keyboard is elsewhere: focus is never pulled, and the
+    // row that has it is never scrolled out of sight.
+    if (list.contains(document.activeElement)) return;
+    stopAt(playing);
     reveal(row.button);
   };
   return { element, paint };
