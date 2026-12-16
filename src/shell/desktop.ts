@@ -42,6 +42,12 @@ export function createDesktop(
   const byId = new Map(apps.map((app) => [app.id, app]));
   let active: string | undefined;
 
+  const focusWindow = (id: string) => {
+    const element = frames.get(id)?.frame.element;
+    if (element && !element.contains(document.activeElement))
+      (element.querySelector<HTMLElement>('[data-focus]') ?? element).focus();
+  };
+
   const open = (id: string) => {
     const app = byId.get(id);
     if (!app) return;
@@ -60,6 +66,7 @@ export function createDesktop(
         .catch(() => frame.body.append(el('p', { role: 'alert' }, 'This window could not load.')));
     }
     windows.open(id, app.size);
+    focusWindow(id);
   };
 
   const shortcuts = createShortcuts(apps, open, windows.release, size, signal);
@@ -82,12 +89,6 @@ export function createDesktop(
       windows.active() === id ? windows.minimise(id) : windows.focus(id),
     );
     return button;
-  };
-
-  const focusWindow = (id: string) => {
-    const element = frames.get(id)?.frame.element;
-    if (element && !element.contains(document.activeElement))
-      (element.querySelector<HTMLElement>('[data-focus]') ?? element).focus();
   };
 
   const removeClosed = () => {

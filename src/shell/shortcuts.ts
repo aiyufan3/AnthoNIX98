@@ -79,6 +79,7 @@ export function createShortcuts(
     button.addEventListener('pointerdown', (event) => {
       touch = event.pointerType !== 'mouse';
       if (touch || event.button > 2) return;
+      release();
       adding = event.ctrlKey || event.metaKey || event.shiftKey;
       if (adding) {
         select(
@@ -181,7 +182,9 @@ export function createShortcuts(
   );
 
   list.addEventListener('keydown', (event) => {
-    const id = (event.target as HTMLElement).dataset.shortcut;
+    // On the background, the arrow keys carry on from the first selected icon.
+    const id = (event.target as HTMLElement).dataset.shortcut ?? [...selected][0];
+    if (event.target === list && event.key === 'Enter') [...selected].forEach(open);
     if (event.key === 'Escape') select([]);
     if (event.key.toLowerCase() === 'a' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
@@ -213,7 +216,7 @@ export function createShortcuts(
         { label: 'Select All', run: () => select(ids) },
         { label: 'Arrange Icons', run: arrangeAll },
       ],
-      event.clientX ? 'none' : 0,
+      (event as PointerEvent).pointerType === 'mouse' ? 'none' : 0,
     );
     const bounds = list.getBoundingClientRect();
     // A menu asked for from the keyboard has no pointer position, so it opens on the icon.
