@@ -22,7 +22,7 @@ A few minutes later your desktop is at `https://<you>.github.io/<repository>/`, 
 
 - **A real desktop.** Windows you can drag, resize, minimise and maximise; a taskbar, a Start menu, a selection box, icons that snap to a grid, and a right-click menu. On a phone each window fills the screen.
 - **An AI persona assistant.** It answers from a list of facts you write, names its source, and says so when it does not know. It works with no server, and can use a model through your own proxy.
-- **A tape deck.** Four songs from the story, played in YouTube's own player. Nothing from YouTube loads until a visitor presses a song, and closing the window stops it.
+- **A tape deck.** Five songs from the story, played in YouTube's own player. Nothing from YouTube loads until a visitor presses a song. It pauses when another window covers it, and closing the window stops it.
 - **A weekly archive.** A job on GitHub reads the public repositories you name and finds what connects them by counting words. The assistant can tell visitors about each one by name. No model, no key, and the site shows when it last ran.
 - **A terminal.** `DIR`, `CD`, `TYPE`, `START`, `ASK`, history and Tab completion.
 - **Start-up and shut-down.** A BIOS screen, a wake word, a chime and a picture that collapses to a line.
@@ -206,7 +206,7 @@ Bugs, ideas and pull requests are welcome: start with [CONTRIBUTING.md](CONTRIBU
 
 **The code is under the [MIT License](LICENSE)**, and so are the example wallpaper, icons, story and character that come with it. Use them for anything, commercial work included.
 
-**The songs are not in this repository, and not under its licence.** The music window lists four songs and plays uploads by their artists or labels through YouTube's own player. The recordings belong to their owners. A copy may keep the list or put in its own.
+**The songs are not in this repository, and not under its licence.** The music window lists five songs and plays uploads by their artists or labels through YouTube's own player. The recordings belong to their owners. A copy may keep the list or put in its own.
 
 **The AnthoNIX and AnthoNIX98 names, the AnthoNIX logo, and the original AnthoNIX wallpaper and story are not.** All rights in them are reserved. The template does not use that artwork; it can still be seen in earlier versions in the history, and the MIT License does not cover it there either.
 

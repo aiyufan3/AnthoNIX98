@@ -58,10 +58,16 @@
   color: var(--color-on-select);
 }
 
+.music__track > span:first-child {
+  min-width: 0;
+}
+
+/* A long title wraps; the name of the artist stays on one line. */
 .music__artist {
+  flex: none;
   color: inherit;
   opacity: 0.75;
-  text-align: right;
+  white-space: nowrap;
 }
 
 .music__note {

@@ -7,6 +7,16 @@ import { el } from '../ui/element.ts';
  * A list of songs that play in YouTube's own player. Nothing from YouTube loads before a song is pressed, and the sound
  * never leaves that player, so there is nothing here that pretends to dance along to it.
  */
+/** Where the player is looked at, as parts of its width and height. */
+const SPOTS = [
+  [0.5, 0.5],
+  [0.05, 0.05],
+  [0.95, 0.05],
+  [0.05, 0.95],
+  [0.95, 0.95],
+] as const;
+const COVER_CHECK_MS = 400;
+
 export const mount: WindowModule['mount'] = (body, { signal }) => {
   const { tracks } = site.music;
   const ids = tracks.map(({ youtube }) => youtube);
@@ -26,9 +36,12 @@ export const mount: WindowModule['mount'] = (body, { signal }) => {
   let player: HTMLIFrameElement | undefined;
   let current = -1;
 
-  const tell = (command: string) =>
+  let state = -1;
+  let hidden = false;
+
+  const tell = (command: string, ...args: string[]) =>
     player?.contentWindow?.postMessage(
-      JSON.stringify({ event: 'command', func: command, args: [] }),
+      JSON.stringify({ event: 'command', func: command, args }),
       PLAYER_ORIGIN,
     );
 
@@ -54,14 +67,19 @@ export const mount: WindowModule['mount'] = (body, { signal }) => {
       referrerpolicy: 'strict-origin-when-cross-origin',
     });
     const loaded = player;
-    loaded.addEventListener('load', () =>
+    loaded.addEventListener('load', () => {
       loaded.contentWindow?.postMessage(
         JSON.stringify({ event: 'listening', id: 'music', channel: 'widget' }),
         PLAYER_ORIGIN,
-      ),
-    );
+      );
+      // The player reports errors and changes only to a page that asks for them.
+      tell('addEventListener', 'onError');
+      tell('addEventListener', 'onStateChange');
+    });
     screen.replaceChildren(loaded);
+    state = -1;
     mark(index);
+    watchCover();
     status.textContent = `Loading ${track.title}…`;
   };
 
@@ -83,6 +101,7 @@ export const mount: WindowModule['mount'] = (body, { signal }) => {
         return;
       const news = readPlayerMessage(event.data, ids);
       if (news.video) mark(ids.indexOf(news.video));
+      if (news.state !== undefined) state = news.state;
       const title = tracks[current]?.title ?? '';
       if (news.error !== undefined)
         status.textContent = `YouTube will not play “${title}” here. Open it on YouTube instead.`;
@@ -93,13 +112,27 @@ export const mount: WindowModule['mount'] = (body, { signal }) => {
     { signal },
   );
 
-  // A player nobody can see must not go on playing: YouTube asks for that, and so would anyone in the room.
-  const watcher = new ResizeObserver(([entry]) => {
-    if (entry && entry.contentRect.width === 0) tell('pauseVideo');
-  });
-  watcher.observe(screen);
+  // YouTube's player must be in sight while it plays: under another window, minimised or off the screen, it pauses.
+  const covered = () => {
+    const area = player?.getBoundingClientRect();
+    if (!player?.isConnected || !area?.width || !area.height) return true;
+    return SPOTS.some(
+      ([x, y]) =>
+        document.elementFromPoint(area.left + area.width * x, area.top + area.height * y) !==
+        player,
+    );
+  };
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const watchCover = () => {
+    timer ??= setInterval(() => {
+      const now = covered();
+      // Also when it starts while out of sight, as it may when it was still loading.
+      if (now && (!hidden || state === 1 || state === 3)) tell('pauseVideo');
+      hidden = now;
+    }, COVER_CHECK_MS);
+  };
   signal.addEventListener('abort', () => {
-    watcher.disconnect();
+    clearInterval(timer);
     player?.remove();
   });
 

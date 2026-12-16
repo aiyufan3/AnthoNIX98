@@ -84,7 +84,7 @@ const assistant: AssistantConfig = {
     {
       title: 'The tape',
       keywords: ['music', 'song', 'songs', 'tape', 'playlist', 'listen', 'radio'],
-      text: 'Four songs on the tape in the story: Behind the Mask by Yellow Magic Orchestra, Xtal by Aphex Twin, Maniac by Michael Sembello and No Surprises by Radiohead. They play from YouTube in the Night Tape window.',
+      text: 'Five songs on the tape in the story: Behind the Mask by Yellow Magic Orchestra, Xtal by Aphex Twin, Maniac by Michael Sembello, No Surprises by Radiohead and Running Up That Hill (A Deal With God) by Kate Bush. They play from YouTube in the Night Tape window.',
       window: 'music',
     },
     {
@@ -134,6 +134,11 @@ export const site: SiteConfig = {
       { title: 'Xtal', artist: 'Aphex Twin', youtube: 'uXpKC8TIAxE' },
       { title: 'Maniac', artist: 'Michael Sembello', youtube: 'AExNWwIkt84' },
       { title: 'No Surprises', artist: 'Radiohead', youtube: 'u5CVsCnxyXg' },
+      {
+        title: 'Running Up That Hill (A Deal With God)',
+        artist: 'Kate Bush',
+        youtube: 'wp43OdtAAkM',
+      },
     ],
   },
   assistant,
