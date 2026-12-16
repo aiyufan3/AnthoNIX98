@@ -1,6 +1,6 @@
 /**
- * The fiction around the desktop. It is made up, the site says so, and the assistant must never present it as part
- * of anyone's real life. This text is not covered by the MIT licence: a fork should write its own.
+ * The fiction around the desktop. It is made up, the site says so, and the assistant must never present it as part of anyone's real life. This text is not covered by the MIT licence. An unchanged, non-commercial copy
+ * may keep it with the credit; anyone else writes their own. See Licence in README.md.
  */
 const SEALED = Date.UTC(1999, 11, 31);
 const DAY = 86_400_000;

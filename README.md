@@ -6,7 +6,7 @@
 
 [![A Windows 98 style desktop with a terminal and the assistant open](docs/screenshot.png)](#make-your-own-in-three-steps)
 
-Static, written in TypeScript, with zero runtime dependencies. The code is [MIT](LICENSE). The names, logo, wallpapers and story [are not](#licence).
+Static, written in TypeScript, with zero runtime dependencies. The code is [MIT](LICENSE). The names, logo, wallpaper and story [have their own terms](#the-artwork).
 
 ## Make your own in three steps
 
@@ -64,7 +64,7 @@ Everything is in [`site.config.ts`](site.config.ts):
 
 The whole file is sent to every visitor, so keep secrets out of it. The Anthony in it is an example with an invented life.
 
-The fiction around the desktop is in [`story.config.ts`](story.config.ts). Please write your own. To add a window, see [AGENTS.md](AGENTS.md#adding-a-window).
+The fiction around the desktop is in [`story.config.ts`](story.config.ts). You may keep it [on a few conditions](#the-artwork), or write your own. To add a window, see [AGENTS.md](AGENTS.md#adding-a-window).
 
 ## Run it on your computer
 
@@ -95,6 +95,18 @@ Bugs, ideas and pull requests are welcome: start with [CONTRIBUTING.md](CONTRIBU
 
 ## Licence
 
-**The code** is under the [MIT License](LICENSE).
+There are two sets of terms, one for the code and one for the artwork.
 
-**Not under that licence:** the AnthoNIX and AnthoNIX98 names, the logo, the wallpapers, the pictures of the site and the story text. All rights in them are reserved. Your copy is welcome to the code; please give it your own name, artwork and story.
+### The code
+
+The code is under the [MIT License](LICENSE). Use it for anything, commercial work included. Two files are artwork written as code, and belong to the next section instead: `src/shell/wallpaper.ts`, which draws the wallpaper, and `story.config.ts`, which holds the story.
+
+### The artwork
+
+The AnthoNIX and AnthoNIX98 names, the logo, the wallpaper, the story text and the pictures of this site are **not** under the MIT License. All rights in them are reserved, with one permission:
+
+> You may publish a copy of this template with its original wallpaper and story, and the pictures that show them, as long as the copy is **not commercial**, the wallpaper and story are **unchanged**, and the **credit stays**.
+
+- **The credit** comes with every copy, in `LICENSE.TXT` on the desktop's own drive. If you take that file out, put this line where visitors can see it: _Wallpaper and story from [AnthoNIX98](https://github.com/aiyufan3/AnthoNIX98)._
+- **For commercial use, or to change them,** put your own wallpaper and story in their place. Then none of these terms apply to your site, only the MIT License for the code.
+- **The names and the logo** are not part of this permission. Give your copy a name of its own.
