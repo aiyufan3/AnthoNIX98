@@ -5,7 +5,11 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const SPOKES = 9;
 const RINGS = 11;
 
-/** A dithered gradient with a web in the corner, drawn at a third of the size so its pixels show. */
+/**
+ * The AnthoNIX98 wallpaper. This file is artwork, not under the MIT licence: see Licence in README.md.
+ *
+ * A dithered gradient with a web in the corner, drawn at a third of the size so its pixels show.
+ */
 export function createWallpaper(): {
   element: HTMLCanvasElement;
   draw(width: number, height: number): void;

@@ -92,6 +92,19 @@ test('CD needs no space before dots or a slash, and START finishes program names
   expect(session.complete('cd /pro')).toBe('cd /PROGRAMS');
 });
 
+test('the licence on the drive carries the credit, while there is one', async () => {
+  const { CREDIT, drive } = await import('../../src/terminal/files.ts');
+  const shown = createSession(
+    drive([]),
+    '',
+    () => new Date(),
+    () => '',
+  ).run('type license.txt').text;
+  expect(shown).toContain('MIT License');
+  expect(shown).toContain(CREDIT);
+  expect(shown?.includes('with this credit')).toBe(CREDIT !== '');
+});
+
 test('the story folder says it is fiction', async () => {
   const { drive } = await import('../../src/terminal/files.ts');
   const { story } = await import('../../story.config.ts');
