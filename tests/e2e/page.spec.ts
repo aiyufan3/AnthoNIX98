@@ -17,7 +17,7 @@ test('opens under a sub-path with no errors, failed requests or sideways scroll'
   await page.goto('./', { waitUntil: 'networkidle' });
   expect(new URL(page.url()).pathname).toBe('/AnthoNIX98/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(site.name);
-  await expect(page).toHaveTitle(site.name);
+  await expect(page).toHaveTitle(site.title);
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 128, 128)');
 
   const overflow = await page.evaluate(
