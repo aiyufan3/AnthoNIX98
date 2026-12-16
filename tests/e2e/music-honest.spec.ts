@@ -180,6 +180,38 @@ test('quick Volume keys add up while the player is slow to report', async ({ pag
   await expect(volume).toHaveValue('70');
 });
 
+test('every Volume key counts while the player is slow, and the thumb never goes back', async ({
+  page,
+}) => {
+  await openMusic(page, { slow: 400 });
+  await start(page);
+  const volume = slider(page, 'Volume');
+  await expect(volume).toHaveValue('80');
+  await volume.focus();
+  // Every value the thumb shows, frame by frame.
+  await volume.evaluate((node: HTMLInputElement) => {
+    const seen: number[] = [];
+    Object.assign(window, { seen });
+    const look = () => {
+      seen.push(node.valueAsNumber);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  for (const pause of [60, 250, 120, 200, 60, 90]) {
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(pause);
+  }
+  // Six steps of 5 down from 80, each one sent on from the last.
+  await expect.poll(async () => (await sent(page, 'setVolume')).at(-1)).toEqual([50]);
+  await expect(volume).toHaveAttribute('aria-valuetext', '50 percent');
+  await page.waitForTimeout(600);
+  await expect(volume).toHaveValue('50');
+  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+  expect(seen.filter((value, i) => i && value > seen[i - 1]!)).toEqual([]);
+  expect(seen.at(-1)).toBe(50);
+});
+
 test('a song that could not play, and then plays, is shown as playing', async ({ page }) => {
   await openMusic(page);
   await start(page);

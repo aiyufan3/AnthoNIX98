@@ -16,7 +16,7 @@ const STEPS: Readonly<Record<string, number>> = {
   PageUp: 30,
 };
 const VOLUME_MS = 150;
-/** How long the Volume thumb stays where the visitor put it when the player does not report back. */
+/** How long the Volume thumb stays where the visitor put it when the player does not report that volume. */
 const ASKED_MS = 1000;
 
 interface Options {
@@ -88,7 +88,8 @@ export function createTransport({ dispatch, read, fixedLoudness, signal }: Optio
   });
 
   // Volume: sent at most every 150 ms while it moves, and always at the end. The thumb stays where the visitor put
-  // it until the player reports a volume of its own, so that the next key steps on from there.
+  // it until the player reports the last volume sent, so that the next key steps on from there: a slow player's
+  // report of an earlier step never moves it back.
   const loudness = fixedLoudness
     ? undefined
     : createTrackbar('Volume', { min: 0, max: 100, step: 5 });
@@ -96,13 +97,13 @@ export function createTransport({ dispatch, read, fixedLoudness, signal }: Optio
   let last = -Infinity;
   let sentValue: number | undefined;
   let later: ReturnType<typeof setTimeout> | undefined;
-  /** The volume reported when the visitor last asked for one, and when that was. */
-  let asked: { readonly was?: number; readonly at: number } | undefined;
+  /** When the visitor last asked for a volume that the player has not reported yet. */
+  let asked: number | undefined;
   const sendVolume = (value: number) => {
     clearTimeout(later);
     last = performance.now();
     sentValue = value;
-    asked = { was: asked?.was ?? read().deck.volume, at: last };
+    asked = last;
     dispatch({ kind: 'volume', value });
   };
   if (loudness) {
@@ -173,11 +174,13 @@ export function createTransport({ dispatch, read, fixedLoudness, signal }: Optio
       mute.replaceChildren(pixelDrawing(MEDIA[muted ? 'muted' : 'sound'], 'music__sign'));
     if (!loudness) return;
     disable(loudness.element, deck.volume === undefined);
-    if (asked && (deck.volume !== asked.was || now >= asked.at + ASKED_MS)) asked = undefined;
+    if (asked !== undefined && (deck.volume === sentValue || now >= asked + ASKED_MS))
+      asked = undefined;
     if (deck.volume === undefined) return loudness.show(0, 100, 'Not known yet');
     // Under the visitor's hand, or asked for and not reported yet: said as asked, never as the player's own.
     const wanted = loudness.element.valueAsNumber;
-    if (dragging || asked) return loudness.show(wanted, 100, `Going to ${wanted} percent`);
+    if (dragging || asked !== undefined)
+      return loudness.show(wanted, 100, `Going to ${wanted} percent`);
     loudness.show(deck.volume, 100, `${muted ? 'Muted, ' : ''}${deck.volume} percent`);
   };
 
