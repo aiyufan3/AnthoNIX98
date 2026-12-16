@@ -1,44 +1,14 @@
-import { afterEach, expect, test, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { expect, test, vi } from 'vitest';
+import { ANSWER_TIMEOUT_MS, MODEL } from '../../proxy/src/settings.ts';
 import { site } from '../../site.config.ts';
 import { answer, TIMEOUT_MS } from '../../src/assistant/answer.ts';
 import { draftFrom } from '../../src/prd/draft.ts';
-import { cost, mostTokens } from '../../proxy/src/money.ts';
-import { ANSWER_TIMEOUT_MS, MODEL, REQUESTS_PER_MINUTE } from '../../proxy/src/settings.ts';
-import { completion, KEY, ORIGIN, startProxy, type Sent } from '../support/worker.ts';
 import { example } from '../support/example.ts';
+import { ask, good, post, start } from '../support/proxy.ts';
+import { completion, KEY, ORIGIN, type Sent } from '../support/worker.ts';
 
-type Proxy = Awaited<ReturnType<typeof startProxy>>;
-const running: Proxy[] = [];
-async function start(...args: Parameters<typeof startProxy>) {
-  const proxy = await startProxy(...args);
-  running.push(proxy);
-  return proxy;
-}
-afterEach(async () => {
-  await Promise.all(running.splice(0).map(({ stop }) => stop()));
-});
-
-const good = { text: 'Tidebook is a tide table.', sources: ['Tidebook'] };
-const ask = (text = 'What is Tidebook?') => ({ turns: [{ role: 'user', text }] });
 const idea = { idea: 'An app to log tides', user: 'crews', context: '', limits: '' };
-
-const post = (
-  proxy: Proxy,
-  path: string,
-  body: unknown,
-  headers: Record<string, string> = {},
-  visitor = '203.0.113.1',
-) =>
-  fetch(`${proxy.url}${path}`, {
-    method: 'POST',
-    headers: {
-      origin: ORIGIN,
-      'content-type': 'application/json',
-      'cf-connecting-ip': visitor,
-      ...headers,
-    },
-    body: typeof body === 'string' ? body : JSON.stringify(body),
-  });
 
 test('answers a question with the fixed model, its own prompt and the key', async () => {
   const sent: Sent[] = [];
@@ -122,52 +92,6 @@ test('refuses anything that is not a question, before spending', async () => {
   expect(model).not.toHaveBeenCalled();
 });
 
-test('limits each visitor, even when the requests arrive together', async () => {
-  const proxy = await start(() => completion(good));
-  const all = await Promise.all(Array.from({ length: 12 }, () => post(proxy, '/ask', ask())));
-  const statuses = all.map(({ status }) => status);
-  expect(statuses.filter((status) => status === 200)).toHaveLength(REQUESTS_PER_MINUTE);
-  expect(statuses.filter((status) => status === 429)).toHaveLength(12 - REQUESTS_PER_MINUTE);
-  expect((await post(proxy, '/ask', ask(), {}, '203.0.113.2')).status).toBe(200);
-});
-
-test('never spends more than the daily limit, whatever arrives at once', async () => {
-  let spent = 0;
-  const charge = { in: 1500, out: 500 };
-  const proxy = await start(
-    async () => {
-      spent += cost(charge.in, charge.out, MODEL);
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      return completion(good, charge.in, charge.out);
-    },
-    { DAILY_USD: '0.01' },
-  );
-  const round = (from: number) =>
-    Promise.all(
-      Array.from({ length: 30 }, (_, i) =>
-        post(proxy, '/ask', ask(), {}, `198.51.100.${from + i}`),
-      ),
-    );
-  const statuses = [...(await round(0)), ...(await round(50)), ...(await round(100))].map(
-    ({ status }) => status,
-  );
-  expect(spent).toBeLessThanOrEqual(10_000);
-  // Room that was set aside and not used is given back, so most of the limit does get used.
-  expect(spent).toBeGreaterThan(8_000);
-  expect(new Set(statuses)).toEqual(new Set([200, 503]));
-  const refused = await post(proxy, '/ask', ask(), {}, '198.51.100.200');
-  expect(await refused.json()).toEqual({ error: 'budget' });
-});
-
-test('a limit that is missing or not a number allows nothing', async () => {
-  const model = vi.fn(() => completion(good));
-  for (const DAILY_USD of ['', 'lots', '0', '-1']) {
-    const proxy = await start(model, { DAILY_USD });
-    expect((await post(proxy, '/ask', ask())).status, DAILY_USD).toBe(503);
-  }
-  expect(model).not.toHaveBeenCalled();
-});
-
 test('a failing model gives a plain error that names nothing private', async () => {
   const logs: string[] = [];
   const failures = [
@@ -175,6 +99,7 @@ test('a failing model gives a plain error that names nothing private', async () 
     () => completion('not json'),
     () => completion({ text: 'no sources' }),
     () => new Response('<html>'),
+    () => Response.json(null),
     () => Promise.reject(new Error('down')),
   ];
   for (const model of failures) {
@@ -253,11 +178,6 @@ test('the site and the proxy understand each other', async () => {
   ).toMatchObject({ from: 'facts', fellBack: true });
 });
 
-test('a reservation is never less than the real cost', () => {
-  expect(cost(1_000_000, 0, { dollarsIn: 0.3, dollarsOut: 1.2 })).toBe(300_000);
-  expect(mostTokens('潮汐')).toBe(6);
-});
-
 test('without secrets it speaks about the facts in site.config.ts', async () => {
   const sent: Sent[] = [];
   const proxy = await start((request) => (sent.push(request), completion(good)), {
@@ -266,4 +186,14 @@ test('without secrets it speaks about the facts in site.config.ts', async () => 
   await post(proxy, '/ask', ask());
   const system = sent[0]?.body.messages[0]?.content;
   for (const { title } of site.assistant.facts) expect(system).toContain(JSON.stringify(title));
+});
+
+test('a missing list of sites lets nobody in', async () => {
+  const proxy = await start(() => completion(good), { ALLOWED_ORIGINS: undefined });
+  expect((await post(proxy, '/ask', ask())).status).toBe(403);
+});
+
+test('the log of requests, which would hold addresses, is off', () => {
+  const settings = readFileSync('proxy/wrangler.jsonc', 'utf8');
+  expect(settings).toMatch(/"invocation_logs": false/);
 });

@@ -29,6 +29,10 @@ interface Completion {
   readonly usage?: { readonly prompt_tokens?: unknown; readonly completion_tokens?: unknown };
 }
 
+/** Anything but a plain count is no word on the cost at all. */
+const isCount = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && Number(value) >= 0;
+
 const parse = (text: unknown): unknown => {
   try {
     return typeof text === 'string' ? JSON.parse(text) : undefined;
@@ -39,7 +43,7 @@ const parse = (text: unknown): unknown => {
 
 export async function callModel(call: Call, key: string): Promise<Outcome> {
   let response: Response;
-  let completion: Completion;
+  let completion: Completion | null;
   try {
     response = await fetch(MODEL.url, {
       method: 'POST',
@@ -55,17 +59,16 @@ export async function callModel(call: Call, key: string): Promise<Outcome> {
       }),
       signal: AbortSignal.timeout(call.timeout),
     });
-    // A refused call is not charged. Its reason stays here: it can name the account.
-    if (!response.ok) return { failure: 'refused', used: 0 };
-    completion = (await response.json()) as Completion;
+    // Turned away, so not charged. A failure on their side may still be, so nothing is given back for it. The
+    // reason stays here: it can name the account.
+    if (!response.ok) return { failure: 'refused', used: response.status < 500 ? 0 : undefined };
+    completion = (await response.json()) as Completion | null;
   } catch (error) {
     return { failure: (error as Error).name === 'TimeoutError' ? 'timeout' : 'network' };
   }
-  const { prompt_tokens: tokensIn, completion_tokens: tokensOut } = completion.usage ?? {};
+  const { prompt_tokens: tokensIn, completion_tokens: tokensOut } = completion?.usage ?? {};
   const used =
-    typeof tokensIn === 'number' && typeof tokensOut === 'number'
-      ? cost(tokensIn, tokensOut, MODEL)
-      : undefined;
-  const value = parse(completion.choices?.[0]?.message?.content);
+    isCount(tokensIn) && isCount(tokensOut) ? cost(tokensIn, tokensOut, MODEL) : undefined;
+  const value = parse(completion?.choices?.[0]?.message?.content);
   return value === undefined ? { failure: 'json', used } : { value, used };
 }

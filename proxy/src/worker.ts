@@ -12,12 +12,14 @@ import {
   MAX_BODY_BYTES,
 } from './settings.ts';
 
+import { visitorName } from './visitor.ts';
+
 export { Limits } from './limits.ts';
 
 interface Env extends Secrets {
   readonly API_KEY?: string;
-  readonly ALLOWED_ORIGINS: string;
-  readonly DAILY_USD: string;
+  readonly ALLOWED_ORIGINS?: string;
+  readonly DAILY_USD?: string;
   readonly LIMITS: {
     getByName(name: string): {
       reserve(visitor: string, day: string, amount: number, limit: number): Promise<Verdict>;
@@ -108,7 +110,7 @@ async function readBody(request: Request): Promise<unknown> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const origin = request.headers.get('origin') ?? '';
-    const allowed = env.ALLOWED_ORIGINS.split(',').map((entry) => entry.trim());
+    const allowed = (env.ALLOWED_ORIGINS ?? '').split(',').map((entry) => entry.trim());
     const known = origin !== '' && allowed.includes(origin);
     const headers: Record<string, string> = {
       'cache-control': 'no-store',
@@ -147,8 +149,9 @@ export default {
     if (!job) return refuse(400, 'body');
 
     const limits = env.LIMITS.getByName('all');
-    const visitor = request.headers.get('cf-connecting-ip') ?? 'unknown';
     const day = new Date().toISOString().slice(0, 10);
+    const address = request.headers.get('cf-connecting-ip') ?? 'unknown';
+    const visitor = await visitorName(address, day, env.API_KEY);
     const reserved = mostItCosts(job.call);
     const verdict = await limits.reserve(visitor, day, reserved, Number(env.DAILY_USD) * DOLLAR);
     if (verdict !== 'ok') return refuse(verdict === 'rate' ? 429 : 503, verdict);

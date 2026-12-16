@@ -48,6 +48,7 @@ export const example: AssistantConfig = {
         'email',
         'address',
         'reach',
+        'touch',
         'hire',
         'message',
         'phone',

@@ -7,28 +7,22 @@ export type Verdict = 'ok' | 'rate' | 'budget';
 
 /**
  * The one place that counts. There is a single instance in the world and it handles one call at a time, so requests
- * that arrive together cannot slip past a limit. Visitors' addresses are kept in memory for a minute and never stored.
+ * that arrive together cannot slip past a limit. Both counts are stored, because an idle instance loses its memory.
+ * It is given a name for each visitor, never an address (see visitor.ts), and drops it after a minute.
  */
 export class Limits extends DurableObject {
-  private readonly visits = new Map<string, number[]>();
-
   constructor(ctx: DurableObject['ctx'], env: unknown) {
     super(ctx, env);
-    ctx.storage.sql.exec(
-      'CREATE TABLE IF NOT EXISTS spent (day TEXT PRIMARY KEY, amount INTEGER NOT NULL)',
-    );
+    this.run('CREATE TABLE IF NOT EXISTS spent (day TEXT PRIMARY KEY, amount INTEGER NOT NULL)');
+    this.run('CREATE TABLE IF NOT EXISTS visits (visitor TEXT NOT NULL, at INTEGER NOT NULL)');
   }
 
-  private spent(day: string): number {
-    const rows = this.ctx.storage.sql.exec<{ amount: number }>(
-      'SELECT amount FROM spent WHERE day = ?',
-      day,
-    );
-    return rows.toArray()[0]?.amount ?? 0;
+  private run<Row>(query: string, ...values: (string | number)[]): Row[] {
+    return this.ctx.storage.sql.exec<Row>(query, ...values).toArray();
   }
 
   private add(day: string, amount: number) {
-    this.ctx.storage.sql.exec(
+    this.run(
       'INSERT INTO spent VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET amount = MAX(0, amount + excluded.amount)',
       day,
       amount,
@@ -38,19 +32,20 @@ export class Limits extends DurableObject {
   /** Sets aside the most a request could cost. What it did not use is given back by `settle`. */
   reserve(visitor: string, day: string, amount: number, limit: number): Verdict {
     const now = Date.now();
-    for (const [other, times] of this.visits) {
-      const recent = times.filter((time) => now - time < MINUTE);
-      if (recent.length) this.visits.set(other, recent);
-      else this.visits.delete(other);
-    }
-    const times = this.visits.get(visitor) ?? [];
-    if (times.length >= REQUESTS_PER_MINUTE) return 'rate';
-    this.visits.set(visitor, [...times, now]);
+    this.run('DELETE FROM visits WHERE at <= ?', now - MINUTE);
+    const [visits] = this.run<{ n: number }>(
+      'SELECT COUNT(*) AS n FROM visits WHERE visitor = ?',
+      visitor,
+    );
+    if ((visits?.n ?? 0) >= REQUESTS_PER_MINUTE) return 'rate';
 
-    // `limit` comes from a setting; one that is not a number allows nothing.
-    if (!(this.spent(day) + amount <= limit)) return 'budget';
+    const [spent] = this.run<{ amount: number }>('SELECT amount FROM spent WHERE day = ?', day);
+    // A limit that is not a plain amount allows nothing.
+    if (!Number.isFinite(limit) || !((spent?.amount ?? 0) + amount <= limit)) return 'budget';
+    this.run('INSERT INTO visits VALUES (?, ?)', visitor, now);
     this.add(day, amount);
-    this.ctx.storage.sql.exec('DELETE FROM spent WHERE day < ?', day);
+    // Yesterday stays: a request from just before midnight may still be settled.
+    this.run("DELETE FROM spent WHERE day < date(?, '-1 day')", day);
     return 'ok';
   }
 

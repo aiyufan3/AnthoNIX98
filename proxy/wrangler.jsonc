@@ -13,6 +13,7 @@
   // `npx wrangler secret put`, never here.
   "durable_objects": { "bindings": [{ "name": "LIMITS", "class_name": "Limits" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Limits"] }],
-  "observability": { "enabled": true },
+  // Only what the worker prints. The log of each request would hold visitors' addresses.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   "send_metrics": false,
 }

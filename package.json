@@ -22,7 +22,7 @@
     "scan:dist": "node scripts/check-dist.ts",
     "proxy:dev": "wrangler dev --config proxy/wrangler.jsonc",
     "proxy:deploy": "wrangler deploy --config proxy/wrangler.jsonc",
-    "proxy:check": "wrangler deploy --config proxy/wrangler.jsonc --dry-run --outdir ../test-results/proxy",
+    "proxy:check": "wrangler deploy --config proxy/wrangler.jsonc --dry-run",
     "hooks": "git config core.hooksPath .githooks",
     "check": "npm run types && npm run lint && npm run styles && npm run test && npm run build && npm run scan:dist && npm run proxy:check && npm run scan && npm run test:e2e && npm run test:count"
   },

@@ -39,7 +39,7 @@ A visitor can get the assistant to repeat any fact it knows, so list only what m
 ## What keeps the bill small
 
 - Only the sites in `ALLOWED_ORIGINS` are answered. This stops other websites. A script can fake the header, so the limits below are what really protects you.
-- Each visitor gets 6 requests a minute.
+- Each visitor gets 6 requests a minute. The worker counts them under a scrambled name that changes daily, never an address.
 - The model, the length of an answer and every other setting are fixed in [`proxy/src/settings.ts`](../proxy/src/settings.ts). A request cannot change them.
 - Before each request the most it could cost is set aside, in one counter for the whole world. When the day's money is gone, the proxy says no until midnight UTC and the site answers from its facts.
 - If `DAILY_USD` is missing or is not a number, nothing is spent.
@@ -50,7 +50,7 @@ When you change the model, change its prices in the same file, or the daily limi
 
 ## Try it on your computer
 
-Copy `proxy/.dev.vars.example` to `proxy/.dev.vars`, which git ignores, and put the key in it. Then, in two terminals:
+Copy `proxy/.dev.vars.example` to `proxy/.dev.vars`, which git ignores, and put the key in it. The copy also lets your own computer ask. Then, in two terminals:
 
 ```bash
 npm run proxy:dev
