@@ -67,29 +67,14 @@ const sentence = (text: string) => (/[.!?。！？]$/.test(text) ? text : `${tex
 const FILLER =
   /^(the|that|this|with|for|and|but|not|app|tool|platform|website|service|help|helps|lets|let|people|build|make|create)$/i;
 
-/** "An app that helps crews log tides" becomes "log tides", to follow "to". */
-function action(idea: string): string {
-  const rest = idea
-    .trim()
-    .replace(/[.!?]+$/, '')
-    .replace(/^(?:i want to |we want to |let's )/i, '')
-    .replace(/^(?:build|create|make|design)\s+(?=an?\s)/i, '')
-    .replace(
-      /^an?\s+(?:[\w-]+\s+){0,3}?(?:app|tool|platform|system|service|product|website|site)\s+(?:that|which|to|for)\s+/i,
-      '',
-    )
-    .replace(/^(?:helps?|lets?|allows?|enables?)\s+(?:[\w-]+\s+){1,3}?(?:to\s+)?(?=[a-z]+\s)/i, '');
-  return rest.charAt(0).toLowerCase() + rest.slice(1);
-}
-
 function nameFor(idea: string): string {
   const given =
     /["“]([^"”]{2,40})["”]/.exec(idea)?.[1] ?? /\b(?:called|named)\s+([\w-]+)/i.exec(idea)?.[1];
   if (given) return given;
-  const words = (action(idea).match(/[\p{L}\p{N}-]+/gu) ?? []).filter(
+  const words = (idea.match(/[\p{L}\p{N}-]+/gu) ?? []).filter(
     (w) => w.length > 2 && !FILLER.test(w),
   );
-  return words.slice(0, 3).map(upper).join(' ') || 'Untitled';
+  return words.slice(0, 3).map(upper).join(' ').slice(0, 40) || 'Untitled';
 }
 
 /** "6 weeks" in the limits sets the pace; otherwise the plan has no dates. */
@@ -102,29 +87,35 @@ function rollout(limits: string): string[] {
   const [, count = '', unit = ''] = /(\d+)\s*(day|week|month)s?/i.exec(limits) ?? [];
   const total = Number(count);
   if (total < 3) return steps;
-  const first = Math.round(total / 2);
-  const second = Math.max(1, Math.round(total * 0.3));
-  const each = [first, second, Math.max(1, total - first - second)];
+  const first = Math.floor(total / 2);
+  const last = Math.max(1, Math.floor(total / 5));
+  const each = [first, total - first - last, last];
   return steps.map(
     (step, i) => `${step} (${each[i]} ${unit.toLowerCase()}${each[i] === 1 ? '' : 's'})`,
   );
 }
 
+/** Sentences built so that any idea fits them as it was typed, whether "a budgeting app" or "track my plants". */
 export function draftFrom({ idea, user, context, limits }: Idea): Draft {
+  const what = idea.trim();
   const who = user.trim();
-  const goal = `Let ${who} ${action(idea)}${limits.trim() ? `, within these limits: ${limits.trim()}` : ''}`;
   return {
-    name: nameFor(idea),
+    name: nameFor(what),
     problem: [
-      `${upper(who)} have no good way to ${action(idea)}.`,
+      `There is no good answer yet for ${who}: ${sentence(what)}`,
       context.trim() && sentence(upper(context.trim())),
     ]
       .filter(Boolean)
       .join(' '),
     user: upper(who),
-    goal: sentence(goal),
+    goal: [
+      `Give ${who} a first version worth coming back to.`,
+      limits.trim() && sentence(`Limits: ${limits.trim()}`),
+    ]
+      .filter(Boolean)
+      .join(' '),
     scope: pick(
-      idea,
+      what,
       SCOPE,
       [
         'The one core task, start to finish',
@@ -134,7 +125,7 @@ export function draftFrom({ idea, user, context, limits }: Idea): Draft {
       4,
     ),
     metrics: pick(
-      idea,
+      what,
       METRICS,
       [
         'People who come back after 7 days',
@@ -144,7 +135,7 @@ export function draftFrom({ idea, user, context, limits }: Idea): Draft {
       3,
     ),
     risks: pick(
-      idea,
+      what,
       RISKS,
       [
         'People keep the habit they already have',

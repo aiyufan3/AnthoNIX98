@@ -14,7 +14,7 @@ const { assistant } = site;
 function sourceLine({ from, sources, fellBack }: Answer): string {
   const parts = [];
   if (from === 'model' && !sources.length)
-    parts.push('SPURIOUS ATTRACTOR: nothing in the files backs this');
+    parts.push('Not backed by the files (SPURIOUS ATTRACTOR)');
   else if (sources.length) parts.push(`From the files: ${sources.join(', ')}`);
   if (fellBack) parts.push('The model could not be reached');
   return parts.join('. ');

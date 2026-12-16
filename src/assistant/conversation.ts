@@ -22,12 +22,10 @@ export function createConversation(
     async ask(typed: string): Promise<boolean> {
       const question = [...typed.trim()].slice(0, MAX_QUESTION).join('');
       if (!question || busy()) return false;
-      // An answer that was only "not in my files" is left out, so it never reads as something a model said.
+      // Only what a model said goes back to the model, never an answer this page put in its place.
       const before = entries.flatMap(({ question: text, answer }): Turn[] => [
         { role: 'user', text },
-        ...(answer && answer.from !== 'nothing'
-          ? [{ role: 'assistant' as const, text: answer.text }]
-          : []),
+        ...(answer?.from === 'model' ? [{ role: 'assistant' as const, text: answer.text }] : []),
       ]);
       const at = entries.push({ question }) - 1;
       changed();

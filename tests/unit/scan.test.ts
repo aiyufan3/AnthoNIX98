@@ -234,3 +234,11 @@ test('a missing gitleaks fails where it is required', () => {
   expect(run.status).toBe(1);
   expect(run.stderr).toContain('gitleaks is required');
 });
+
+test('a fork may put its own contact details in site.config.ts, but not a key', () => {
+  write('site.config.ts', `email: '${fakeEmail}'`);
+  expect(scan().ok).toBe(true);
+  expect(scan({ SCAN_IDENTITY: 'strict' }).output).toContain('email address');
+  write('site.config.ts', fakeKey);
+  expect(scan().ok).toBe(false);
+});

@@ -38,7 +38,7 @@ export const mount: AppModule['mount'] = (body, { signal }) => {
 
   // The form is only hidden behind the draft, so nothing typed is ever lost.
   const result = el('div', { hidden: true, tabindex: '-1' });
-  const show = ({ draft, by }: Written) => {
+  const show = ({ draft, by, fellBack }: Written) => {
     const back = el('button', { type: 'button', class: 'button' }, 'Change the idea');
     back.addEventListener('click', () => {
       result.hidden = true;
@@ -58,7 +58,7 @@ export const mount: AppModule['mount'] = (body, { signal }) => {
             {},
             by === 'model'
               ? 'Drafted by a model. Check it before you share it.'
-              : 'Drafted by simple rules. A starting point, not a plan.',
+              : `${fellBack ? 'The model could not be reached. ' : ''}Drafted by simple rules. A starting point, not a plan.`,
           ),
         ),
         ...SECTIONS.flatMap(([key, title]) => {

@@ -13,7 +13,14 @@ export const mount: AppModule['mount'] = (body, { open, close }) => {
     drive(apps.map(({ id }) => id)),
     `${site.name} [Version 0.98]`,
     () => new Date(),
-    (question) => answerLocally(question, [], site.assistant).text,
+    (question) => {
+      const { text, sources } = answerLocally(question, [], site.assistant);
+      return sources.length
+        ? `${text}
+
+From the files: ${sources.join(', ')}`
+        : text;
+    },
   );
   const output = el('pre', { class: 'terminal__output', role: 'log', 'aria-label': 'Output' });
   const prompt = el('span', {}, session.prompt());

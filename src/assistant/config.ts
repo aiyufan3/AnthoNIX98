@@ -10,9 +10,12 @@ export interface Fact {
 
 export interface AssistantConfig {
   readonly title: string;
+  /** What visitors call the person. Asked with nothing else, they get the first fact. */
+  readonly names: readonly string[];
   readonly greeting: string;
   readonly proxy: string;
   readonly suggestions: readonly string[];
   readonly unknown: string;
+  /** The first is about the person in general. */
   readonly facts: readonly Fact[];
 }

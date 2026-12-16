@@ -5,6 +5,8 @@ const TIMEOUT_MS = 40_000;
 export interface Written {
   readonly draft: Draft;
   readonly by: 'model' | 'rules';
+  /** True when a model was asked and did not answer. */
+  readonly fellBack: boolean;
 }
 
 /** A draft from the proxy when there is one and it answers well, or else by rule. */
@@ -23,10 +25,10 @@ export async function writeDraft(
         signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
       });
       const draft = response.ok ? readDraft(await response.json()) : undefined;
-      if (draft) return { draft, by: 'model' };
+      if (draft) return { draft, by: 'model', fellBack: false };
     } catch {
       // The rules below need no network.
     }
   }
-  return { draft: draftFrom(idea), by: 'rules' };
+  return { draft: draftFrom(idea), by: 'rules', fellBack: proxy !== '' };
 }

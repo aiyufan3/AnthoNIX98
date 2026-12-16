@@ -19,14 +19,24 @@ const idea: Idea = {
 test('reads as sentences and uses what was typed', () => {
   const draft = draftFrom(idea);
   expect(draft.problem).toBe(
-    'Small boat crews have no good way to plan and track the tides. Signal drops in fog.',
+    'There is no good answer yet for small boat crews: An app that helps crews plan and track the tides. Signal drops in fog.',
   );
   expect(draft.goal).toBe(
-    'Let small boat crews plan and track the tides, within these limits: 6 weeks, two people.',
+    'Give small boat crews a first version worth coming back to. Limits: 6 weeks, two people.',
   );
-  expect(draft.name).toBe('Plan Track Tides');
   expect(draft.scope).toContain('Plan and organise');
-  expect(draft.rollout.join()).toMatch(/3 weeks.*2 weeks.*1 week\)/);
+});
+
+test('the plan fits the time there is', () => {
+  for (const total of [3, 4, 5, 6, 7, 12, 90]) {
+    const { rollout } = draftFrom({ ...idea, limits: `${total} weeks` });
+    const weeks = rollout.map((line) => Number(/\((\d+) weeks?\)/.exec(line)?.[1]));
+    expect(
+      weeks.reduce((sum, n) => sum + n, 0),
+      String(total),
+    ).toBe(total);
+    expect(Math.min(...weeks)).toBeGreaterThan(0);
+  }
 });
 
 test('fills every section for ideas of any kind', () => {
@@ -66,6 +76,7 @@ test('takes a whole draft from the proxy, and uses the rules for anything less',
   expect(await writeDraft(idea, 'https://proxy.example/', signal, from(whole))).toEqual({
     draft: whole,
     by: 'model',
+    fellBack: false,
   });
   for (const ask of [
     from({ ...whole, risks: [] }),
@@ -73,7 +84,10 @@ test('takes a whole draft from the proxy, and uses the rules for anything less',
     from(whole, 500),
     from(null),
   ]) {
-    expect((await writeDraft(idea, 'https://proxy.example', signal, ask)).by).toBe('rules');
+    expect(await writeDraft(idea, 'https://proxy.example', signal, ask)).toMatchObject({
+      by: 'rules',
+      fellBack: true,
+    });
   }
   expect(readDraft({ ...whole, scope: Array(50).fill('x') })?.scope).toHaveLength(8);
   const unused = from(whole);

@@ -1,6 +1,12 @@
 import { defineConfig } from '@playwright/test';
 
-const url = 'http://127.0.0.1:4198/AnthoNIX98/';
+// Another port when this one is taken: E2E_PORT=5198 npm run check
+const port = Number(process.env.E2E_PORT ?? 4198);
+const url = `http://127.0.0.1:${port}/AnthoNIX98/`;
+const withProxy = `http://127.0.0.1:${port + 1}/AnthoNIX98/`;
+const serve = (at: number, dir: string) =>
+  `npx vite preview --base /AnthoNIX98/ --outDir ${dir} --host 127.0.0.1 --port ${at} --strictPort --bypass-lock`;
+const PROXY_SITE = 'test-results/site-with-proxy';
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -13,18 +19,28 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop',
-      testIgnore: '**/*.mobile.spec.ts',
+      testIgnore: ['**/*.mobile.spec.ts', '**/*.proxy.spec.ts'],
       use: { viewport: { width: 1280, height: 800 } },
     },
     {
       name: 'mobile',
-      testIgnore: '**/*.desktop.spec.ts',
+      testIgnore: ['**/*.desktop.spec.ts', '**/*.proxy.spec.ts'],
       use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
     },
+    {
+      // The same site, built with the address of a proxy.
+      name: 'proxy',
+      testMatch: '**/*.proxy.spec.ts',
+      use: { viewport: { width: 1280, height: 800 }, baseURL: withProxy },
+    },
   ],
-  webServer: {
-    command: 'npm run preview -- --host 127.0.0.1 --port 4198 --strictPort',
-    url,
-    reuseExistingServer: false,
-  },
+  webServer: [
+    { command: serve(port, 'dist'), url, reuseExistingServer: false },
+    {
+      command: `npx vite build --logLevel warn --outDir ${PROXY_SITE} && ${serve(port + 1, PROXY_SITE)}`,
+      env: { VITE_ASSISTANT_PROXY: 'https://proxy.example' },
+      url: withProxy,
+      reuseExistingServer: false,
+    },
+  ],
 });
