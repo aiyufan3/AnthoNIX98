@@ -19,7 +19,7 @@ npm run dev
 
 ## Make it yours
 
-Change [`site.config.ts`](site.config.ts). It holds the name, the assistant and every fact the assistant may use. Robin Example is invented; replace Robin with whoever the site is about. All of that file is sent to visitors, so keep secrets out of it.
+Change [`site.config.ts`](site.config.ts). It holds the name, the assistant and every fact the assistant may use. The Anthony in it is an example with an invented life; put in whoever the site is about. All of that file is sent to visitors, so keep secrets out of it.
 
 Then write your own [`story.config.ts`](story.config.ts).
 

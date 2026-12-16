@@ -65,6 +65,7 @@ test('the example answers every suggestion, and every window it names exists', a
     expect(findFacts(question, facts).length, question).toBeGreaterThan(0);
   for (const { window } of facts) if (window) expect(apps.map(({ id }) => id)).toContain(window);
   expect(new Set(facts.map(({ title }) => title)).size).toBe(facts.length);
+  expect(answerLocally('Who is Anthony?', [], site.assistant).text).toContain('invented');
   expect(answerLocally('Is the story true?', [], site.assistant).text).toContain('fiction');
 });
 

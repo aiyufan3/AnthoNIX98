@@ -44,7 +44,7 @@ test('says so when the answer is not in the files', async ({ page }) => {
 
 test('a screen reader gets an answer once, and a press shows it all', async ({ page }) => {
   await openWindow(page, 'assistant');
-  await page.getByRole('button', { name: 'What does Robin do?' }).click();
+  await page.getByRole('button', { name: 'What does Anthony do?' }).click();
   const text = log(page).locator('.chat__answer .prose');
   await expect(text).toHaveAttribute('aria-hidden', 'true');
   await expect(log(page).locator('.spoken')).toContainText('makes maps');
@@ -60,7 +60,7 @@ test('closing the window while an answer is being typed leaves nothing behind', 
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
   await openWindow(page, 'assistant');
-  await page.getByRole('button', { name: 'What does Robin do?' }).click();
+  await page.getByRole('button', { name: 'What does Anthony do?' }).click();
   await frame(page, 'assistant').getByRole('button', { name: 'Close' }).click();
   await openWindow(page, 'assistant');
   await expect(log(page).locator('.chat__question')).toHaveCount(0);
@@ -87,7 +87,7 @@ test('a draft keeps what was typed, quotes and all', async ({ page }, info) => {
 
 test('using the assistant never touches a half-written idea', async ({ page }) => {
   await openWindow(page, 'assistant');
-  await page.getByRole('button', { name: 'What does Robin do?' }).click();
+  await page.getByRole('button', { name: 'What does Anthony do?' }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByRole('menuitem', { name: 'PRD Writer' }).click();
   const idea = frame(page, 'prd').getByLabel('Product idea');
