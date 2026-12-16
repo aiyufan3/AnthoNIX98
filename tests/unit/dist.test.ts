@@ -142,6 +142,10 @@ test('lint keeps your own files on the stable interface, and keys out of every s
       'clientCredentialsFile',
       'refresh_token',
       'bearer_token',
+      'secret_max_tokens',
+      'tokenList',
+      'tokenValue',
+      'authHeader',
     ])
       expect(await rules(`export const a = { b: { ${field}: 'x' } };\n`, file), field).toEqual([
         'no-restricted-syntax',
@@ -157,6 +161,10 @@ test('lint keeps your own files on the stable interface, and keys out of every s
     'top_n_tokens',
     'spaces_between_special_tokens',
     'max_output_tokens',
+    'max_new_tokens',
+    'return_tokens',
+    'banned_tokens',
+    'tokenizer',
     'prompt_tokens',
     'temperature',
     'response_format',
