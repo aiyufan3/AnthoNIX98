@@ -163,7 +163,7 @@ test('the hook lets a clean push through and stops one with a finding', () => {
     spawnSync('git', ['push', '-q', remote, 'HEAD:refs/heads/x'], {
       cwd: repo,
       encoding: 'utf8',
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+      env: { ...process.env, SCAN_IDENTITY: '', PATH: `${bin}:${process.env.PATH}` },
     });
   expect(push().stderr).toBe('');
   write('notes.md', fakeKey);
