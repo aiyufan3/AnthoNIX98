@@ -85,3 +85,9 @@ test('CD needs no space before dots or a slash, and START finishes program names
   expect(session.complete('cd \\pro')).toBe('cd \\PROGRAMS');
   expect(session.complete('cd /pro')).toBe('cd /PROGRAMS');
 });
+
+test('the story folder says it is fiction', async () => {
+  const { drive } = await import('../../src/terminal/files.ts');
+  const { story } = await import('../../story.config.ts');
+  expect(drive([]).STORY).toMatchObject({ 'FICTION.TXT': story.label });
+});

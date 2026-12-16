@@ -25,7 +25,10 @@ export async function run(root: HTMLElement): Promise<void> {
         { label: 'Shut Down…', icon: 'power', run: () => void end() },
       ]);
     });
+    // Nothing on the old desktop takes keys or presses while the picture collapses.
+    root.inert = true;
     await switchOff(() => life.abort());
+    root.inert = false;
     if (choice === 'off') await sleep(story.asleep);
   }
 }

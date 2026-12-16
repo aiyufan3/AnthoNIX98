@@ -116,3 +116,54 @@ test('the story says it is fiction', async ({ page }, info) => {
   await expect(frame(page, 'story')).toContainText(story.label);
   await page.screenshot({ path: `test-results/screens/${info.project.name}-story.png` });
 });
+
+test('a press beside the wake word does not lose the keyboard', async ({ page }) => {
+  await page.goto('./');
+  await page.mouse.dblclick(300, 600);
+  await expect(word(page)).toBeFocused();
+  await page.mouse.click(300, 600);
+  await page.keyboard.type('anything at all');
+  await expect(word(page)).toHaveValue('anything at all');
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await page.keyboard.press('Enter');
+  await expect(frame(page, 'about')).toBeVisible();
+});
+
+test('keys pressed while it shuts down reach nothing', async ({ page }) => {
+  await page.goto('./?wake');
+  await start(page).click();
+  await page.getByRole('menuitem', { name: 'Shut Down…' }).click();
+  await page.getByRole('button', { name: 'OK' }).focus();
+  for (const key of ['Enter', 'Enter', 'ArrowUp', 'Enter']) await page.keyboard.press(key);
+  await expect(page.getByLabel('Asleep')).toBeVisible();
+  await expect(page.locator('dialog')).toHaveCount(0);
+  await page.keyboard.press('x');
+  await expect(word(page)).toBeVisible();
+});
+
+test('a restart leaves nothing of the old desktop running', async ({ page }) => {
+  await page.addInitScript(() => {
+    const live = new Set<unknown>();
+    Object.assign(window, { observers: live });
+    const Real = window.ResizeObserver;
+    window.ResizeObserver = class extends Real {
+      constructor(callback: ResizeObserverCallback) {
+        super(callback);
+        live.add(this);
+      }
+      override disconnect() {
+        super.disconnect();
+        live.delete(this);
+      }
+    };
+  });
+  await page.goto('./?wake');
+  await shutDown(page, 'Restart');
+  await page.keyboard.press('Space');
+  await word(page).press('Enter');
+  await expect(frame(page, 'about')).toBeVisible();
+  const live = await page.evaluate(
+    () => (window as unknown as { observers: Set<unknown> }).observers.size,
+  );
+  expect(live).toBe(1);
+});

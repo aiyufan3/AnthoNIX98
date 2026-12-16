@@ -53,6 +53,17 @@ export async function startUp(
   );
   element.append(form);
   input.focus();
+  // A press beside the field, or a key with the keyboard elsewhere, still goes to the field.
+  element.addEventListener('click', (event) => {
+    if (!(event.target as Element).closest('button')) input.focus();
+  });
+  document.addEventListener(
+    'keydown',
+    () => {
+      if (form.isConnected && !form.contains(document.activeElement)) input.focus();
+    },
+    { signal: life.signal },
+  );
 
   await new Promise<void>((resolve) =>
     form.addEventListener('submit', (event) => {
@@ -62,7 +73,10 @@ export async function startUp(
   );
   if (input.value.trim().toLowerCase() === text.wakeWord) {
     form.replaceWith(el('p', { class: 'screen__note', role: 'status' }, text.recognised));
-    await wait(reducedMotion() ? 0 : RECOGNISED_MS, life.signal);
+    const pressed = new AbortController();
+    void anyPress(pressed.signal).then(() => pressed.abort());
+    await wait(reducedMotion() ? 0 : RECOGNISED_MS, pressed.signal);
+    pressed.abort();
   }
   life.abort();
 }

@@ -55,15 +55,10 @@
   text-align: center;
 }
 
-.screen--collapse {
-  background: none;
-}
-
 .screen__beam {
   position: absolute;
   inset: 0;
   background: var(--color-on-desktop);
-  box-shadow: 0 0 0 100vmax var(--color-terminal);
   animation: collapse 600ms ease-in forwards;
 }
 
