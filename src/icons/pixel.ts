@@ -130,6 +130,23 @@ kwwwwwwwwwwwwwwk
 ...kwwwwwwwwwk..
 ...kkkkkkkkkkk..
 ................`,
+  drawers: `
+................
+.kkkkkkkkkkkkkk.
+.kwwwwwwwwwwwwk.
+.kwggggggggggsk.
+.kwgggkkkkgggsk.
+.kwgggkwwkgggsk.
+.kwggggggggggsk.
+.kssssssssssssk.
+.kwwwwwwwwwwwwk.
+.kwggggggggggsk.
+.kwgggkkkkgggsk.
+.kwgggkwwkgggsk.
+.kwggggggggggsk.
+.kssssssssssssk.
+.kkkkkkkkkkkkkk.
+................`,
   sliders: `
 ................
 .kkkkkkkkkkkkkk.

@@ -7,18 +7,54 @@ const workflows = readdirSync(FOLDER).map((name) => ({
   text: readFileSync(`${FOLDER}/${name}`, 'utf8'),
 }));
 
+const eventsOf = (text: string) => {
+  const on = /^on:\n([\s\S]*?)^\S/m.exec(text)?.[1] ?? '';
+  return [...on.matchAll(/^ {2}(\w+):/gm)].map(([, event]) => event);
+};
+
 test('no workflow can be started by the public, apart from the checks on a pull request', () => {
+  const allowed: Record<string, string[]> = {
+    'check.yml': ['pull_request', 'push'],
+    'pages.yml': ['push', 'workflow_dispatch'],
+    'publish.yml': ['workflow_call'],
+  };
+  // Anything else runs on a schedule or by hand, and on nothing that happens in the repository.
   for (const { name, text } of workflows) {
-    const on = /^on:\n([\s\S]*?)^\S/m.exec(text)?.[1] ?? '';
-    const events = [...on.matchAll(/^ {2}(\w+):/gm)].map(([, event]) => event);
+    const events = eventsOf(text);
     expect(events.length, name).toBeGreaterThan(0);
-    const allowed = [
-      'push',
-      'schedule',
-      'workflow_dispatch',
-      ...(name === 'check.yml' ? ['pull_request'] : []),
-    ];
-    for (const event of events) expect(allowed, `${name}: ${event}`).toContain(event);
+    for (const event of events)
+      expect(allowed[name] ?? ['schedule', 'workflow_dispatch'], `${name}: ${event}`).toContain(
+        event,
+      );
+  }
+});
+
+test('the weekly job is on a schedule, and every job says what it may do', () => {
+  expect(eventsOf(workflows.find(({ name }) => name === 'weekly.yml')?.text ?? '')).toEqual([
+    'schedule',
+    'workflow_dispatch',
+  ]);
+  const read = ['contents: read', 'pages: read'];
+  const most = ['contents: read', 'pages: write', 'id-token: write'];
+  const allowed: Record<string, Record<string, string[]>> = {
+    'pages.yml': { publish: most },
+    'weekly.yml': { publish: most },
+    'publish.yml': { archive: read, build: read, deploy: ['pages: write', 'id-token: write'] },
+  };
+  for (const { name, text } of workflows) {
+    if (name === 'check.yml') continue;
+    const jobs = text
+      .slice(text.indexOf('\njobs:'))
+      .split(/^ {2}(?=\w[\w-]*:$)/m)
+      .slice(1)
+      .map((job) => [
+        job.slice(0, job.indexOf(':')),
+        (/^ {4}permissions:\n((?: {6}.*\n)*)/m.exec(job)?.[1] ?? 'none')
+          .trim()
+          .split('\n')
+          .map((line) => line.trim()),
+      ]);
+    expect(Object.fromEntries(jobs), name).toEqual(allowed[name]);
   }
 });
 
@@ -34,7 +70,7 @@ test('every workflow starts with no more than reading, and only single jobs get 
 test('actions are pinned to a commit, and no token is written down', () => {
   for (const { name, text } of workflows) {
     for (const [, used = ''] of text.matchAll(/uses: (\S+)/g))
-      expect(used, name).toMatch(/@[0-9a-f]{40}$/);
+      expect(used, name).toMatch(/@[0-9a-f]{40}$|^\.\/\.github\/workflows\/[\w-]+\.yml$/);
     expect(text, name).not.toMatch(/secrets\.(?!GITHUB_TOKEN)/);
   }
 });

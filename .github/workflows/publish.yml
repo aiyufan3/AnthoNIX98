@@ -1,0 +1,101 @@
+name: publish
+
+# Used by pages.yml and weekly.yml, and by nothing else. No job in it can write to the repository.
+on:
+  workflow_call:
+    inputs:
+      crawl:
+        description: Read the repositories again first
+        type: boolean
+        required: true
+
+permissions: {}
+
+jobs:
+  # What the weekly job knows. It is published with the site and read back from there, so nothing is ever committed.
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      ready: ${{ steps.pages.outputs.ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - id: pages
+        name: Is Pages turned on, and what is online?
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/published.ts
+      - if: inputs.crawl
+        name: Read the repositories
+        # With pipefail, so a failed crawl is a failed run.
+        shell: bash
+        env:
+          # Only raises the limit for reading what is public anyway.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/crawl.ts public/archive.json | tee "$RUNNER_TEMP/crawl.txt"
+          { echo '```'; cat "$RUNNER_TEMP/crawl.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archive
+          path: public/archive.json
+
+  build:
+    needs: archive
+    if: needs.archive.outputs.ready
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: archive
+          path: public
+      - id: address
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      # The picture for shared links is taken from this site, then packed into the build that is published.
+      - run: |
+          npm ci
+          npm run types
+          npx playwright install --with-deps chromium
+          npm run pictures
+          npm run build
+          npm run scan:dist
+        env:
+          SITE_URL: ${{ steps.address.outputs.base_url }}
+          # Optional: the address of a proxy, when you would rather not write it in site.config.ts.
+          VITE_ASSISTANT_PROXY: ${{ vars.ASSISTANT_PROXY }}
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

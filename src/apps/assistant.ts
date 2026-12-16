@@ -1,6 +1,7 @@
 import { answer, type Answer } from '../assistant/answer.ts';
 import { renderBlocks } from '../assistant/blocks.ts';
-import { assistant } from '../assistant/current.ts';
+import { loadArchive } from '../archive/archive.ts';
+import { assistant, withArchive } from '../assistant/current.ts';
 import { createConversation, type Entry } from '../assistant/conversation.ts';
 import { MAX_QUESTION } from '../assistant/protocol.ts';
 import type { AppContext, AppModule } from '../shell/app.ts';
@@ -19,6 +20,8 @@ function sourceLine({ from, sources, fellBack }: Answer): string {
 }
 
 export const mount: AppModule['mount'] = (body, { open, signal }: AppContext) => {
+  // What the weekly job found joins the facts.
+  const config = loadArchive(signal).then(withArchive);
   const log = el('div', { class: 'chat__log', role: 'log', 'aria-label': 'Conversation' });
   const input = el('input', {
     type: 'text',
@@ -31,8 +34,10 @@ export const mount: AppModule['mount'] = (body, { open, signal }: AppContext) =>
   const form = el('form', { class: 'chat__form field' }, input, send);
   const suggestions = el('div', { class: 'row chat__suggestions' });
 
+  let facts = assistant.facts;
+  void config.then((found) => (facts = found.facts));
   const buttonsFor = (given: Answer) => {
-    const about = assistant.facts.filter(({ title }) => given.sources.includes(title));
+    const about = facts.filter(({ title }) => given.sources.includes(title));
     const windows = new Set(about.flatMap(({ window }) => window ?? []));
     return [
       copyButton('Copy', () => given.text),
@@ -76,7 +81,7 @@ export const mount: AppModule['mount'] = (body, { open, signal }: AppContext) =>
   };
 
   const conversation = createConversation(
-    (question, before) => answer(question, before, assistant, signal),
+    async (question, before) => answer(question, before, await config, signal),
     () => {
       if (signal.aborted) return;
       conversation.entries().forEach(draw);

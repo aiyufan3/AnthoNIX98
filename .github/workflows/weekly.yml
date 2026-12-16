@@ -1,0 +1,26 @@
+name: weekly
+
+# Once a week, or when the owner starts it, reads the public repositories named in site.config.ts and publishes what it
+# found with the site. Issues, comments and pull requests cannot start it. GitHub stops a schedule after 60 days without
+# activity in the repository; the site shows the date of the last run, and the Actions tab starts it again.
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # The most the three jobs inside may have. Each of them takes less.
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      crawl: true

@@ -11,6 +11,30 @@
       "sha256": "e8d711414af7e3741cb8bf3c00e048646e55100388a1a0d78e69f1161048f112",
       "origin": "Screenshot of this project, by scripts/pictures.ts",
       "license": "All rights reserved, see README"
+    },
+    {
+      "path": "docs/screenshot.png",
+      "sha256": "14fca6f17d40426b9c8f7a7777d0e2770a5bc5e21dc0bc16da9db565fbeb8699",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "All rights reserved, see README"
+    },
+    {
+      "path": "public/social-preview.png",
+      "sha256": "7dbc4317f6fb4cca0e2351137b0cc0207d6e1e87d8beee8ab11f4cd227e84633",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "All rights reserved, see README"
+    },
+    {
+      "path": "docs/screenshot.png",
+      "sha256": "0e06b8cad9bc8d762daf32b188a684714ff3376b7869493c61be7c684203b4f3",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "All rights reserved, see README"
+    },
+    {
+      "path": "public/social-preview.png",
+      "sha256": "2eae68e59c7f0301b74eaf429a5937fe8d3a45e9f98ad5f945e85b1586a97861",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "All rights reserved, see README"
     }
   ]
 }

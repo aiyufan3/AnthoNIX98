@@ -11,7 +11,7 @@ export interface AppContext {
 }
 
 export interface AppModule {
-  mount(body: HTMLElement, context: AppContext): void;
+  mount(body: HTMLElement, context: AppContext): void | Promise<void>;
 }
 
 /** One line in src/apps/index.ts. The shell makes the shortcut, menu item, window and taskbar button. */

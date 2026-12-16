@@ -36,7 +36,8 @@ export async function answer(
   timeout = TIMEOUT_MS,
 ): Promise<Answer> {
   const local = answerLocally(question, before, config);
-  if (!config.proxy || recallQuestion(question, before)) return local;
+  const known = config.facts.some(({ title, found }) => found && title === local.sources[0]);
+  if (!config.proxy || known || recallQuestion(question, before)) return local;
   try {
     const turns = recent([...before, { role: 'user', text: question }]);
     const response = await ask(new URL('ask', `${config.proxy.replace(/\/$/, '')}/`), {

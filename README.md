@@ -20,6 +20,7 @@ A few minutes later your desktop is at `https://<you>.github.io/<repository>/`, 
 
 - **A real desktop.** Windows you can drag, resize, minimise and maximise; a taskbar, a Start menu, a selection box, icons that snap to a grid, and a right-click menu. On a phone each window fills the screen.
 - **An AI persona assistant.** It answers from a list of facts you write, names its source, and says so when it does not know. It works with no server, and can use a model through your own proxy.
+- **A weekly archive.** A job on GitHub reads the public repositories you name and finds what connects them by counting words. The assistant can tell visitors about each one by name. No model, no key, and the site shows when it last ran.
 - **A terminal.** `DIR`, `CD`, `TYPE`, `START`, `ASK`, history and Tab completion.
 - **A PRD writer.** It turns an idea into a short product document, offline or with a model.
 - **Start-up and shut-down.** A BIOS screen, a wake word, a chime and a picture that collapses to a line.
@@ -52,15 +53,16 @@ The site never needs a key or a prompt. Publishing stops if something shaped lik
 
 Everything is in [`site.config.ts`](site.config.ts):
 
-| Setting                                | What it does                                                    |
-| -------------------------------------- | --------------------------------------------------------------- |
-| `name`                                 | The name on the start-up screen and in the Start menu           |
-| `title`, `description`                 | The browser tab, search results and shared links                |
-| `startUp`, `chime`                     | Turn the start-up screen and the sound on or off                |
-| `assistant.title`, `names`, `greeting` | Who the assistant speaks about                                  |
-| `assistant.facts`                      | What it may say. The first fact is about the person in general. |
-| `assistant.suggestions`                | The questions offered as buttons                                |
-| `assistant.proxy`                      | The address of your proxy, or empty                             |
+| Setting                                | What it does                                                                                                                |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                 | The name on the start-up screen and in the Start menu                                                                       |
+| `title`, `description`                 | The browser tab, search results and shared links                                                                            |
+| `startUp`, `chime`                     | Turn the start-up screen and the sound on or off                                                                            |
+| `crawl`                                | Public repositories the weekly job reads. It keeps their name, description, language and last change. Empty means this one. |
+| `assistant.title`, `names`, `greeting` | Who the assistant speaks about                                                                                              |
+| `assistant.facts`                      | What it may say. The first fact is about the person in general.                                                             |
+| `assistant.suggestions`                | The questions offered as buttons                                                                                            |
+| `assistant.proxy`                      | The address of your proxy, or empty                                                                                         |
 
 The whole file is sent to every visitor, so keep secrets out of it. The Anthony in it is an example with an invented life.
 
@@ -82,6 +84,8 @@ npm run dev
 **Can I skip the start-up screen?** Press any key, or link to your site with `?wake` at the end. To drop it for everyone, set `startUp: false`.
 
 **Does it work on a phone?** Yes. One tap opens an icon and windows fill the screen.
+
+**The weekly job has stopped?** GitHub turns schedules off after 60 days without activity in a repository, and a fork starts with them off. Open **Actions → weekly**, enable it, and press **Run workflow**.
 
 **Is the assistant a chatbot?** Only if you connect a model. Otherwise it picks the fact that fits a question, and it will not make anything up.
 

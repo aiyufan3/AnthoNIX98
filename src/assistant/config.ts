@@ -6,6 +6,11 @@ export interface Fact {
   readonly text: string;
   /** A window that shows more. */
   readonly window?: string;
+  /**
+   * Found by the weekly job, not written by the owner. It answers only a question that names it, and is never left to
+   * the proxy, which does not know it.
+   */
+  readonly found?: boolean;
 }
 
 export interface AssistantConfig {
