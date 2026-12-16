@@ -1,12 +1,14 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { ICONS, pixelPaths, readPixels, type IconName } from '../../src/icons/pixel.ts';
 import { builtIn, defineWindow, type WindowDefinition } from '../../src/public.ts';
-import { loadWindow } from '../../src/shell/app.ts';
+import { loadWindow, windowsById } from '../../src/shell/app.ts';
+import { applyTheme } from '../../src/shell/theme.ts';
 import { site } from '../../site.config.ts';
 import { windows } from '../../windows.config.ts';
 
 test('every window has its own id, and its module exports mount', async () => {
-  expect(new Set(windows.map(({ id }) => id)).size).toBe(windows.length);
+  expect(windowsById(windows).size).toBe(windows.length);
+  expect(() => windowsById([...windows, builtIn.about, builtIn.about])).toThrow('id "about"');
   for (const window of [...windows, ...Object.values(builtIn)])
     expect(typeof (await loadWindow(window)).mount, window.id).toBe('function');
 });
@@ -43,4 +45,17 @@ test('a drawing with a short line or an unknown letter is refused', () => {
   expect(() => readPixels('kk\nk')).toThrow('same number of letters');
   expect(() => readPixels(' ')).toThrow();
   expect(() => pixelPaths(['k?'])).toThrow('"?"');
+});
+
+test('a theme changes the colours it names, and refuses what is not a colour', () => {
+  vi.stubGlobal('CSS', { supports: (_: string, value: string) => value.startsWith('#') });
+  const setProperty = vi.fn();
+  const root = { style: { setProperty } } as unknown as HTMLElement;
+  applyTheme({ desktop: '#204060', 'title-end': '#000' }, root);
+  expect(setProperty.mock.calls).toEqual([
+    ['--color-desktop', '#204060'],
+    ['--color-title-end', '#000'],
+  ]);
+  expect(() => applyTheme({ face: 'greyish' }, root)).toThrow('"greyish" is not a colour (face)');
+  vi.unstubAllGlobals();
 });

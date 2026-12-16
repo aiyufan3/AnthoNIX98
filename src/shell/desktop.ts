@@ -1,7 +1,7 @@
 import type { SiteConfig } from '../config.ts';
 import { pixelIcon } from '../icons/pixel.ts';
 import { el } from '../ui/element.ts';
-import { loadWindow, type WindowDefinition } from './app.ts';
+import { loadWindow, windowsById, type WindowDefinition } from './app.ts';
 import { createClock } from './clock.ts';
 import { createFrame, type Frame } from './frame.ts';
 import type { Size } from './geometry.ts';
@@ -39,8 +39,7 @@ export function createDesktop(
 
   const windows = createWindows(size());
   const frames = new Map<string, OpenWindow>();
-  const byId = new Map(apps.map((app) => [app.id, app]));
-  if (byId.size < apps.length) throw new Error('Two windows have the same id.');
+  const byId = windowsById(apps);
   let active: string | undefined;
 
   const focusWindow = (id: string) => {

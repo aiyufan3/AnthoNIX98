@@ -137,7 +137,7 @@ Your own code goes into `windows/` and leans on one file, [`src/public.ts`](src/
    ];
    ```
 
-3. Look at it with `npm run dev`. The shortcut, the Start menu item, the title bar, the taskbar button and the terminal command `START COUNTDOWN` are made for you.
+3. Look at it with `npm run dev`, which also names any mistake on the page. The shortcut, the Start menu item, the title bar, the taskbar button and the terminal command `START COUNTDOWN` are made for you.
 
 ### The interface
 
@@ -152,7 +152,7 @@ Your own code goes into `windows/` and leans on one file, [`src/public.ts`](src/
 | `context.open(id)`, `close()` | Opens another window, or closes this one                                                                                                                |
 | `load` in place of `mount`    | For a large window: `load: () => import('./windows/big.ts')`, where that file exports `mount`. Its code is fetched when the window is first opened      |
 
-`src/public.ts` also gives you `el(tag, attributes, ...children)`, which builds an element and never reads markup; `copyButton(label, text)`; and `createGauge(label)`, a progress bar.
+`src/public.ts` also gives you `el(tag, attributes, ...children)`, which builds an element and never reads markup; `copyButton(label, text)`; and `createGauge(label)`, a progress bar that gives back `{ element, set }`, where `set(40)` fills 40 percent.
 
 For looks, use these classes: `prose`, `row`, `button`, `field`, `group`, `choice` and `well`. The Control Sampler window shows each of them. In a style sheet of your own, use the variables in [`src/styles/tokens.css`](src/styles/tokens.css), and your window follows the theme.
 
@@ -176,7 +176,7 @@ npm ci
 npm run dev
 ```
 
-`npm run check` runs every check that CI runs. `npm run pictures` takes the screenshot above and the picture for shared links again, from your own desktop. Publishing does the second by itself.
+`npm run check` runs every check that CI runs. Run `npm run format` first, because it also looks at the layout of the code. `npm run pictures` takes the screenshot above and the picture for shared links again, from your own desktop. Publishing does the second by itself.
 
 ## FAQ
 
@@ -189,6 +189,8 @@ npm run dev
 **Is the assistant a chatbot?** Only if you connect a model. Otherwise it picks the fact that fits a question, and it will not make anything up.
 
 **Is this made by Microsoft?** No. It is an independent tribute and is not connected with Microsoft. It contains none of their icons, sounds or code.
+
+**Can it speak my language?** Everything in the configuration files can, and so can the assistant. The desktop's own labels, such as Start and Close, are in English.
 
 **Can I use it for my portfolio?** Yes, that is what it is for.
 

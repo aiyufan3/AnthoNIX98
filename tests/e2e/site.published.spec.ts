@@ -18,7 +18,11 @@ for (const size of [
     });
     await page.setViewportSize(size);
     await page.goto('./?wake', { waitUntil: 'networkidle' });
+    await page.locator('.area, .broken').waitFor();
+    expect(await page.locator('.broken').allInnerTexts()).toEqual([]);
     await expect(page).toHaveTitle(site.title);
+    if (site.wallpaper.kind === 'tile')
+      await expect(page.locator('.wallpaper pattern path')).not.toHaveCount(0);
     for (const { id, title } of windows) {
       if (!(await frame(page, id).isVisible())) {
         await page.getByRole('button', { name: 'Start', exact: true }).click();

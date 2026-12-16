@@ -37,6 +37,16 @@ async function bundle(): Promise<string> {
   await build({
     configFile: false,
     logLevel: 'silent',
+    plugins: [
+      {
+        name: 'use-example',
+        enforce: 'pre',
+        resolveId: (source) =>
+          source === '../proxy.config.ts'
+            ? resolve('tests/support/config/proxy.config.ts')
+            : undefined,
+      },
+    ],
     build: {
       outDir,
       minify: false,

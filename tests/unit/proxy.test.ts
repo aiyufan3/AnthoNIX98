@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
-import { config as settings } from '../../proxy/proxy.config.ts';
+import { config as ours } from '../../proxy/proxy.config.ts';
+import { config as settings } from '../support/config/proxy.config.ts';
 import { ANSWER_TIMEOUT_MS } from '../../proxy/src/settings.ts';
 import { site } from '../../site.config.ts';
 import { answer, TIMEOUT_MS } from '../../src/assistant/answer.ts';
@@ -26,6 +27,8 @@ test('answers a question with the fixed model, its own prompt and the key', asyn
   expect(sent[0]?.body).toMatchObject({
     model: settings.provider.model,
     max_tokens: settings.answerLength,
+    stream: false,
+    seed: 7,
   });
   const { messages } = sent[0]!.body;
   expect(messages.map(({ role }) => role)).toEqual(['system', 'user']);
@@ -187,7 +190,7 @@ test('the log of requests, which would hold addresses, is off', () => {
 });
 
 test('the settings name a provider over https, and prices that count', () => {
-  const { provider, answerLength, requestsPerMinute } = settings;
+  const { provider, answerLength, requestsPerMinute } = ours;
   expect(new URL(provider.url).protocol).toBe('https:');
   for (const number of [provider.dollarsIn, provider.dollarsOut, answerLength, requestsPerMinute])
     expect(number).toBeGreaterThan(0);

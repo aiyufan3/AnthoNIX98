@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { cost, mostTokens } from '../../proxy/src/money.ts';
-import { config as settings } from '../../proxy/proxy.config.ts';
+import { config as settings } from '../support/config/proxy.config.ts';
 import { network, visitorName } from '../../proxy/src/visitor.ts';
 import { ask, good, post, start } from '../support/proxy.ts';
 import { completion, KEY } from '../support/worker.ts';

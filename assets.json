@@ -52,13 +52,13 @@
       "path": "docs/screenshot.png",
       "sha256": "4937c62c363146555eb001268f20b15e46e24d488a0c4ec4cc968a95719fab0d",
       "origin": "Screenshot of this project, by scripts/pictures.ts",
-      "license": "MIT, without the name"
+      "license": "MIT, apart from the name and any artwork of your own in it"
     },
     {
       "path": "public/social-preview.png",
       "sha256": "785781e83e80c72ed43f4d4290c4eb50dba1c3c6ca9c4553558500e68168ab88",
       "origin": "Screenshot of this project, by scripts/pictures.ts",
-      "license": "MIT, without the name"
+      "license": "MIT, apart from the name and any artwork of your own in it"
     }
   ]
 }

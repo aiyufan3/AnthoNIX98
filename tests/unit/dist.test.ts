@@ -118,8 +118,20 @@ test('lint keeps your own files on the stable interface, and keys out of every s
     'no-restricted-imports',
   );
   for (const file of ['site.config.ts', 'proxy/proxy.config.ts'])
-    for (const field of ['apiKey', 'token', 'secret', 'prompt', 'systemPrompt', "'api-key'"])
+    for (const field of [
+      'apiKey',
+      'token',
+      'apiToken',
+      'clientSecret',
+      'prompt',
+      'system',
+      'instructions',
+      "'x-api-key'",
+      "'system_prompt'",
+    ])
       expect(await rules(`export const a = { b: { ${field}: 'x' } };\n`, file), field).toEqual([
         'no-restricted-syntax',
       ]);
+  const fine = `export const a = { keywords: ['x'], max_completion_tokens: 5 };\n`;
+  expect(await rules(fine, 'proxy/proxy.config.ts')).toEqual([]);
 });

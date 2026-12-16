@@ -43,7 +43,9 @@ async function desktop(width: number, height: number) {
   });
   const page = await context.newPage();
   await page.goto('http://127.0.0.1:4390/?wake');
-  await page.locator('[data-shortcut]').first().waitFor();
+  const mistake = page.locator('.broken');
+  await page.locator('[data-shortcut]').first().or(mistake).waitFor();
+  if (await mistake.count()) throw new Error(`The site cannot start. ${await mistake.innerText()}`);
   // Whatever opens by itself is in the way.
   const close = page.locator('.frame').getByRole('button', { name: 'Close', exact: true });
   while (await close.count()) await close.last().click();
@@ -52,7 +54,11 @@ async function desktop(width: number, height: number) {
 
 async function save(page: Page, path: string) {
   const picture = await page.screenshot({ path });
-  listAsset(path, 'Screenshot of this project, by scripts/pictures.ts', 'MIT, without the name');
+  listAsset(
+    path,
+    'Screenshot of this project, by scripts/pictures.ts',
+    'MIT, apart from the name and any artwork of your own in it',
+  );
   console.log(`${path}  ${Math.round(picture.length / 1024)} KB`);
 }
 

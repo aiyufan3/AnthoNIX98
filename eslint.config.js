@@ -9,6 +9,10 @@ const NO_PROXY = {
   message: 'The site must not import proxy code.',
 };
 
+/** Field names that ask for a key or a prompt. "keywords" and "max_completion_tokens" are fine. */
+const SECRET =
+  '/key(?!word)|token(?!s)|secret|passw|credential|bearer|authori[sz]ation|headers|prompt|instruction|^system/i';
+
 export default tseslint.config(
   { ignores: ['dist/', '**/.wrangler/', 'playwright-report/', 'test-results/'] },
   ...tseslint.configs.recommended,
@@ -52,8 +56,7 @@ export default tseslint.config(
         'error',
         NO_PROXY,
         {
-          selector:
-            'Property[key.name=/^(api_?key|key|token|access_?token|secret|password|authorization|headers|(system_?)?prompt)$/i], Property[key.value=/^(api[-_]?key|key|token|secret|password|authorization|headers|prompt)$/i]',
+          selector: `Property[key.name=${SECRET}], Property[key.value=${SECRET}]`,
           message: 'Keys and prompts are secrets of the proxy: see docs/proxy.md.',
         },
       ],

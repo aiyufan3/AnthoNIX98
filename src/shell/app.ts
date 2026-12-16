@@ -41,3 +41,12 @@ export function defineWindow(definition: WindowDefinition): WindowDefinition {
 
 export const loadWindow = async (definition: WindowDefinition): Promise<WindowModule> =>
   'load' in definition ? definition.load() : definition;
+
+export function windowsById(windows: readonly WindowDefinition[]): Map<string, WindowDefinition> {
+  const byId = new Map<string, WindowDefinition>();
+  for (const window of windows) {
+    if (byId.has(window.id)) throw new Error(`Two windows have the id "${window.id}".`);
+    byId.set(window.id, window);
+  }
+  return byId;
+}
