@@ -46,7 +46,14 @@ jobs:
         id: address
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - if: steps.pages.outputs.ready
-        run: npm ci && npm run types && npm run build && npm run scan:dist
+        # The picture for shared links is taken from this site, then packed into the build that is published.
+        run: |
+          npm ci
+          npm run types
+          npx playwright install --with-deps chromium
+          npm run pictures
+          npm run build
+          npm run scan:dist
         env:
           SITE_URL: ${{ steps.address.outputs.base_url }}
           # Optional: the address of a proxy, when you would rather not write it in site.config.ts.

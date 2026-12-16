@@ -23,6 +23,15 @@ async function open(page: Page, id: string, x: number, y: number) {
   await page.mouse.up();
 }
 
+/** Asks the suggestion at this place, or the first. A site without any keeps an empty conversation. */
+async function ask(page: Page, place: number) {
+  const { suggestions } = site.assistant;
+  const question = suggestions[place] ?? suggestions[0];
+  if (!question) return;
+  await page.getByRole('button', { name: question, exact: true }).click();
+  await page.locator('.chat__answer').waitFor();
+}
+
 async function desktop(width: number, height: number) {
   const context = await browser.newContext({
     viewport: { width, height },
@@ -58,15 +67,13 @@ try {
   await readme.keyboard.type('dir programs');
   await readme.keyboard.press('Enter');
   await open(readme, 'assistant', 560, 230);
-  await readme.getByRole('button', { name: site.assistant.suggestions[1] ?? '' }).click();
-  await readme.locator('.chat__answer').waitFor();
+  await ask(readme, 1);
   await readme.mouse.move(1200, 700);
   await save(readme, 'docs/screenshot.png', 'Screenshot of this project, by scripts/pictures.ts');
 
   const card = await desktop(PICTURE.width, PICTURE.height);
   await open(card, 'assistant', 730, 90);
-  await card.getByRole('button', { name: site.assistant.suggestions[0] ?? '' }).click();
-  await card.locator('.chat__answer').waitFor();
+  await ask(card, 0);
   // A window made for the picture alone, in letters that can be read on a small card.
   await card.evaluate(({ name, description }) => {
     const note = document.createElement('section');

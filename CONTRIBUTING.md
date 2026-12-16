@@ -6,7 +6,7 @@ Thank you for looking. Small, focused changes are the easiest to say yes to.
 
 Open an [issue](https://github.com/aiyufan3/AnthoNIX98/issues/new/choose). Never put a key or anyone's private details in one.
 
-If you found a way to read a key or spend someone's money through the proxy, please do not open an issue. Use **Security → Report a vulnerability** instead.
+If you found a way to read a key or spend someone's money through the proxy, please keep the details out of the issue. Say only that you found a security problem, and we will agree on a private way to talk.
 
 ## Send a change
 

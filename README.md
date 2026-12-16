@@ -10,11 +10,11 @@ Static, written in TypeScript, with zero runtime dependencies. The code is [MIT]
 
 ## Make your own in three steps
 
-1. **Copy it.** Press **Use this template** → **Create a new repository** at the top of this page. A fork works too: open its **Actions** tab once and turn workflows on.
+1. **Copy it.** Press **Use this template** → **Create a new repository** at the top of this page, and make it **Public**: free accounts can only publish public ones. A fork works too: open its **Actions** tab once and turn workflows on.
 2. **Change one file.** Edit [`site.config.ts`](site.config.ts) right on GitHub: the name, and the facts the assistant may use.
 3. **Publish it.** Go to **Settings → Pages** and set **Source** to **GitHub Actions**. Then open **Actions → pages → Run workflow**.
 
-A minute later your desktop is at `https://<you>.github.io/<repository>/`. Every later change to `main` publishes itself.
+A few minutes later your desktop is at `https://<you>.github.io/<repository>/`, and links to it show a picture of your own desktop. Every later change to `main` publishes itself.
 
 ## What is in it
 
@@ -46,7 +46,7 @@ flowchart LR
   proxy -- "key and prompt stay here" --> model[Language model]
 ```
 
-The site never holds a key or a prompt, and the build fails if either turns up in it.
+The site never needs a key or a prompt. Publishing stops if something shaped like a key, or any text from `proxy/`, turns up in it.
 
 ## Configuration
 
@@ -75,7 +75,7 @@ npm ci
 npm run dev
 ```
 
-`npm run check` runs every check that CI runs. `npm run pictures` takes the screenshot above and the picture for shared links again, from your own desktop.
+`npm run check` runs every check that CI runs. `npm run pictures` takes the screenshot above and the picture for shared links again, from your own desktop. Publishing does the second by itself.
 
 ## FAQ
 
