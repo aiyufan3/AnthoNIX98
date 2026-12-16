@@ -1,8 +1,66 @@
+/* Every colour, size and edge in the site. scripts/check-styles.ts refuses undefined and unused names. */
 :root {
   --color-desktop: #008080;
+  --color-desktop-deep: #005f66;
+  --color-desktop-thread: #5fb3b3;
   --color-on-desktop: #ffffff;
+  --color-face: #d4d0c8;
+  --color-face-hover: #ece9d8;
+  --color-field: #ffffff;
+  --color-text: #000000;
+  --color-text-soft: #4a4a4a;
+  --color-text-off: #808080;
+  --color-link: #000080;
+  --color-select: #000080;
+  --color-on-select: #ffffff;
+  --color-title: #000080;
+  --color-title-end: #0040c0;
+  --color-title-idle: #6b6b6b;
+  --color-title-idle-end: #808080;
+  --color-on-title: #ffffff;
+
+  --edge-lightest: #ffffff;
+  --edge-light: #dfdfdf;
+  --edge-mid: #808080;
+  --edge-dark: #404040;
+  --bevel-out:
+    inset -1px -1px var(--edge-dark), inset 1px 1px var(--edge-lightest),
+    inset -2px -2px var(--edge-mid), inset 2px 2px var(--edge-light);
+  --bevel-in:
+    inset -1px -1px var(--edge-lightest), inset 1px 1px var(--edge-mid),
+    inset -2px -2px var(--edge-light), inset 2px 2px var(--edge-dark);
+  --bevel-thin: inset -1px -1px var(--edge-lightest), inset 1px 1px var(--edge-mid);
+  --shadow-float: 2px 2px 0 rgb(0 0 0 / 40%);
+
+  --icon-ink: #000000;
+  --icon-paper: #ffffff;
+  --icon-face: #c0c0c0;
+  --icon-shade: #808080;
+  --icon-screen: #008080;
+  --icon-red: #c02020;
+  --icon-blue: #2040c0;
+  --icon-green: #208040;
+
   --font-ui: Tahoma, Geneva, Verdana, sans-serif;
+  --text-small: 12px;
   --text-body: 13px;
   --text-title: 18px;
-  --space-4: 16px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+
+  --bar-height: 32px;
+  --title-height: 22px;
+  --control-height: 24px;
+}
+
+@media (width < 640px), (pointer: coarse) {
+  :root {
+    --text-small: 13px;
+    --text-body: 15px;
+    --bar-height: 52px;
+    --title-height: 50px;
+    --control-height: 44px;
+  }
 }

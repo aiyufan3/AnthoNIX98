@@ -1,0 +1,94 @@
+.frame {
+  position: absolute;
+  display: grid;
+  grid-template-rows: var(--title-height) minmax(0, 1fr);
+  padding: 3px;
+  background: var(--color-face);
+  box-shadow: var(--bevel-out), var(--shadow-float);
+}
+
+.frame[hidden] {
+  display: none;
+}
+
+.frame:focus {
+  outline: none;
+}
+
+.frame__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 2px 0 var(--space-1);
+  background: linear-gradient(90deg, var(--color-title-idle), var(--color-title-idle-end));
+  color: var(--color-on-title);
+  touch-action: none;
+  user-select: none;
+}
+
+.frame[data-active] .frame__bar {
+  background: linear-gradient(90deg, var(--color-title), var(--color-title-end));
+}
+
+.frame__title {
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.frame__button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--title-height) - 4px);
+  height: calc(var(--title-height) - 6px);
+  padding: 0;
+  border: 0;
+  background: var(--color-face);
+  box-shadow: var(--bevel-out);
+  color: var(--color-text);
+}
+
+.frame__button:active {
+  box-shadow: var(--bevel-in);
+}
+
+.frame__body {
+  margin-top: 3px;
+  padding: var(--space-3);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.frame__grip {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 14px;
+  height: 14px;
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 2px,
+    var(--edge-mid) 2px 3px,
+    var(--edge-lightest) 3px 4px
+  );
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.frame[data-resizable] .frame__body {
+  margin-bottom: 14px;
+}
+
+.frame[data-filled] {
+  box-shadow: none;
+}
+
+.frame[data-filled] .frame__grip,
+.frame[data-compact] .frame__toggle {
+  display: none;
+}
