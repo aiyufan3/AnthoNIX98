@@ -18,7 +18,7 @@ addEventListener('message', (e) => {
 });
 window.moveOn = (video) => send({ videoData: { video_id: video }, playerState: 1 });
 // Like the real player, it reports an error only to a page that asked for errors.
-window.fail = () => asked.has('onError') && parent.postMessage(JSON.stringify({ event: 'onError', info: 150 }), '*');
+window.fail = () => asked.has('onError') && parent.postMessage(JSON.stringify({ event: 'onError', info: 150 }), '*');\n// After an error YouTube loads the next song on the tape, which may not play either.\nwindow.skip = (video) => send({ videoData: { video_id: video }, playerState: -1 });
 window.leave = () => (location.href = 'https://elsewhere.example/');
 </script>`;
 const ELSEWHERE = (video: string) =>
@@ -136,7 +136,21 @@ test('a song YouTube will not play here sends the visitor to YouTube', async ({ 
   await song(page, first!.title).click();
   await expect(frame(page, 'music').getByRole('status')).toContainText('Playing');
   await playerFrame(page)?.evaluate(() => (window as unknown as { fail(): void }).fail());
-  await expect(frame(page, 'music').getByRole('status')).toContainText('Open it on YouTube');
+  await expect(frame(page, 'music').getByRole('status')).toContainText(
+    `will not play “${first!.title}” here`,
+  );
+  // The player moves on to the next song by itself; the list waits until something really plays.
+  await playerFrame(page)?.evaluate(
+    (id) => (window as unknown as { skip(id: string): void }).skip(id),
+    second!.youtube,
+  );
+  await page.waitForTimeout(300);
+  await expect(song(page, first!.title)).toHaveAttribute('aria-current', 'true');
+  await playerFrame(page)?.evaluate(
+    (id) => (window as unknown as { moveOn(id: string): void }).moveOn(id),
+    second!.youtube,
+  );
+  await expect(song(page, second!.title)).toHaveAttribute('aria-current', 'true');
 });
 
 test('a player that is covered, minimised or still loading when hidden is paused', async ({
@@ -191,6 +205,31 @@ test('a player in plain sight is never paused, even when it does not fit', async
     await page.waitForTimeout(1200);
     await expect(status, `${size.width}x${size.height}`).toContainText('Playing');
   }
+});
+
+test('a small window over part of the player pauses it', async ({ page }, info) => {
+  await open(page);
+  await song(page, first!.title).click();
+  const status = frame(page, 'music').getByRole('status');
+  await expect(status).toContainText('Playing');
+  // A plain box over the left fifth of the player, clear of its middle.
+  await frame(page, 'music')
+    .locator('iframe')
+    .evaluate((player) => {
+      const { left, top, width, height } = player.getBoundingClientRect();
+      const box = document.createElement('div');
+      Object.assign(box.style, {
+        position: 'fixed',
+        left: `${left}px`,
+        top: `${top + height * 0.3}px`,
+        width: `${width * 0.2}px`,
+        height: `${height * 0.4}px`,
+        zIndex: '9999',
+        background: 'red',
+      });
+      document.body.append(box);
+    });
+  await expect(status, info.project.name).toHaveText('Paused');
 });
 
 test('closing the window stops the player for good', async ({ page }) => {

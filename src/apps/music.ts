@@ -7,14 +7,9 @@ import { el } from '../ui/element.ts';
  * A list of songs that play in YouTube's own player. Nothing from YouTube loads before a song is pressed, and the sound
  * never leaves that player, so there is nothing here that pretends to dance along to it.
  */
-/** Where the player is looked at, as parts of its width and height. */
-const SPOTS = [
-  [0.5, 0.5],
-  [0.05, 0.05],
-  [0.95, 0.05],
-  [0.05, 0.95],
-  [0.95, 0.95],
-] as const;
+/** Where the player is looked at: a grid of 5 by 5, edges included, so a small window over part of it counts. */
+const STEPS = [0.02, 0.26, 0.5, 0.74, 0.98];
+const SPOTS = STEPS.flatMap((x) => STEPS.map((y) => [x, y] as const));
 const COVER_CHECK_MS = 400;
 
 export const mount: WindowModule['mount'] = (body, { signal }) => {
@@ -37,6 +32,8 @@ export const mount: WindowModule['mount'] = (body, { signal }) => {
   let current = -1;
 
   let state = -1;
+  /** The song in the player, which is not always the one playing. */
+  let inPlayer = '';
   let hidden = false;
 
   const tell = (command: string, ...args: string[]) =>
@@ -79,6 +76,7 @@ export const mount: WindowModule['mount'] = (body, { signal }) => {
     screen.replaceChildren(loaded);
     screen.scrollIntoView({ block: 'nearest' });
     state = -1;
+    inPlayer = '';
     mark(index);
     watchCover();
     status.textContent = `Loading ${track.title}…`;
@@ -101,8 +99,10 @@ export const mount: WindowModule['mount'] = (body, { signal }) => {
       if (!player || event.origin !== PLAYER_ORIGIN || event.source !== player.contentWindow)
         return;
       const news = readPlayerMessage(event.data, ids);
-      if (news.video) mark(ids.indexOf(news.video));
+      if (news.video) inPlayer = news.video;
       if (news.state !== undefined) state = news.state;
+      // A song that cannot play is skipped by the player, so the list follows only what really plays.
+      if (state === 1 && inPlayer) mark(ids.indexOf(inPlayer));
       const title = tracks[current]?.title ?? '';
       if (news.error !== undefined)
         status.textContent = `YouTube will not play “${title}” here. Open it on YouTube instead.`;
