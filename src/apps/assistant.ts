@@ -4,7 +4,7 @@ import { loadArchive } from '../archive/archive.ts';
 import { assistant, withArchive } from '../assistant/current.ts';
 import { createConversation, type Entry } from '../assistant/conversation.ts';
 import { MAX_QUESTION } from '../assistant/protocol.ts';
-import type { AppContext, AppModule } from '../shell/app.ts';
+import type { WindowContext, WindowModule } from '../shell/app.ts';
 import { copyButton } from '../ui/copy.ts';
 import { el } from '../ui/element.ts';
 import { typeOut } from '../ui/typing.ts';
@@ -12,14 +12,13 @@ import { typeOut } from '../ui/typing.ts';
 /** Where an answer came from, in a line under it. */
 function sourceLine({ from, sources, fellBack }: Answer): string {
   const parts = [];
-  if (from === 'model' && !sources.length)
-    parts.push('Not backed by the files (SPURIOUS ATTRACTOR)');
+  if (from === 'model' && !sources.length) parts.push('Not backed by the files');
   else if (sources.length) parts.push(`From the files: ${sources.join(', ')}`);
   if (fellBack) parts.push('The model could not be reached');
   return parts.join('. ');
 }
 
-export const mount: AppModule['mount'] = (body, { open, signal }: AppContext) => {
+export const mount: WindowModule['mount'] = (body, { open, signal }: WindowContext) => {
   // What the weekly job found joins the facts.
   const config = loadArchive(signal).then(withArchive);
   const log = el('div', { class: 'chat__log', role: 'log', 'aria-label': 'Conversation' });

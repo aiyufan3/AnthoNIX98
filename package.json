@@ -21,6 +21,7 @@
     "scan": "node scripts/scan.ts",
     "scan:dist": "node scripts/check-dist.ts",
     "crawl": "node scripts/crawl.ts public/archive.json",
+    "asset": "node scripts/list-asset.ts",
     "pictures": "npm run build && node scripts/pictures.ts",
     "proxy:dev": "wrangler dev --config proxy/wrangler.jsonc",
     "proxy:deploy": "wrangler deploy --config proxy/wrangler.jsonc",

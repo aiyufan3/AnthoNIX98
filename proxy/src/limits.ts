@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { REQUESTS_PER_MINUTE } from './settings.ts';
+import { config } from '../proxy.config.ts';
 
 const MINUTE = 60_000;
 
@@ -40,7 +40,7 @@ export class Limits extends DurableObject {
       'SELECT COUNT(*) AS n FROM visits WHERE visitor = ?',
       visitor,
     );
-    if ((visits?.n ?? 0) >= REQUESTS_PER_MINUTE) return 'rate';
+    if ((visits?.n ?? 0) >= config.requestsPerMinute) return 'rate';
 
     const [spent] = this.run<{ amount: number }>('SELECT amount FROM spent WHERE day = ?', day);
     // A limit that is not a plain amount allows nothing.

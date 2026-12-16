@@ -1,16 +1,16 @@
 import { site } from '../../site.config.ts';
+import { windows } from '../../windows.config.ts';
 import { answerLocally } from '../assistant/answer.ts';
-import type { AppModule } from '../shell/app.ts';
+import type { WindowModule } from '../shell/app.ts';
 import { drive } from '../terminal/files.ts';
 import { createSession } from '../terminal/session.ts';
 import { el } from '../ui/element.ts';
-import { apps } from './index.ts';
 
 const MAX_OUTPUT = 20_000;
 
-export const mount: AppModule['mount'] = (body, { open, close }) => {
+export const mount: WindowModule['mount'] = (body, { open, close }) => {
   const session = createSession(
-    drive(apps.map(({ id }) => id)),
+    drive(windows.map(({ id }) => id)),
     `${site.name} [Version 0.98]`,
     () => new Date(),
     (question) => {

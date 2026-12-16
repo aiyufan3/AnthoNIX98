@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { cost, mostTokens } from '../../proxy/src/money.ts';
-import { MODEL, REQUESTS_PER_MINUTE } from '../../proxy/src/settings.ts';
+import { config as settings } from '../../proxy/proxy.config.ts';
 import { network, visitorName } from '../../proxy/src/visitor.ts';
 import { ask, good, post, start } from '../support/proxy.ts';
 import { completion, KEY } from '../support/worker.ts';
@@ -9,8 +9,8 @@ test('limits each visitor, even when the requests arrive together', async () => 
   const proxy = await start(() => completion(good));
   const all = await Promise.all(Array.from({ length: 12 }, () => post(proxy, '/ask', ask())));
   const statuses = all.map(({ status }) => status);
-  expect(statuses.filter((status) => status === 200)).toHaveLength(REQUESTS_PER_MINUTE);
-  expect(statuses.filter((status) => status === 429)).toHaveLength(12 - REQUESTS_PER_MINUTE);
+  expect(statuses.filter((status) => status === 200)).toHaveLength(settings.requestsPerMinute);
+  expect(statuses.filter((status) => status === 429)).toHaveLength(12 - settings.requestsPerMinute);
   expect((await post(proxy, '/ask', ask(), {}, '203.0.113.2')).status).toBe(200);
 });
 
@@ -19,7 +19,7 @@ test('never spends more than the daily limit, whatever arrives at once', async (
   const charge = { in: 1500, out: 500 };
   const proxy = await start(
     async () => {
-      spent += cost(charge.in, charge.out, MODEL);
+      spent += cost(charge.in, charge.out, settings.provider);
       await new Promise((resolve) => setTimeout(resolve, 50));
       return completion(good, charge.in, charge.out);
     },
@@ -96,7 +96,7 @@ test('limits outlive an idle spell, which wipes the memory of the one that count
     (await Promise.all(Array.from({ length: 7 }, () => post(proxy, '/ask', ask())))).filter(
       ({ status }) => status === 200,
     ).length;
-  expect(await burst()).toBe(REQUESTS_PER_MINUTE);
+  expect(await burst()).toBe(settings.requestsPerMinute);
   await new Promise((resolve) => setTimeout(resolve, 15_000));
   expect(await burst()).toBe(0);
 });

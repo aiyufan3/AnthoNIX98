@@ -1,8 +1,8 @@
 import { story } from '../../story.config.ts';
-import type { AppModule } from '../shell/app.ts';
+import type { WindowModule } from '../shell/app.ts';
 import { el } from '../ui/element.ts';
 
-export const mount: AppModule['mount'] = (body) => {
+export const mount: WindowModule['mount'] = (body) => {
   body.append(
     el(
       'article',

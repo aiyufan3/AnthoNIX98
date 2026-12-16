@@ -2,17 +2,20 @@
  * Takes the pictures for the README and for shared links from the built site, and lists them in assets.json. Old
  * entries stay, because earlier pictures are still in the history. Run it with: npm run pictures
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { chromium, type Page } from '@playwright/test';
 import { preview } from 'vite';
 import { site } from '../site.config.ts';
-import { sha256, type Asset } from './lib/rules.ts';
+import { windows } from '../windows.config.ts';
+import { listAsset } from './lib/assets.ts';
 import { PICTURE } from './lib/page-tags.ts';
 
 const server = await preview({ preview: { port: 4390, host: '127.0.0.1' }, logLevel: 'error' });
 const browser = await chromium.launch();
 
-async function open(page: Page, id: string, x: number, y: number) {
+/** Opens a window at a place, and says whether this site has it. */
+async function open(page: Page, id: string, x: number, y: number): Promise<boolean> {
+  if (!windows.some((window) => window.id === id)) return false;
   await page.locator(`[data-shortcut="${id}"]`).dblclick();
   const bar = page.locator(`[data-window="${id}"] .frame__title`);
   const at = await bar.boundingBox();
@@ -21,6 +24,7 @@ async function open(page: Page, id: string, x: number, y: number) {
   await page.mouse.down();
   await page.mouse.move(x + 40, y + 8, { steps: 4 });
   await page.mouse.up();
+  return true;
 }
 
 /** Asks the suggestion at this place, or the first. A site without any keeps an empty conversation. */
@@ -39,22 +43,16 @@ async function desktop(width: number, height: number) {
   });
   const page = await context.newPage();
   await page.goto('http://127.0.0.1:4390/?wake');
-  await page.locator('[data-window="about"] .frame__button').last().click();
+  await page.locator('[data-shortcut]').first().waitFor();
+  // Whatever opens by itself is in the way.
+  const close = page.locator('.frame').getByRole('button', { name: 'Close', exact: true });
+  while (await close.count()) await close.last().click();
   return page;
 }
 
-async function save(page: Page, path: string, about: string) {
+async function save(page: Page, path: string) {
   const picture = await page.screenshot({ path });
-  const manifest = JSON.parse(readFileSync('assets.json', 'utf8')) as { assets: Asset[] };
-  const hash = sha256(picture);
-  if (!manifest.assets.some((asset) => asset.sha256 === hash))
-    manifest.assets.push({
-      path,
-      sha256: hash,
-      origin: about,
-      license: 'All rights reserved, see README',
-    });
-  writeFileSync('assets.json', `${JSON.stringify(manifest, null, 2)}\n`);
+  listAsset(path, 'Screenshot of this project, by scripts/pictures.ts', 'MIT, without the name');
   console.log(`${path}  ${Math.round(picture.length / 1024)} KB`);
 }
 
@@ -63,17 +61,16 @@ try {
   mkdirSync('public', { recursive: true });
 
   const readme = await desktop(1280, 760);
-  await open(readme, 'terminal', 150, 60);
-  await readme.keyboard.type('dir programs');
-  await readme.keyboard.press('Enter');
-  await open(readme, 'assistant', 560, 230);
-  await ask(readme, 1);
+  if (await open(readme, 'terminal', 150, 60)) {
+    await readme.keyboard.type('dir programs');
+    await readme.keyboard.press('Enter');
+  }
+  if (await open(readme, 'assistant', 560, 230)) await ask(readme, 1);
   await readme.mouse.move(1200, 700);
-  await save(readme, 'docs/screenshot.png', 'Screenshot of this project, by scripts/pictures.ts');
+  await save(readme, 'docs/screenshot.png');
 
   const card = await desktop(PICTURE.width, PICTURE.height);
-  await open(card, 'assistant', 730, 90);
-  await ask(card, 0);
+  if (await open(card, 'assistant', 730, 90)) await ask(card, 0);
   // A window made for the picture alone, in letters that can be read on a small card.
   await card.evaluate(({ name, description }) => {
     const note = document.createElement('section');
@@ -99,7 +96,7 @@ try {
     document.querySelector('.area')?.append(note);
   }, site);
   await card.mouse.move(1270, 560);
-  await save(card, `public/${PICTURE.file}`, 'Screenshot of this project, by scripts/pictures.ts');
+  await save(card, `public/${PICTURE.file}`);
 } finally {
   await browser.close();
   await server.close();

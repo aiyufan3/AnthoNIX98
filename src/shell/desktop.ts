@@ -1,6 +1,7 @@
+import type { SiteConfig } from '../config.ts';
 import { pixelIcon } from '../icons/pixel.ts';
 import { el } from '../ui/element.ts';
-import type { App } from './app.ts';
+import { loadWindow, type WindowDefinition } from './app.ts';
 import { createClock } from './clock.ts';
 import { createFrame, type Frame } from './frame.ts';
 import type { Size } from './geometry.ts';
@@ -27,19 +28,19 @@ interface OpenWindow {
 /** Puts the whole desktop into `root`. Aborting `signal` takes it away again. */
 export function createDesktop(
   root: HTMLElement,
-  name: string,
-  apps: readonly App[],
+  site: Pick<SiteConfig, 'name' | 'icon' | 'wallpaper'>,
+  apps: readonly WindowDefinition[],
   signal: AbortSignal,
   commands: readonly MenuEntry[] = [],
 ) {
-  const wallpaper = createWallpaper();
-  const area = el('div', { class: 'area' }, wallpaper.element);
+  const area = el('div', { class: 'area' }, createWallpaper(site.wallpaper));
   const tasks = el('div', { class: 'bar__tasks', role: 'group', 'aria-label': 'Open windows' });
   const size = (): Size => ({ width: area.clientWidth, height: area.clientHeight });
 
   const windows = createWindows(size());
   const frames = new Map<string, OpenWindow>();
   const byId = new Map(apps.map((app) => [app.id, app]));
+  if (byId.size < apps.length) throw new Error('Two windows have the same id.');
   let active: string | undefined;
 
   const focusWindow = (id: string) => {
@@ -57,8 +58,7 @@ export function createDesktop(
       const frame = createFrame(app, windows, size, life);
       frames.set(id, { frame, closing, opener: document.activeElement });
       area.append(frame.element);
-      app
-        .load()
+      loadWindow(app)
         .then((module) => {
           if (life.aborted) return;
           return module.mount(frame.body, { open, close: () => windows.close(id), signal: life });
@@ -140,7 +140,8 @@ export function createDesktop(
   windows.subscribe(render);
 
   const start = createStartMenu(
-    name,
+    site.name,
+    site.icon,
     [
       ...apps.map((app) => ({ label: app.title, icon: app.icon, run: () => open(app.id) })),
       ...commands,
@@ -153,7 +154,6 @@ export function createDesktop(
   );
 
   const observer = new ResizeObserver(() => {
-    wallpaper.draw(area.clientWidth, area.clientHeight);
     shortcuts.layout();
     windows.setArea(size());
   });

@@ -1,8 +1,9 @@
 import { site } from '../../site.config.ts';
-import type { AppModule } from '../shell/app.ts';
+import { windows } from '../../windows.config.ts';
+import type { WindowModule } from '../shell/app.ts';
 import { el } from '../ui/element.ts';
 
-export const mount: AppModule['mount'] = (body, { open }) => {
+export const mount: WindowModule['mount'] = (body, { open }) => {
   const sampler = el('button', { type: 'button', class: 'button' }, 'See the controls');
   sampler.addEventListener('click', () => open('controls'));
   body.append(
@@ -16,7 +17,9 @@ export const mount: AppModule['mount'] = (body, { open }) => {
         { class: 'for-mouse' },
         'Drag a title bar to move a window, or pull its lower right corner to resize it.',
       ),
-      el('div', { class: 'row' }, sampler),
+      ...(windows.some(({ id }) => id === 'controls')
+        ? [el('div', { class: 'row' }, sampler)]
+        : []),
     ),
   );
 };

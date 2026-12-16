@@ -108,9 +108,9 @@ export async function crawl({ names, previous, facts, now, read }: Options): Pro
   };
 }
 
-async function readFromGitHub(name: string): Promise<unknown> {
+export async function readFromGitHub(name: string, get: typeof fetch = fetch): Promise<unknown> {
   const token = process.env.GITHUB_TOKEN;
-  const response = await fetch(`https://api.github.com/repos/${name}`, {
+  const response = await get(`https://api.github.com/repos/${name}`, {
     headers: {
       accept: 'application/vnd.github+json',
       'user-agent': 'archive-crawler',
@@ -141,7 +141,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     previous,
     facts: site.assistant.facts,
     now: new Date(),
-    read: readFromGitHub,
+    read: (name) => readFromGitHub(name),
   });
   writeFileSync(OUT, `${JSON.stringify(archive, null, 2)}\n`);
   for (const note of notes) console.log(note);

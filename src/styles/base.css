@@ -19,6 +19,14 @@ select {
   color: inherit;
 }
 
+/* Shown in place of the desktop when it cannot start. */
+.broken {
+  margin: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-field);
+  white-space: pre-wrap;
+}
+
 a {
   color: var(--color-link);
 }

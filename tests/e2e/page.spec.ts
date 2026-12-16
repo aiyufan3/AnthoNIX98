@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { site } from '../../site.config.ts';
+import { site } from '../support/config/site.config.ts';
 
 test('opens under a sub-path with no errors, failed requests or sideways scroll', async ({
   page,
@@ -18,7 +18,7 @@ test('opens under a sub-path with no errors, failed requests or sideways scroll'
   expect(new URL(page.url()).pathname).toBe('/AnthoNIX98/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(site.name);
   await expect(page).toHaveTitle(site.title);
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 128, 128)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(32, 64, 96)');
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

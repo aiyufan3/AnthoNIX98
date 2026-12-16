@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { site } from '../../site.config.ts';
+import { site } from '../support/config/site.config.ts';
 import { box, control, frame, openSampler, shortcut, task } from './helpers.ts';
 
 test.beforeEach(async ({ page }) => {

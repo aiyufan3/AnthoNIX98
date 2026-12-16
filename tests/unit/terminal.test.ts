@@ -76,9 +76,9 @@ test('Tab finishes a word only when one thing fits', () => {
 });
 
 test('program names are eight letters and different for every window', async () => {
-  const { apps } = await import('../../src/apps/index.ts');
+  const { windows } = await import('../../windows.config.ts');
   expect(programName('anthony-helper')).toBe('ANTHONYH.EXE');
-  expect(new Set(apps.map(({ id }) => programName(id))).size).toBe(apps.length);
+  expect(new Set(windows.map(({ id }) => programName(id))).size).toBe(windows.length);
 });
 
 test('CD needs no space before dots or a slash, and START finishes program names', () => {
@@ -92,17 +92,15 @@ test('CD needs no space before dots or a slash, and START finishes program names
   expect(session.complete('cd /pro')).toBe('cd /PROGRAMS');
 });
 
-test('the licence on the drive carries the credit, while there is one', async () => {
-  const { CREDIT, drive } = await import('../../src/terminal/files.ts');
+test('the licence on the drive speaks of the code only', async () => {
+  const { drive } = await import('../../src/terminal/files.ts');
   const shown = createSession(
     drive([]),
     '',
     () => new Date(),
     () => '',
   ).run('type license.txt').text;
-  expect(shown).toContain('MIT License');
-  expect(shown).toContain(CREDIT);
-  expect(shown?.includes('with this credit')).toBe(CREDIT !== '');
+  expect(shown).toBe('The code of this desktop is under the MIT License.');
 });
 
 test('the story folder says it is fiction', async () => {

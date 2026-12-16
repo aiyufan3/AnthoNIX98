@@ -1,4 +1,4 @@
-import type { AssistantConfig } from '../../src/assistant/config.ts';
+import type { AssistantConfig } from '../../src/public.ts';
 
 /** A fixed character for the tests, so they hold whatever site.config.ts says. */
 export const example: AssistantConfig = {
@@ -78,18 +78,8 @@ export const example: AssistantConfig = {
     },
     {
       title: 'The story',
-      keywords: [
-        'true',
-        'real',
-        'fiction',
-        'arachne',
-        'spider',
-        'incident',
-        '118',
-        'element',
-        'slept',
-      ],
-      text: 'The story is fiction. No program from 1998 is crawling the web here, and nothing in it happened to anyone.',
+      keywords: ['true', 'real', 'fiction', 'night', 'shift', 'office'],
+      text: 'The story is fiction. There was no such office, and nothing in it happened to anyone.',
       window: 'story',
     },
   ],

@@ -6,7 +6,7 @@ The site never holds the key or the prompt. Both stay in the worker.
 
 ## Set it up
 
-You need a free Cloudflare account and a key from [DeepSeek](https://platform.deepseek.com/). Use a new key, put only a little money on the account, and leave automatic top-up off: that is the last line of defence.
+You need a free Cloudflare account and a key from a model provider. [DeepSeek](https://platform.deepseek.com/) is set up already; for another one, see [below](#another-provider). Use a new key, put only a little money on the account, and leave automatic top-up off: that is the last line of defence.
 
 1. In [`proxy/wrangler.jsonc`](../proxy/wrangler.jsonc), set `ALLOWED_ORIGINS` to the address of your site, such as `https://you.github.io`. Leave out any path. Set `DAILY_USD` to the most you want to spend in a day.
 
@@ -27,7 +27,7 @@ You need a free Cloudflare account and a key from [DeepSeek](https://platform.de
 
 ## Your own voice and facts
 
-By default the proxy uses the example prompt and the facts in `site.config.ts`. These optional secrets replace them, and are set the same way as the key. Each holds up to 5 KB.
+By default the proxy uses a short prompt about the first of the `names` and the facts in `site.config.ts`. These optional secrets replace them, and are set the same way as the key. Each holds up to 5 KB.
 
 | Secret                        | Holds                                                                                       |
 | ----------------------------- | ------------------------------------------------------------------------------------------- |
@@ -40,13 +40,23 @@ A visitor can get the assistant to repeat any fact it knows, so list only what m
 
 - Only the sites in `ALLOWED_ORIGINS` are answered. This stops other websites. A script can fake the header, so the limits below are what really protects you.
 - Each visitor gets 6 requests a minute. The worker counts them under a scrambled name that changes daily, never an address.
-- The model, the length of an answer and every other setting are fixed in [`proxy/src/settings.ts`](../proxy/src/settings.ts). A request cannot change them.
+- The model, the length of an answer and every other setting are fixed in [`proxy/proxy.config.ts`](../proxy/proxy.config.ts). A request cannot change them.
 - Before each request the most it could cost is set aside, in one counter for the whole world. When the day's money is gone, the proxy says no until midnight UTC and the site answers from its facts.
 - If `DAILY_USD` is missing or is not a number, nothing is spent.
 
 The worker's log holds the kind of a failure, never a question, an answer, an address or a key.
 
-When you change the model, change its prices in the same file, or the daily limit will be wrong.
+## Another provider
+
+Any provider works that has a chat completions interface like OpenAI's: it takes `messages` and `max_tokens` with a bearer key, can answer in JSON mode, and says in `usage` how many tokens it counted. In [`proxy/proxy.config.ts`](../proxy/proxy.config.ts), set:
+
+| Setting                   | What it is                                                                                                |
+| ------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `url`, `model`            | The full address, ending in `/chat/completions`, and the model's name there                               |
+| `dollarsIn`, `dollarsOut` | The dearest price for a million tokens, in and out. With a price too low, the daily limit comes too late. |
+| `extra`                   | Anything else this provider wants in the request. Make it `{}` when there is nothing.                     |
+
+Then deploy again, and give `API_KEY` the key of the new provider. The key is never written in a file.
 
 ## Try it on your computer
 

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { site } from '../../site.config.ts';
-import { story } from '../../story.config.ts';
+import { site } from '../support/config/site.config.ts';
+import { story } from '../support/config/story.config.ts';
 import { frame } from './helpers.ts';
 
 const word = (page: Page) => page.getByRole('textbox', { name: 'Wake word' });
@@ -36,7 +36,7 @@ test('anyone can skip the start-up text and wake the desktop without the word', 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(site.name);
   await page.keyboard.press('Space');
   await expect(word(page)).toBeFocused({ timeout: 700 });
-  await expect(page.getByLabel('Starting')).toContainText('INCIDENT.118');
+  await expect(page.getByLabel('Starting')).toContainText('see LAMP.TXT');
   await page.screenshot({ path: `test-results/screens/${info.project.name}-start-up.png` });
   expect(await sounds(page)).toBe(0);
   await page.keyboard.press('Enter');
@@ -64,7 +64,7 @@ test('shutting down covers the whole page, and any press starts again', async ({
   await page.goto('./?wake');
   await shutDown(page, 'Shut down');
   const asleep = page.getByLabel('Asleep');
-  await expect(asleep).toContainText(story.asleep);
+  await expect(asleep).toContainText(`${site.name} is asleep.`);
   expect(await asleep.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize() });
   await expect(page.locator('.bar')).toHaveCount(0);
   await page.screenshot({ path: `test-results/screens/${info.project.name}-asleep.png` });

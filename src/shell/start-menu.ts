@@ -1,9 +1,14 @@
-import { pixelIcon } from '../icons/pixel.ts';
+import { pixelIcon, type Icon } from '../icons/pixel.ts';
 import { el } from '../ui/element.ts';
 import { createMenu, type MenuEntry } from '../ui/menu.ts';
 
 /** The Start button and its menu. */
-export function createStartMenu(name: string, entries: readonly MenuEntry[], signal: AbortSignal) {
+export function createStartMenu(
+  name: string,
+  icon: Icon,
+  entries: readonly MenuEntry[],
+  signal: AbortSignal,
+) {
   const button = el(
     'button',
     {
@@ -13,7 +18,7 @@ export function createStartMenu(name: string, entries: readonly MenuEntry[], sig
       'aria-controls': 'start-menu',
       'aria-expanded': 'false',
     },
-    pixelIcon('spider'),
+    pixelIcon(icon),
     'Start',
   );
   const menu = createMenu('Start', signal, {
