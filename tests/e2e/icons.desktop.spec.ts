@@ -11,7 +11,7 @@ const centre = async (page: Page, id: string) => {
 };
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./?wake');
   await frame(page, 'about').getByRole('button', { name: 'Close' }).click();
 });
 

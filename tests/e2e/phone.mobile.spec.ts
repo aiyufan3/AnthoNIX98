@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { box, control, frame, openSampler, shortcut } from './helpers.ts';
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./?wake');
   await expect(frame(page, 'about')).toBeVisible();
 });
 
@@ -41,4 +41,17 @@ test('a window also fills a phone held sideways', async ({ page }) => {
       return [window.width - area.width, window.height - area.height, area.width];
     })
     .toEqual([0, 0, 844]);
+});
+
+test('no start-up line wraps on the narrowest phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('./');
+  await page.keyboard.press('Space');
+  const text = page.getByLabel('Starting').locator('pre');
+  await expect(text).toContainText('INCIDENT.118');
+  const { shown, written } = await text.evaluate((node) => ({
+    shown: Math.round(node.clientHeight / parseFloat(getComputedStyle(node).lineHeight)),
+    written: (node.textContent ?? '').trimEnd().split('\n').length,
+  }));
+  expect(shown - written).toBeLessThanOrEqual(1);
 });

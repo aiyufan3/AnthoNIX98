@@ -6,6 +6,7 @@ import { createFrame, type Frame } from './frame.ts';
 import type { Size } from './geometry.ts';
 import { createShortcuts } from './shortcuts.ts';
 import { createStartMenu } from './start-menu.ts';
+import type { MenuEntry } from '../ui/menu.ts';
 import { createWallpaper } from './wallpaper.ts';
 import { createWindows } from './windows.ts';
 
@@ -29,6 +30,7 @@ export function createDesktop(
   name: string,
   apps: readonly App[],
   signal: AbortSignal,
+  commands: readonly MenuEntry[] = [],
 ) {
   const wallpaper = createWallpaper();
   const area = el('div', { class: 'area' }, wallpaper.element);
@@ -138,7 +140,10 @@ export function createDesktop(
 
   const start = createStartMenu(
     name,
-    apps.map((app) => ({ label: app.title, icon: app.icon, run: () => open(app.id) })),
+    [
+      ...apps.map((app) => ({ label: app.title, icon: app.icon, run: () => open(app.id) })),
+      ...commands,
+    ],
     signal,
   );
   root.replaceChildren(

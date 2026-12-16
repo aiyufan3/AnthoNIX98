@@ -3,7 +3,7 @@ import { site } from '../../site.config.ts';
 import { box, control, frame, openSampler, shortcut, task } from './helpers.ts';
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./?wake');
   await expect(frame(page, 'about')).toBeVisible();
 });
 

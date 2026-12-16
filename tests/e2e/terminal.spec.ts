@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { frame, shortcut as icon } from './helpers.ts';
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./?wake');
   await frame(page, 'about').getByRole('button', { name: 'Close' }).click();
 });
 

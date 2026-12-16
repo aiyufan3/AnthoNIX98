@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { box, control, frame } from './helpers.ts';
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./?wake');
   await expect(frame(page, 'about')).toBeVisible();
 });
 
