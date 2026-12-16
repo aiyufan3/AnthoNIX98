@@ -40,6 +40,7 @@ beforeEach(() => {
   repo = mkdtempSync(join(tmpdir(), 'scan-'));
   git('init', '-q');
   git('config', 'user.name', 'tester');
+  git('config', 'tag.gpgsign', 'false');
   git('config', 'user.email', 'tester@users.noreply.github.com');
   git('config', 'commit.gpgsign', 'false');
   write('readme.md', 'Nothing to see.\n');
@@ -86,7 +87,7 @@ test('international, joined and bracketed phone numbers fail, and fictional ones
   }
   write(
     'notes.md',
-    '+1 415-555-0142, icon@2x.png, https://example.com/home/page, someone@example.com',
+    '+1 415-555-0142, icon@2x.png, https://example.com/home/page, someone@example.com, href="/home/about", viewBox="100 200 1000 800", git@gitlab.com:a/b',
   );
   expect(scan().ok).toBe(true);
 });

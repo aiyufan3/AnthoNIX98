@@ -6,17 +6,38 @@
 
 body {
   margin: 0;
+  overflow: hidden;
   background: var(--color-desktop);
-  color: var(--color-on-desktop);
-  font: var(--text-body) / 1.5 var(--font-ui);
+  color: var(--color-text);
+  font: var(--text-body) / 1.45 var(--font-ui);
 }
 
-#desktop {
-  min-height: 100dvh;
-  padding: var(--space-4);
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
 }
 
-#desktop h1 {
-  margin: 0;
-  font-size: var(--text-title);
+a {
+  color: var(--color-link);
+}
+
+:focus-visible {
+  outline: 1px dotted currentcolor;
+  outline-offset: -4px;
+}
+
+@media (pointer: coarse) {
+  .for-mouse {
+    display: none;
+  }
+}
+
+.pixel-icon {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
 }

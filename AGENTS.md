@@ -4,13 +4,13 @@ A 1998-style desktop that runs in the browser, with a configurable assistant. Th
 
 ## Commands
 
-| Command          | What it does                                                                       |
-| ---------------- | ---------------------------------------------------------------------------------- |
-| `npm ci`         | Install                                                                            |
-| `npm run dev`    | Local server                                                                       |
-| `npm run check`  | Types, lint, unit tests, build, scans and browser tests. CI runs the same command. |
-| `npm run format` | Format                                                                             |
-| `npm run hooks`  | Scan before every push                                                             |
+| Command          | What it does                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------ |
+| `npm ci`         | Install                                                                                    |
+| `npm run dev`    | Local server                                                                               |
+| `npm run check`  | Types, lint, styles, unit tests, build, scans and browser tests. CI runs the same command. |
+| `npm run format` | Format                                                                                     |
+| `npm run hooks`  | Scan before every push                                                                     |
 
 ## Layout
 
@@ -23,13 +23,22 @@ A 1998-style desktop that runs in the browser, with a configurable assistant. Th
 | `tests/unit`, `tests/e2e` | Vitest and Playwright                                  |
 | `assets.json`             | Origin, licence and SHA-256 of every media file        |
 
+## Adding a window
+
+1. Add one entry to `src/apps/index.ts`: id, title, icon, size and the module to load.
+2. Write that module. It exports `mount(body, { open, signal })` and fills `body`.
+
+The shell makes the desktop shortcut, Start menu item, title bar and taskbar button. Give `signal` to every listener on `document` or `window`, timer and request; it is aborted when the window closes.
+
+Window order and position live in `src/shell/windows.ts`, which never touches the page. Icons are 16 by 16 letter grids in `src/icons/pixel.ts`. Shared controls are in `src/styles/controls.css`, and the Control Sampler window shows them all.
+
 ## Code
 
 - TypeScript and plain DOM and CSS, with no runtime dependencies.
 - One job per module, 300 lines at most.
 - Names in code are plain (`runCrawl`). Names from the story belong in interface text and story data.
 - Build elements and set `textContent`. `innerHTML` is refused by lint.
-- Colours, spacing and type sizes come from `src/styles/tokens.css`.
+- Colours, spacing and type sizes come from `src/styles/tokens.css`. `npm run styles` refuses undefined and unused variables.
 - Links to the site's own files are relative, because the site can be served from any path.
 
 ## Never commit
@@ -41,5 +50,5 @@ A 1998-style desktop that runs in the browser, with a configurable assistant. Th
 ## Changes
 
 - Work on a branch and open a pull request. `main` takes squash merges only, with `check` green.
-- A change in behaviour comes with a test that fails without it. After adding tests, run `npm run test:count -- --write`. Existing tests are not weakened to pass.
+- A change in behaviour comes with a test that fails without it. After adding tests, run `npm run check`, then `npm run test:count -- --write`. Existing tests are not weakened to pass.
 - Anything the assistant says about a real person comes from its fact list. The story is fiction and is labelled so.

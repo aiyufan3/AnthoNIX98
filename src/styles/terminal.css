@@ -1,0 +1,33 @@
+.terminal {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--space-2);
+  overflow: auto;
+  background: var(--color-terminal);
+  box-shadow: var(--bevel-in);
+  color: var(--color-on-terminal);
+  font-family: var(--font-mono);
+}
+
+.terminal__output {
+  margin: 0;
+  font: inherit;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.terminal__line {
+  display: flex;
+  gap: 1ch;
+}
+
+.terminal__input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  caret-color: currentcolor;
+}

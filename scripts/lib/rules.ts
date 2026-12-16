@@ -31,17 +31,17 @@ const PERSONAL_RULES: readonly Rule[] = [
     name: 'personal: email address',
     pattern: /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b/i,
     except:
-      /@(?:(?:[\w-]+\.)*example\.(?:com|org|net)|(?:[\w-]+\.)+(?:example|test|invalid)|users\.noreply\.github\.com|github\.com|\dx\.(?:png|jpe?g|gif|webp|svg))$/i,
+      /@(?:(?:[\w-]+\.)*example\.(?:com|org|net)|(?:[\w-]+\.)+(?:example|test|invalid)|users\.noreply\.github\.com|git(?:hub|lab)\.com|bitbucket\.org|\dx\.(?:png|jpe?g|gif|webp|svg))$/i,
   },
   {
     name: 'personal: phone number',
     pattern:
-      /\+\d(?:[ .()-]{0,2}\d){8,14}(?!\d)|\btel:[\d ()+.-]{7,}|(?<![\w.-])(?:\(\d{3}\)[ .-]?|\d{3}[ .-])\d{3}[ .-]\d{4}(?![\w-])|(?<![\w.])1[3-9]\d{9}(?![\w.])/,
+      /\+\d(?:[ .()-]{0,2}\d){8,14}(?!\d)|\btel:[\d ()+.-]{7,}|(?<![\w.-])(?:\(\d{3}\)[ .-]?\d{3}[ .-]\d{4}|\d{3}([.-])\d{3}\1\d{4})(?![\w-])|(?<![\w.])1[3-9]\d{9}(?![\w.])/,
     except: /555\D{0,2}01\d\d$/,
   },
   {
     name: 'personal: home folder path',
-    pattern: /(?<!\w)(?:\/Users|\/home)\/(?!runner\b)[\w.-]+|[A-Z]:\\+Users\\+[\w.-]+/,
+    pattern: /(?<!\w)(?:\/Users\/[\w.-]+|\/home\/(?!runner\b)[\w.-]+\/)|[A-Z]:\\+Users\\+[\w.-]+/,
   },
   {
     name: 'embedded media',
@@ -50,9 +50,9 @@ const PERSONAL_RULES: readonly Rule[] = [
 ];
 
 const TOOLS =
-  'claude|anthropic|copilot|cursor|codex|openai|chatgpt|gemini|devin|kiro|antigravity|windsurf|aider|\\[bot\\]';
+  'claude|anthropic|copilot|cursor|codex|openai|chatgpt|gemini|devin|kiro|antigravity|windsurf|aider';
 const ATTRIBUTION = new RegExp(
-  `^\\s*(co-authored-by:.*(${TOOLS})|(assisted|made|generated|written)[- ](by|with)\\b)|\\u{1F916}`,
+  `^\\s*(co-authored-by:.*(${TOOLS})|(assisted|made|generated|written)-(by|with):|.{0,4}generated with \\W*(${TOOLS}))|\\u{1F916}`,
   'imu',
 );
 

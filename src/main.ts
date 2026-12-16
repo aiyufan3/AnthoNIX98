@@ -1,11 +1,14 @@
 import { site } from '../site.config.ts';
+import { apps } from './apps/index.ts';
+import { createDesktop } from './shell/desktop.ts';
 import './styles/tokens.css';
 import './styles/base.css';
+import './styles/desktop.css';
+import './styles/frame.css';
+import './styles/controls.css';
+import './styles/terminal.css';
 
 document.title = site.name;
 
-const heading = document.createElement('h1');
-heading.textContent = site.name;
-const description = document.createElement('p');
-description.textContent = site.description;
-document.querySelector('#desktop')?.append(heading, description);
+const root = document.querySelector<HTMLElement>('#desktop');
+if (root) createDesktop(root, site.name, apps, new AbortController().signal);
