@@ -1,0 +1,8 @@
+:root {
+  --color-desktop: #008080;
+  --color-on-desktop: #ffffff;
+  --font-ui: Tahoma, Geneva, Verdana, sans-serif;
+  --text-body: 13px;
+  --text-title: 18px;
+  --space-4: 16px;
+}
