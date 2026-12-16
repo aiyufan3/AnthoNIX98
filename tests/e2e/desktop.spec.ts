@@ -1,24 +1,10 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
-
-const frame = (page: Page, id: string) => page.locator(`[data-window="${id}"]`);
-const task = (page: Page, id: string) => page.locator(`[data-task="${id}"]`);
-const shortcut = (page: Page, id: string) => page.locator(`[data-shortcut="${id}"]`);
-const control = (window: Locator, name: string) =>
-  window.getByRole('button', { name, exact: true });
-const box = async (target: Locator) =>
-  (await target.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
-const isMobile = (project: string) => project === 'mobile';
+import { expect, test } from '@playwright/test';
+import { box, control, frame, openSampler, shortcut, task } from './helpers.ts';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
   await expect(frame(page, 'about')).toBeVisible();
 });
-
-async function openSampler(page: Page) {
-  await page.getByRole('button', { name: 'Start' }).click();
-  await page.getByRole('menuitem', { name: 'Control Sampler' }).click();
-  await expect(frame(page, 'controls').getByText('Buttons')).toBeVisible();
-}
 
 test('minimise, restore and close move the keyboard and the taskbar along', async ({ page }) => {
   await openSampler(page);
@@ -65,59 +51,6 @@ test('the Start menu works from the keyboard', async ({ page }) => {
   await expect(menu).toBeHidden();
 });
 
-test('a window can be dragged, sized and maximised, and stays on the screen', async ({
-  page,
-}, info) => {
-  test.slow();
-  const about = frame(page, 'about');
-  if (isMobile(info.project.name)) {
-    const area = await box(page.locator('.area'));
-    expect(await box(about)).toEqual(area);
-    await expect(control(about, 'Maximise')).toBeHidden();
-    return;
-  }
-  const before = await box(about);
-  await page.mouse.move(before.x + 120, before.y + 12);
-  await page.mouse.down();
-  await page.mouse.move(before.x + 160, before.y + 62, { steps: 4 });
-  expect(await box(about)).toMatchObject({ x: before.x + 40, y: before.y + 50 });
-  await page.mouse.move(-400, -400, { steps: 4 });
-  expect(await box(about)).toMatchObject({ x: 0, y: 0 });
-  await page.mouse.up();
-  await page.mouse.move(600, 400);
-  expect(await box(about)).toMatchObject({ x: 0, y: 0 });
-
-  const { width, height } = await box(about);
-  await page.mouse.move(width - 6, height - 6);
-  await page.mouse.down();
-  await page.mouse.move(width + 54, height + 34, { steps: 4 });
-  await page.mouse.up();
-  expect(await box(about)).toMatchObject({ width: width + 60, height: height + 40 });
-
-  await control(about, 'Maximise').click();
-  expect(await box(about)).toEqual(await box(page.locator('.area')));
-  await control(about, 'Restore').click();
-  expect(await box(about)).toMatchObject({ x: 0, y: 0, width: width + 60, height: height + 40 });
-});
-
-test('a cancelled touch lets go of the window', async ({ page }, info) => {
-  const about = frame(page, 'about');
-  const before = await box(about);
-  await about.locator('.frame__bar').evaluate((bar) => {
-    bar.setPointerCapture = () => {};
-    const send = (type: string, clientX: number) =>
-      bar.dispatchEvent(
-        new PointerEvent(type, { pointerId: 7, button: 0, clientX, clientY: 200, bubbles: true }),
-      );
-    send('pointerdown', 300);
-    send('pointermove', 320);
-    send('pointercancel', 320);
-    send('pointermove', 500);
-  });
-  const moved = isMobile(info.project.name) ? 0 : 20;
-  expect((await box(about)).x).toBe(before.x + moved);
-});
-
 test('turning or shrinking the screen keeps windows reachable', async ({ page }) => {
   await openSampler(page);
   for (const size of [
@@ -143,15 +76,6 @@ test('turning or shrinking the screen keeps windows reachable', async ({ page })
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBe(0);
-  }
-});
-
-test('touch targets are at least 44 pixels high on a phone', async ({ page }, info) => {
-  await openSampler(page);
-  if (!isMobile(info.project.name)) return;
-  for (const button of await page.locator('button:visible, input[type=text]:visible').all()) {
-    const { height } = await box(button);
-    expect(height, (await button.textContent()) ?? '').toBeGreaterThanOrEqual(44);
   }
 });
 
