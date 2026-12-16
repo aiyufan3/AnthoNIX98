@@ -20,8 +20,11 @@
     "test:count": "node scripts/test-count.ts",
     "scan": "node scripts/scan.ts",
     "scan:dist": "node scripts/check-dist.ts",
+    "proxy:dev": "wrangler dev --config proxy/wrangler.jsonc",
+    "proxy:deploy": "wrangler deploy --config proxy/wrangler.jsonc",
+    "proxy:check": "wrangler deploy --config proxy/wrangler.jsonc --dry-run --outdir ../test-results/proxy",
     "hooks": "git config core.hooksPath .githooks",
-    "check": "npm run types && npm run lint && npm run styles && npm run test && npm run build && npm run scan:dist && npm run scan && npm run test:e2e && npm run test:count"
+    "check": "npm run types && npm run lint && npm run styles && npm run test && npm run build && npm run scan:dist && npm run proxy:check && npm run scan && npm run test:e2e && npm run test:count"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

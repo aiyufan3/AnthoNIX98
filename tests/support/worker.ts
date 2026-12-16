@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
 import { build } from 'vite';
+import { example } from './example.ts';
 
 export const ORIGIN = 'https://site.example';
 export const KEY = 'test-key-for-the-fake-model';
@@ -51,7 +52,7 @@ async function bundle(): Promise<string> {
 /** The proxy in the real Workers runtime, with a fake model in place of the internet. */
 export async function startProxy(
   model: Model,
-  settings: Record<string, string> = {},
+  settings: Record<string, string | undefined> = {},
   options: { port?: number; logs?: string[] } = {},
 ) {
   const { API_KEY = KEY, ...others } = settings;
@@ -63,16 +64,17 @@ export async function startProxy(
       script: await bundle(),
       compatibilityDate: '2026-12-01',
       durableObjects: { LIMITS: { className: 'Limits', useSQLite: true } },
-      bindings: {
-        ALLOWED_ORIGINS: `${ORIGIN}, http://localhost:5173`,
-        DAILY_USD: '0.50',
-        ...(API_KEY && { API_KEY }),
-        ...others,
-      },
-      handleRuntimeStdio: (stdout, stderr) => {
-        for (const stream of [stdout, stderr])
-          stream.on('data', (data) => options.logs?.push(String(data)));
-      },
+      // A setting given as undefined is left out.
+      bindings: JSON.parse(
+        JSON.stringify({
+          ALLOWED_ORIGINS: `${ORIGIN}, http://localhost:5173`,
+          DAILY_USD: '0.50',
+          FACTS: JSON.stringify(example.facts),
+          ...(API_KEY && { API_KEY }),
+          ...others,
+        }),
+      ),
+      handleStructuredLogs: ({ message }) => void options.logs?.push(message),
       outboundService: async (request) => {
         const sent = {
           url: request.url,

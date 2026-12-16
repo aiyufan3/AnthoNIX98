@@ -14,4 +14,5 @@
   "durable_objects": { "bindings": [{ "name": "LIMITS", "class_name": "Limits" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Limits"] }],
   "observability": { "enabled": true },
+  "send_metrics": false,
 }

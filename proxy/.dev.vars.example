@@ -1,0 +1,2 @@
+# Copy to .dev.vars for `npm run proxy:dev`. Git ignores the copy.
+API_KEY=

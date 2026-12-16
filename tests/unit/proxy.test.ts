@@ -1,10 +1,11 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { site } from '../../site.config.ts';
-import { answer } from '../../src/assistant/answer.ts';
+import { answer, TIMEOUT_MS } from '../../src/assistant/answer.ts';
 import { draftFrom } from '../../src/prd/draft.ts';
 import { cost, mostTokens } from '../../proxy/src/money.ts';
-import { MODEL, REQUESTS_PER_MINUTE } from '../../proxy/src/settings.ts';
+import { ANSWER_TIMEOUT_MS, MODEL, REQUESTS_PER_MINUTE } from '../../proxy/src/settings.ts';
 import { completion, KEY, ORIGIN, startProxy, type Sent } from '../support/worker.ts';
+import { example } from '../support/example.ts';
 
 type Proxy = Awaited<ReturnType<typeof startProxy>>;
 const running: Proxy[] = [];
@@ -236,7 +237,8 @@ test('writes a draft, and refuses half of one', async () => {
 
 test('the site and the proxy understand each other', async () => {
   const proxy = await start(() => completion(good));
-  const config = { ...site.assistant, proxy: proxy.url };
+  const config = { ...example, proxy: proxy.url };
+  expect(ANSWER_TIMEOUT_MS).toBeLessThan(TIMEOUT_MS);
   const signal = new AbortController().signal;
   const fromSite =
     (origin: string): typeof fetch =>
@@ -254,4 +256,14 @@ test('the site and the proxy understand each other', async () => {
 test('a reservation is never less than the real cost', () => {
   expect(cost(1_000_000, 0, { dollarsIn: 0.3, dollarsOut: 1.2 })).toBe(300_000);
   expect(mostTokens('潮汐')).toBe(6);
+});
+
+test('without secrets it speaks about the facts in site.config.ts', async () => {
+  const sent: Sent[] = [];
+  const proxy = await start((request) => (sent.push(request), completion(good)), {
+    FACTS: undefined,
+  });
+  await post(proxy, '/ask', ask());
+  const system = sent[0]?.body.messages[0]?.content;
+  for (const { title } of site.assistant.facts) expect(system).toContain(JSON.stringify(title));
 });

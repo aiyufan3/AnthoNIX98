@@ -4,6 +4,8 @@ import { defineConfig } from '@playwright/test';
 const port = Number(process.env.E2E_PORT ?? 4198);
 const url = `http://127.0.0.1:${port}/AnthoNIX98/`;
 const withProxy = `http://127.0.0.1:${port + 1}/AnthoNIX98/`;
+/** Where the tests put a proxy: a pretend one in the browser, or the real worker. */
+export const proxyUrl = `http://127.0.0.1:${port + 2}`;
 const serve = (at: number, dir: string) =>
   `npx vite preview --base /AnthoNIX98/ --outDir ${dir} --host 127.0.0.1 --port ${at} --strictPort --bypass-lock`;
 const PROXY_SITE = 'test-results/site-with-proxy';
@@ -38,7 +40,7 @@ export default defineConfig({
     { command: serve(port, 'dist'), url, reuseExistingServer: false },
     {
       command: `npx vite build --logLevel warn --outDir ${PROXY_SITE} && ${serve(port + 1, PROXY_SITE)}`,
-      env: { VITE_ASSISTANT_PROXY: 'https://proxy.example' },
+      env: { VITE_ASSISTANT_PROXY: proxyUrl },
       url: withProxy,
       reuseExistingServer: false,
     },
