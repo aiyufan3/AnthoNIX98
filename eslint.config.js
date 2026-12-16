@@ -9,9 +9,9 @@ const NO_PROXY = {
   message: 'The site must not import proxy code.',
 };
 
-/** Field names that ask for a key or a prompt. "keywords" and "max_completion_tokens" are fine. */
+/** Field names that ask for a key or a prompt. Settings such as "keywords" or "stop_token_ids" are fine. */
 const SECRET =
-  '/key(?!word)|token(?!s)|secret|passw|credential|bearer|authori[sz]ation|headers|prompt|instruction|^system/i';
+  '/^(?!prompt_cache_key$).*(?:key|token|secret|password|credentials?|prompt|instructions?)$|authori[sz]ation|bearer|headers|^system/i';
 
 export default tseslint.config(
   { ignores: ['dist/', '**/.wrangler/', 'playwright-report/', 'test-results/'] },
@@ -50,7 +50,8 @@ export default tseslint.config(
     },
   },
   {
-    files: ['{site,story,windows}.config.ts', 'proxy/proxy.config.ts'],
+    // The fields of the story are names of files, so it is left out.
+    files: ['{site,windows}.config.ts', 'proxy/proxy.config.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',

@@ -123,3 +123,43 @@ test('Escape closes the Start menu after a press on its edge', async ({ page }) 
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
 });
+
+test('the signs on the window buttons sit in the middle, inside the border', async ({
+  page,
+}, info) => {
+  const edge = 2;
+  const check = async (id: string, names: string[]) => {
+    for (const name of names) {
+      const button = control(frame(page, id), name);
+      const [outer, sign] = [await box(button), await box(button.locator('svg'))];
+      expect(sign.width, name).toBeGreaterThan(0);
+      const [left, top] = [sign.x - outer.x, sign.y - outer.y];
+      expect(left, name).toBe(outer.width - sign.width - left);
+      expect(top, name).toBe(outer.height - sign.height - top);
+      expect(Math.min(left, top), name).toBeGreaterThanOrEqual(edge);
+      expect([left % 1, top % 1], name).toEqual([0, 0]);
+    }
+  };
+  const compact = info.project.name === 'mobile';
+  await check('about', compact ? ['Minimise', 'Close'] : ['Minimise', 'Maximise', 'Close']);
+  await frame(page, 'about')
+    .locator('.frame__bar')
+    .screenshot({ path: `test-results/screens/${info.project.name}-buttons.png` });
+  if (compact) return;
+  await control(frame(page, 'about'), 'Maximise').click();
+  await check('about', ['Minimise', 'Restore', 'Close']);
+  await control(frame(page, 'about'), 'Restore').click();
+  await check('about', ['Minimise', 'Maximise', 'Close']);
+});
+
+test('the keyboard can be seen on the window buttons', async ({ page }) => {
+  const button = control(frame(page, 'about'), 'Minimise');
+  await page.keyboard.press('Tab');
+  await button.focus();
+  await expect(button).toHaveCSS('outline-style', 'dotted');
+  // The colour of text, which is made to be read on the colour of the button.
+  const text = await frame(page, 'about')
+    .locator('.frame__body')
+    .evaluate((node) => getComputedStyle(node).color);
+  await expect(button).toHaveCSS('outline-color', text);
+});

@@ -50,6 +50,20 @@
   background: var(--color-face);
   box-shadow: var(--bevel-out);
   color: var(--color-text);
+  --icon-ink: var(--color-text);
+}
+
+/* An even size in an even button, so it sits in the middle on whole pixels. */
+.frame__sign {
+  width: 10px;
+  height: 8px;
+}
+
+@media (width < 640px), (pointer: coarse) {
+  .frame__sign {
+    width: 20px;
+    height: 16px;
+  }
 }
 
 .frame__button:active {

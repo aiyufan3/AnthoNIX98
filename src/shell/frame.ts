@@ -1,5 +1,6 @@
 import { el } from '../ui/element.ts';
-import { pixelIcon } from '../icons/pixel.ts';
+import { GLYPHS } from '../icons/glyphs.ts';
+import { pixelDrawing, pixelIcon } from '../icons/pixel.ts';
 import type { WindowDefinition } from './app.ts';
 import { onDrag } from './drag.ts';
 import { move, resize, type Rect, type Size } from './geometry.ts';
@@ -11,11 +12,13 @@ export interface Frame {
   render(state: WindowState, view: { layer: number; active: boolean; compact: boolean }): void;
 }
 
-const button = (label: string, glyph: string, onClick: () => void, extra = '') => {
+const sign = (glyph: keyof typeof GLYPHS) => pixelDrawing(GLYPHS[glyph], 'frame__sign');
+
+const button = (label: string, glyph: keyof typeof GLYPHS, onClick: () => void, extra = '') => {
   const node = el(
     'button',
     { type: 'button', class: `frame__button ${extra}`.trim(), 'aria-label': label },
-    el('span', { 'aria-hidden': 'true' }, glyph),
+    sign(glyph),
   );
   node.addEventListener('click', onClick);
   return node;
@@ -29,16 +32,21 @@ export function createFrame(
   signal: AbortSignal,
 ): Frame {
   const titleId = `frame-${app.id}-title`;
-  const toggle = button('Maximise', '□', () => windows.toggleMaximised(app.id), 'frame__toggle');
+  const toggle = button(
+    'Maximise',
+    'maximise',
+    () => windows.toggleMaximised(app.id),
+    'frame__toggle',
+  );
   const title = el('h2', { id: titleId, class: 'frame__title' }, app.title);
   const bar = el(
     'header',
     { class: 'frame__bar' },
     pixelIcon(app.icon),
     title,
-    button('Minimise', '_', () => windows.minimise(app.id)),
+    button('Minimise', 'minimise', () => windows.minimise(app.id)),
     toggle,
-    button('Close', '×', () => windows.close(app.id)),
+    button('Close', 'close', () => windows.close(app.id)),
   );
   const body = el('div', { class: 'frame__body' });
   const grip = el('div', { class: 'frame__grip', 'aria-hidden': 'true' });
@@ -52,6 +60,7 @@ export function createFrame(
   element.dataset.window = app.id;
 
   let filled = false;
+  let maximised = false;
   let rect: Rect;
   let from: Rect;
   const start = () => {
@@ -87,8 +96,11 @@ export function createFrame(
       element.toggleAttribute('data-compact', compact);
       element.toggleAttribute('data-filled', filled);
       element.toggleAttribute('data-resizable', !filled);
-      toggle.firstElementChild?.replaceChildren(state.maximised ? '❐' : '□');
-      toggle.setAttribute('aria-label', state.maximised ? 'Restore' : 'Maximise');
+      if (state.maximised !== maximised) {
+        maximised = state.maximised;
+        toggle.replaceChildren(sign(maximised ? 'restore' : 'maximise'));
+        toggle.setAttribute('aria-label', maximised ? 'Restore' : 'Maximise');
+      }
       const px = (value: number) => (filled ? '' : `${value}px`);
       Object.assign(element.style, {
         zIndex: String(layer),
