@@ -11,7 +11,7 @@ const NO_PROXY = {
 
 /** Field names that ask for a key or a prompt. Settings such as "keywords" or "stop_token_ids" are fine. */
 const SECRET =
-  '/^(?!prompt_cache_key$).*(?:key|token|secret|password|credentials?|prompt|instructions?)$|authori[sz]ation|bearer|headers|^system/i';
+  '/^(?!prompt_cache_key$).*(?:keys?|token|secrets?|passw(?:or)?ds?|credentials?|prompts?|instructions?)$|^(?!.*max).*tokens$|authori[sz]ation|bearer|headers|^system/i';
 
 export default tseslint.config(
   { ignores: ['dist/', '**/.wrangler/', 'playwright-report/', 'test-results/'] },

@@ -128,6 +128,11 @@ test('lint keeps your own files on the stable interface, and keys out of every s
       'instructions',
       "'x-api-key'",
       "'system_prompt'",
+      'apiKeys',
+      'secrets',
+      'prompts',
+      'passwd',
+      'accessTokens',
     ])
       expect(await rules(`export const a = { b: { ${field}: 'x' } };\n`, file), field).toEqual([
         'no-restricted-syntax',
