@@ -1,0 +1,22 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-desktop);
+  color: var(--color-on-desktop);
+  font: var(--text-body) / 1.5 var(--font-ui);
+}
+
+#desktop {
+  min-height: 100dvh;
+  padding: var(--space-4);
+}
+
+#desktop h1 {
+  margin: 0;
+  font-size: var(--text-title);
+}
