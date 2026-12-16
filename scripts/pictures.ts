@@ -67,6 +67,8 @@ try {
   mkdirSync('public', { recursive: true });
 
   const readme = await desktop(1280, 760);
+  // The tape deck as it opens: nothing is loaded from YouTube until a song is pressed.
+  await open(readme, 'music', 780, 24);
   if (await open(readme, 'terminal', 150, 60)) {
     await readme.keyboard.type('dir programs');
     await readme.keyboard.press('Enter');
