@@ -2,6 +2,8 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { site } from '../../site.config.ts';
 import { answerLocally } from '../../src/assistant/answer.ts';
 import { draftFrom } from '../../src/prd/draft.ts';
+import { proxyUrl } from '../../playwright.config.ts';
+import { completion, startProxy } from '../support/worker.ts';
 import { frame, shortcut } from './helpers.ts';
 
 const { assistant } = site;
@@ -16,7 +18,7 @@ const askFor = async (page: Page, text: string) => {
 };
 
 async function open(page: Page, id: string, answer: (route: Route) => unknown) {
-  await page.route('https://proxy.example/**', (route) =>
+  await page.route(`${proxyUrl}/**`, (route) =>
     route.request().method() === 'OPTIONS' ? route.fulfill({ headers }) : answer(route),
   );
   await page.goto('./?wake');
@@ -88,11 +90,11 @@ test('what is typed while waiting stays, and nothing else is sent', async ({ pag
 test('closing the window cancels the question', async ({ page }) => {
   await open(page, 'assistant', () => undefined);
   const cancelled = page.waitForEvent('requestfailed', { timeout: 5000 });
-  const asked = page.waitForRequest('https://proxy.example/ask');
+  const asked = page.waitForRequest(`${proxyUrl}/ask`);
   await askFor(page, 'first');
   await asked;
   await frame(page, 'assistant').getByRole('button', { name: 'Close' }).click();
-  expect((await cancelled).url()).toBe('https://proxy.example/ask');
+  expect((await cancelled).url()).toBe(`${proxyUrl}/ask`);
 });
 
 test('a draft comes from the model, or from the rules with a word about it', async ({ page }) => {
@@ -114,4 +116,33 @@ test('a draft comes from the model, or from the rules with a word about it', asy
   await prd.getByRole('button', { name: 'Change the idea' }).click();
   await prd.getByRole('button', { name: 'Write the draft' }).click();
   await expect(prd).toContainText('The model could not be reached. Drafted by simple rules.');
+});
+
+test('the real proxy answers this site, and a browser keeps other sites out', async ({
+  page,
+  baseURL,
+}) => {
+  const proxy = await startProxy(
+    () => completion({ text: 'Straight from the worker', sources: [] }),
+    { ALLOWED_ORIGINS: new URL(baseURL ?? '').origin },
+    { port: Number(new URL(proxyUrl).port) },
+  );
+  try {
+    await page.goto('./?wake');
+    await expect(frame(page, 'about')).toBeVisible();
+    await shortcut(page, 'assistant').focus();
+    await page.keyboard.press('Enter');
+    await askFor(page, 'hello there');
+    await expect(log(page)).toContainText('Straight from the worker');
+
+    // The same site under another name is another site.
+    await page.goto((baseURL ?? '').replace('127.0.0.1', 'localhost') + '?wake');
+    await expect(frame(page, 'about')).toBeVisible();
+    await shortcut(page, 'assistant').focus();
+    await page.keyboard.press('Enter');
+    await askFor(page, suggestion);
+    await expect(log(page)).toContainText('The model could not be reached');
+  } finally {
+    await proxy.stop();
+  }
 });

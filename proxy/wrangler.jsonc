@@ -1,0 +1,19 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "anthonix98-proxy",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "vars": {
+    // Sites that may ask, separated by commas. Scheme and host only, with no path: https://you.github.io
+    "ALLOWED_ORIGINS": "http://localhost:5173",
+    // The most this proxy may spend in one day (UTC), in US dollars.
+    "DAILY_USD": "0.50",
+  },
+  // API_KEY is required and PROMPT, FACTS, FACTS_2 and FACTS_3 are optional. Set them with
+  // `npx wrangler secret put`, never here.
+  "durable_objects": { "bindings": [{ "name": "LIMITS", "class_name": "Limits" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Limits"] }],
+  // Only what the worker prints. The log of each request would hold visitors' addresses.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
+  "send_metrics": false,
+}

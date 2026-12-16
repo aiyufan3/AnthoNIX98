@@ -33,8 +33,8 @@ test('a bundle without proxy text passes', async () => {
 });
 
 test('a bundle that holds the proxy prompt fails', async () => {
-  const prompt = JSON.stringify(resolve('proxy/prompt.example.ts'));
-  const out = await bundle(`import { EXAMPLE_PROMPT } from ${prompt}; console.log(EXAMPLE_PROMPT)`);
+  const prompt = JSON.stringify(resolve('proxy/src/prompts.ts'));
+  const out = await bundle(`import { draftPrompt } from ${prompt}; console.log(draftPrompt)`);
   expect(checkDist(out, 'proxy').join()).toContain('proxy text');
 });
 
@@ -60,15 +60,15 @@ test.each([
 });
 
 test('a prompt packed into the bundle as base64 is recognised', () => {
-  const text = readFileSync('proxy/prompt.example.ts').toString('base64');
+  const text = readFileSync('proxy/src/prompts.ts').toString('base64');
   writeFileSync(join(dir, 'a.js'), `const u = "data:text/plain;base64,${text}"`);
   expect(checkDist(dir, 'proxy').join()).toContain('proxy text');
 });
 
 test('the build stops on any import of proxy code', async () => {
-  const path = resolve('proxy/prompt.example.ts');
+  const path = resolve('proxy/src/prompts.ts');
   for (const source of [
-    `import { EXAMPLE_PROMPT } from '${path}'; console.log(EXAMPLE_PROMPT)`,
+    `import { draftPrompt } from '${path}'; console.log(draftPrompt)`,
     `import('${path}').then(console.log)`,
     `import text from '${path}?raw'; console.log(text)`,
   ]) {
@@ -95,11 +95,11 @@ test('lint refuses proxy imports and innerHTML in site code', async () => {
     const [result] = await new ESLint().lintText(code, { filePath });
     return result?.messages.map((message) => message.ruleId);
   };
-  const named = `import { EXAMPLE_PROMPT } from '../proxy/prompt.example.ts';\ndocument.body.innerHTML = EXAMPLE_PROMPT;\n`;
+  const named = `import { draftPrompt } from '../proxy/src/prompts.ts';\ndocument.body.innerHTML = draftPrompt;\n`;
   expect(await rules(named)).toEqual(['no-restricted-imports', 'no-restricted-properties']);
   expect(await rules(named, 'src/sample.js')).toContain('no-restricted-imports');
   expect(await rules(`import p from '../proxy';\nalert(p);\n`)).toEqual(['no-restricted-imports']);
-  expect(await rules(`await import('../proxy/prompt.example.ts');\n`)).toEqual([
+  expect(await rules(`await import('../proxy/src/prompts.ts');\n`)).toEqual([
     'no-restricted-syntax',
   ]);
 });

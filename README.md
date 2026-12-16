@@ -2,7 +2,7 @@
 
 A 1998-style desktop for the browser, with a configurable assistant. Static, written in TypeScript with no runtime dependencies.
 
-> Early construction. The desktop, terminal, start-up, assistant and PRD writer work. The assistant answers from a list of facts; the proxy that connects it to a model comes next.
+> Early construction. The desktop, terminal, start-up, assistant and PRD writer work. The assistant answers from a list of facts, or through [your own proxy](docs/proxy.md) to a model.
 >
 > Add `?wake` to the address to go straight to the desktop.
 

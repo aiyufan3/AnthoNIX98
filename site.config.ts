@@ -53,6 +53,7 @@ const assistant: AssistantConfig = {
         'email',
         'address',
         'reach',
+        'touch',
         'hire',
         'message',
         'phone',
