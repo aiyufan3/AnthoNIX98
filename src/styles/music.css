@@ -1,0 +1,69 @@
+.music {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* YouTube asks for at least 200 by 200 pixels. */
+.music__screen {
+  display: grid;
+  place-items: center;
+  min-height: 200px;
+  aspect-ratio: 16 / 9;
+  padding: var(--space-3);
+  background: var(--color-terminal);
+  box-shadow: var(--bevel-in);
+  color: var(--color-on-terminal);
+  text-align: center;
+}
+
+.music__screen:has(.music__player) {
+  padding: 0;
+}
+
+.music__player {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.music__status {
+  min-height: 1.45em;
+  margin: 0;
+  font-size: var(--text-small);
+}
+
+.music__list {
+  margin: 0;
+  padding: 2px;
+  list-style: none;
+  background: var(--color-field);
+  box-shadow: var(--bevel-in);
+}
+
+.music__track {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.music__track[aria-current='true'] {
+  background: var(--color-select);
+  color: var(--color-on-select);
+}
+
+.music__artist {
+  color: inherit;
+  opacity: 0.75;
+  text-align: right;
+}
+
+.music__note {
+  margin: 0;
+}

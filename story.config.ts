@@ -14,6 +14,7 @@ export const story: StoryConfig = {
     'Desktop .......... ready',
     'Terminal ......... ready',
     'Assistant ........ ready',
+    'Tape deck ........ 4 songs',
     '1 message ........ see NIGHT.LOG',
     '',
   ],
@@ -22,6 +23,7 @@ export const story: StoryConfig = {
   paragraphs: [
     'A harbour office kept one computer on all night, so that boats could ask it about the tide.',
     'One winter the line to the town was down for nine days. The computer went on answering from what it had on file. When it did not know something, it said so, and the crews trusted it more for that.',
+    'Someone had left a tape in the drive, four songs long. On the quiet nights it played them over and over, and the crews on the radio learned every one.',
     'In spring somebody came to switch it off. They read the log first, and left it on.',
   ],
   files: {

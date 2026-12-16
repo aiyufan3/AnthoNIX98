@@ -22,6 +22,7 @@ A few minutes later your desktop is at `https://<you>.github.io/<repository>/`, 
 
 - **A real desktop.** Windows you can drag, resize, minimise and maximise; a taskbar, a Start menu, a selection box, icons that snap to a grid, and a right-click menu. On a phone each window fills the screen.
 - **An AI persona assistant.** It answers from a list of facts you write, names its source, and says so when it does not know. It works with no server, and can use a model through your own proxy.
+- **A tape deck.** Four songs from the story, played in YouTube's own player. Nothing from YouTube loads until a visitor presses a song, and closing the window stops it.
 - **A weekly archive.** A job on GitHub reads the public repositories you name and finds what connects them by counting words. The assistant can tell visitors about each one by name. No model, no key, and the site shows when it last ran.
 - **A terminal.** `DIR`, `CD`, `TYPE`, `START`, `ASK`, history and Tab completion.
 - **Start-up and shut-down.** A BIOS screen, a wake word, a chime and a picture that collapses to a line.
@@ -73,6 +74,7 @@ The settings in `site.config.ts`:
 | `wallpaper`                            | A plain colour, a pattern drawn in letters, or a picture in `public/`                                                       |
 | `startUp`, `chime`                     | Turn the start-up screen and the sound on or off                                                                            |
 | `crawl`                                | Public repositories the weekly job reads. It keeps their name, description, language and last change. Empty means this one. |
+| `music`                                | The title of the music window, and its songs: title, artist and the YouTube video id of an upload by the artist or label    |
 | `assistant.title`, `names`, `greeting` | Who the assistant speaks about                                                                                              |
 | `assistant.facts`                      | What it may say. The first fact is about the person in general.                                                             |
 | `assistant.suggestions`                | The questions offered as buttons                                                                                            |
@@ -141,16 +143,16 @@ Your own code goes into `windows/` and leans on one file, [`src/public.ts`](src/
 
 ### The interface
 
-| In `defineWindow`             | What it is                                                                                                                                              |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                          | Its own short name: lower-case letters, digits and dashes                                                                                               |
-| `title`, `size`               | The title bar, and the size it opens at                                                                                                                 |
-| `icon`                        | One of these names: `book`, `clock`, `computer`, `drawers`, `floppy`, `power`, `sliders`, `speech`, `terminal`. Or `{ pixels }`, 16 lines of 16 letters |
-| `openAtStart`                 | Open it with the desktop                                                                                                                                |
-| `mount(body, context)`        | Fills the window each time it is opened                                                                                                                 |
-| `context.signal`              | Aborted when the window closes. Give it to every listener on the page, timer and request                                                                |
-| `context.open(id)`, `close()` | Opens another window, or closes this one                                                                                                                |
-| `load` in place of `mount`    | For a large window: `load: () => import('./windows/big.ts')`, where that file exports `mount`. Its code is fetched when the window is first opened      |
+| In `defineWindow`             | What it is                                                                                                                                                          |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                          | Its own short name: lower-case letters, digits and dashes                                                                                                           |
+| `title`, `size`               | The title bar, and the size it opens at                                                                                                                             |
+| `icon`                        | One of these names: `book`, `cassette`, `clock`, `computer`, `drawers`, `floppy`, `power`, `sliders`, `speech`, `terminal`. Or `{ pixels }`, 16 lines of 16 letters |
+| `openAtStart`                 | Open it with the desktop                                                                                                                                            |
+| `mount(body, context)`        | Fills the window each time it is opened                                                                                                                             |
+| `context.signal`              | Aborted when the window closes. Give it to every listener on the page, timer and request                                                                            |
+| `context.open(id)`, `close()` | Opens another window, or closes this one                                                                                                                            |
+| `load` in place of `mount`    | For a large window: `load: () => import('./windows/big.ts')`, where that file exports `mount`. Its code is fetched when the window is first opened                  |
 
 `src/public.ts` also gives you `el(tag, attributes, ...children)`, which builds an element and never reads markup; `copyButton(label, text)`; and `createGauge(label)`, a progress bar that gives back `{ element, set }`, where `set(40)` fills 40 percent.
 
@@ -190,6 +192,8 @@ npm run dev
 
 **Is this made by Microsoft?** No. It is an independent tribute and is not connected with Microsoft. It contains none of their icons, sounds or code.
 
+**What does YouTube learn?** Nothing, until a visitor presses a song. Then the song plays from `youtube-nocookie.com`, YouTube's player that sets no cookies until a video plays, and YouTube's own terms apply from there. There is no spectrum: the sound stays inside YouTube's player, so anything that danced along would be made up.
+
 **Can it speak my language?** Everything in the configuration files can, and so can the assistant. The desktop's own labels, such as Start and Close, are in English.
 
 **Can I use it for my portfolio?** Yes, that is what it is for.
@@ -201,6 +205,8 @@ Bugs, ideas and pull requests are welcome: start with [CONTRIBUTING.md](CONTRIBU
 ## Licence
 
 **The code is under the [MIT License](LICENSE)**, and so are the example wallpaper, icons, story and character that come with it. Use them for anything, commercial work included.
+
+**The songs are not in this repository, and not under its licence.** The music window lists four songs and plays uploads by their artists or labels through YouTube's own player. The recordings belong to their owners. A copy may keep the list or put in its own.
 
 **The AnthoNIX and AnthoNIX98 names, the AnthoNIX logo, and the original AnthoNIX wallpaper and story are not.** All rights in them are reserved. The template does not use that artwork; it can still be seen in earlier versions in the history, and the MIT License does not cover it there either.
 
