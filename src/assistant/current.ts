@@ -1,5 +1,5 @@
 import { site } from '../../site.config.ts';
-import type { Archive } from '../arachne/archive.ts';
+import type { Archive } from '../archive/archive.ts';
 import type { AssistantConfig } from './config.ts';
 
 /** The assistant as configured. A build can name another proxy with VITE_ASSISTANT_PROXY. */
@@ -15,9 +15,10 @@ export function withArchive({ repositories }: Archive): AssistantConfig {
   const own = new Set(assistant.facts.map(({ title }) => title.toLowerCase()));
   const found = repositories
     .filter(({ name }) => !own.has(name.toLowerCase()))
-    .map(({ name, description, language, changed, terms }) => ({
+    .map(({ name, description, language, changed }) => ({
       title: name,
-      keywords: terms,
+      keywords: [],
+      found: true,
       text: [
         sentence(description || 'A public repository with no description'),
         language && `Mostly ${language}.`,
@@ -25,7 +26,7 @@ export function withArchive({ repositories }: Archive): AssistantConfig {
       ]
         .filter(Boolean)
         .join(' '),
-      window: 'arachne',
+      window: 'archive',
     }));
   return { ...assistant, facts: [...assistant.facts, ...found] };
 }

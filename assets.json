@@ -23,6 +23,18 @@
       "sha256": "7dbc4317f6fb4cca0e2351137b0cc0207d6e1e87d8beee8ab11f4cd227e84633",
       "origin": "Screenshot of this project, by scripts/pictures.ts",
       "license": "All rights reserved, see README"
+    },
+    {
+      "path": "docs/screenshot.png",
+      "sha256": "0e06b8cad9bc8d762daf32b188a684714ff3376b7869493c61be7c684203b4f3",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "All rights reserved, see README"
+    },
+    {
+      "path": "public/social-preview.png",
+      "sha256": "2eae68e59c7f0301b74eaf429a5937fe8d3a45e9f98ad5f945e85b1586a97861",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "All rights reserved, see README"
     }
   ]
 }

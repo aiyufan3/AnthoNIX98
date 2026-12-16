@@ -10,7 +10,6 @@ const archive = {
       description: 'Grows <b>marsh</b> plants',
       language: 'Go',
       changed: '2026-12-10',
-      firstSeen: '2026-12-01',
       terms: ['marsh', 'plants'],
     },
   ],
@@ -22,20 +21,20 @@ async function open(page: Page, body?: unknown) {
     await page.route('**/archive.json', (route) => route.fulfill({ json: body }));
   await page.goto('./?wake');
   await expect(frame(page, 'about')).toBeVisible();
-  await shortcut(page, 'arachne').focus();
+  await shortcut(page, 'archive').focus();
   await page.keyboard.press('Enter');
 }
 
 test('shows when the job last ran and what it found, as text', async ({ page }, info) => {
   await open(page, archive);
-  const window = frame(page, 'arachne');
+  const window = frame(page, 'archive');
   await expect(window).toContainText('Last run: 2 days ago');
-  await expect(window).toContainText('Read 1 public repository');
+  await expect(window).toContainText('1 public repository');
   await expect(window).toContainText('Grows <b>marsh</b> plants');
   await expect(window.locator('b')).toHaveCount(0);
   await expect(window.getByRole('link', { name: 'quillwort' })).toHaveAttribute('rel', 'noopener');
   await expect(window).toContainText('quillwort and Skills');
-  await page.screenshot({ path: `test-results/screens/${info.project.name}-arachne.png` });
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-archive.png` });
 });
 
 test('says that it has not run, or cannot be read, instead of showing nothing', async ({
@@ -44,13 +43,13 @@ test('says that it has not run, or cannot be read, instead of showing nothing', 
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
   await open(page, { ranAt: null, repositories: [], links: [] });
-  await expect(frame(page, 'arachne')).toContainText('It has not run yet.');
+  await expect(frame(page, 'archive')).toContainText('It has not run yet.');
   await page.unroute('**/archive.json');
   await page.route('**/archive.json', (route) => route.fulfill({ body: '<html>' }));
   await page.reload();
-  await shortcut(page, 'arachne').focus();
+  await shortcut(page, 'archive').focus();
   await page.keyboard.press('Enter');
-  await expect(frame(page, 'arachne')).toContainText('It has not run yet.');
+  await expect(frame(page, 'archive')).toContainText('It has not run yet.');
   expect(problems).toEqual([]);
 });
 

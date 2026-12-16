@@ -42,9 +42,9 @@ Window order and position live in `src/shell/windows.ts`, which never touches th
 
 ## The weekly job
 
-- `scripts/crawl.ts` reads public repositories, `src/arachne/digest.ts` finds terms and links, and the `Arachne` window shows the result. The same input always gives the same output.
-- The result is published with the site as `archive.json` and read back from there the next time. It is never committed: the file in `public/` is an empty one.
-- `publish.yml` holds the steps for both `pages.yml` and `arachne.yml`. Each job names its own permissions, and none can write to the repository.
+- `scripts/crawl.ts` reads public repositories, `src/archive/digest.ts` finds terms and links, and the Archive window shows the result. The same input always gives the same output.
+- The result is published with the site as `archive.json` and read back from there the next time. `scripts/published.ts` does that, and stops the run when it cannot tell what is online. The archive is never committed: the file in `public/` is an empty one.
+- `publish.yml` holds the steps for both `pages.yml` and `weekly.yml`. Each job names its own permissions, and none can write to the repository.
 
 ## Code
 

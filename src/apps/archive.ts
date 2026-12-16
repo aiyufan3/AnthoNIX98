@@ -1,5 +1,4 @@
-import { story } from '../../story.config.ts';
-import { lastRun, loadArchive, type Archive } from '../arachne/archive.ts';
+import { lastRun, loadArchive, type Archive } from '../archive/archive.ts';
 import type { AppModule } from '../shell/app.ts';
 import { el } from '../ui/element.ts';
 
@@ -8,12 +7,9 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 function stages({ repositories, links }: Archive): HTMLElement {
   const words = repositories.reduce((sum, { terms }) => sum + terms.length, 0);
   const rows = [
-    [
-      story.stages.crawl,
-      `Read ${count(repositories.length, 'public repository', 'public repositories')}`,
-    ],
-    [story.stages.digest, `Picked ${count(words, 'telling word', 'telling words')}`],
-    [story.stages.dream, `Found ${count(links.length, 'connection', 'connections')}`],
+    ['Read', `${count(repositories.length, 'public repository', 'public repositories')}`],
+    ['Picked', `${count(words, 'telling word', 'telling words')}`],
+    ['Connected', `${count(links.length, 'pair', 'pairs')}`],
   ] as const;
   return el(
     'dl',
@@ -29,7 +25,7 @@ export const mount: AppModule['mount'] = async (body, { signal }) => {
   if (signal.aborted) return;
   const run = lastRun(archive, new Date());
   page.replaceChildren(
-    el('h2', {}, story.stages.title),
+    el('h2', {}, 'Archive'),
     el('p', { class: run.late ? 'late' : '' }, run.text),
     el(
       'p',
@@ -37,12 +33,12 @@ export const mount: AppModule['mount'] = async (body, { signal }) => {
       el(
         'small',
         {},
-        'A job on GitHub that runs once a week. It reads the name, description, language and dates of a few public repositories, and nothing else. It counts words; there is no model in it. The names are part of the story.',
+        'A job on GitHub that runs once a week. It reads the name, description, language and last change of a few public repositories, and nothing else. It counts words; there is no model in it.',
       ),
     ),
   );
   if (!archive.ranAt) return;
-  page.append(stages(archive), el('h3', {}, 'In the archive'));
+  page.append(stages(archive), el('h3', {}, 'Repositories'));
   page.append(
     el(
       'ul',

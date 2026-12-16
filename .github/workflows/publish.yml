@@ -1,6 +1,6 @@
 name: publish
 
-# Used by pages.yml and arachne.yml, and by nothing else. No job in it can write to the repository.
+# Used by pages.yml and weekly.yml, and by nothing else. No job in it can write to the repository.
 on:
   workflow_call:
     inputs:
@@ -29,24 +29,12 @@ jobs:
         with:
           node-version: 24
       - id: pages
-        name: Is Pages turned on?
+        name: Is Pages turned on, and what is online?
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          site="$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq 'select(.build_type == "workflow") | .html_url' 2>/dev/null || true)"
-          case "$site" in
-            https://*)
-              echo "ready=yes" >> "$GITHUB_OUTPUT"
-              if curl -sSfL --max-time 20 --max-filesize 1000000 -o "$RUNNER_TEMP/archive.json" "${site%/}/archive.json"; then
-                cp "$RUNNER_TEMP/archive.json" public/archive.json
-              else
-                echo "No archive has been published yet."
-              fi
-              ;;
-            *) echo "::notice::Not published. Set Settings → Pages → Source to GitHub Actions, then run this workflow again." ;;
-          esac
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/published.ts
       - if: inputs.crawl
-        name: Crawl, digest, dream
+        name: Read the repositories
         # With pipefail, so a failed crawl is a failed run.
         shell: bash
         env:

@@ -111,7 +111,7 @@ export const site = {
   /** A short chime when the desktop wakes. */
   chime: true,
   /**
-   * Public repositories the weekly job reads, as owner/repository. It keeps the name, description, language and dates.
+   * Public repositories the weekly job reads, as owner/repository. It keeps the name, description, language and last change.
    * With none named, it reads this repository.
    */
   crawl: [] as readonly string[],

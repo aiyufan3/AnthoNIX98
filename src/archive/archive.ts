@@ -6,7 +6,6 @@ export interface Repository {
   readonly language: string;
   /** Dates are days, such as 2026-12-15. */
   readonly changed: string;
-  readonly firstSeen: string;
   /** The words that set it apart from everything else in the archive. */
   readonly terms: readonly string[];
 }
@@ -29,6 +28,7 @@ export const EMPTY: Archive = { ranAt: null, repositories: [], links: [] };
 const DAY = 86_400_000;
 /** It runs every week, so after this it is late. */
 const LATE_DAYS = 9;
+const TIMEOUT_MS = 5000;
 
 const isText = (value: unknown): value is string => typeof value === 'string';
 const isList = (value: unknown): value is unknown[] => Array.isArray(value);
@@ -37,9 +37,7 @@ function isRepository(value: unknown): value is Repository {
   const given = (value ?? {}) as Record<string, unknown>;
   const { url, terms } = given;
   return (
-    ['name', 'description', 'language', 'changed', 'firstSeen'].every((key) =>
-      isText(given[key]),
-    ) &&
+    ['name', 'description', 'language', 'changed'].every((key) => isText(given[key])) &&
     isText(url) &&
     url.startsWith('https://github.com/') &&
     isList(terms) &&
@@ -75,7 +73,10 @@ export function lastRun({ ranAt }: Archive, now: Date): { text: string; late: bo
 /** The archive that was published with the site. */
 export async function loadArchive(signal: AbortSignal): Promise<Archive> {
   try {
-    const response = await fetch('./archive.json', { signal, cache: 'no-cache' });
+    const response = await fetch('./archive.json', {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
+      cache: 'no-cache',
+    });
     return response.ok ? readArchive(await response.json()) : EMPTY;
   } catch {
     return EMPTY;

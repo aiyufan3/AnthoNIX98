@@ -40,11 +40,11 @@ export const apps: readonly App[] = [
     load: () => import('./controls.ts'),
   },
   {
-    id: 'arachne',
-    title: 'Arachne',
-    icon: 'web',
+    id: 'archive',
+    title: 'Archive',
+    icon: 'drawers',
     size: { width: 460, height: 420 },
-    load: () => import('./arachne.ts'),
+    load: () => import('./archive.ts'),
   },
   {
     id: 'story',

@@ -1,6 +1,6 @@
 import { answer, type Answer } from '../assistant/answer.ts';
 import { renderBlocks } from '../assistant/blocks.ts';
-import { loadArchive } from '../arachne/archive.ts';
+import { loadArchive } from '../archive/archive.ts';
 import { assistant, withArchive } from '../assistant/current.ts';
 import { createConversation, type Entry } from '../assistant/conversation.ts';
 import { MAX_QUESTION } from '../assistant/protocol.ts';

@@ -30,18 +30,31 @@ test('no workflow can be started by the public, apart from the checks on a pull 
 });
 
 test('the weekly job is on a schedule, and every job says what it may do', () => {
-  expect(eventsOf(workflows.find(({ name }) => name === 'arachne.yml')?.text ?? '')).toEqual([
+  expect(eventsOf(workflows.find(({ name }) => name === 'weekly.yml')?.text ?? '')).toEqual([
     'schedule',
     'workflow_dispatch',
   ]);
+  const read = ['contents: read', 'pages: read'];
+  const most = ['contents: read', 'pages: write', 'id-token: write'];
+  const allowed: Record<string, Record<string, string[]>> = {
+    'pages.yml': { publish: most },
+    'weekly.yml': { publish: most },
+    'publish.yml': { archive: read, build: read, deploy: ['pages: write', 'id-token: write'] },
+  };
   for (const { name, text } of workflows) {
     if (name === 'check.yml') continue;
     const jobs = text
       .slice(text.indexOf('\njobs:'))
       .split(/^ {2}(?=\w[\w-]*:$)/m)
-      .slice(1);
-    expect(jobs.length, name).toBeGreaterThan(0);
-    for (const job of jobs) expect(job, name).toMatch(/^ {4}permissions:$/m);
+      .slice(1)
+      .map((job) => [
+        job.slice(0, job.indexOf(':')),
+        (/^ {4}permissions:\n((?: {6}.*\n)*)/m.exec(job)?.[1] ?? 'none')
+          .trim()
+          .split('\n')
+          .map((line) => line.trim()),
+      ]);
+    expect(Object.fromEntries(jobs), name).toEqual(allowed[name]);
   }
 });
 
