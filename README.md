@@ -109,5 +109,5 @@ The AnthoNIX and AnthoNIX98 names, the logo, the wallpaper, the story text and t
 
 - **The rest of the site is yours to change.** "Unchanged" is only about the wallpaper and the story, not about the name, the facts or the code.
 - **The credit** comes with every copy, in `LICENSE.TXT` on the desktop's own drive. If you remove the Terminal or that file, put this line where visitors can see it: _Wallpaper and story from [AnthoNIX98](https://github.com/aiyufan3/AnthoNIX98)._
-- **For commercial use, or to change them,** put your own wallpaper and story in their place. Then the limits on them no longer concern you, and you can empty `CREDIT` in `src/terminal/files.ts`.
-- **The names and the logo** are not part of this permission, except where the original story, its pictures or the credit contain them.
+- **For commercial use, or to change them,** put your own wallpaper and story in their place. Then the limits on them no longer concern you, and you can empty `CREDIT` in `src/terminal/files.ts`. If you replace only one of the two, keep the credit for the other.
+- **The names and the logo.** Give your copy its own name. These are not part of the permission, except where the original story, its pictures or the credit contain them.
