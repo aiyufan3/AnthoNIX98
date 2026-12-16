@@ -17,6 +17,15 @@ const filesIn = (dir: string): string[] =>
         .map((entry) => join(entry.parentPath, entry.name))
     : [];
 
+/** Text with the files packed into it as base64 written out after it. */
+const unpacked = (text: string) =>
+  [
+    text,
+    ...[...text.matchAll(/;base64,([\w+/=]+)/g)].map(([, data = '']) =>
+      Buffer.from(data, 'base64').toString('utf8'),
+    ),
+  ].join('\n');
+
 /** Letters and digits only, with escapes undone, so quoting and line breaks make no difference. */
 const plain = (text: string) =>
   text
@@ -67,7 +76,7 @@ export function checkDist(distDir: string, proxyDir: string): string[] {
   return files.flatMap((file) => {
     const data = readFileSync(file);
     if (isBinary(data)) return [];
-    const text = data.toString('utf8');
+    const text = unpacked(data.toString('utf8'));
     const built = plain(text);
     const leaked = [...privateText].some((part) => built.includes(part)) ? ['proxy text'] : [];
     return [...findSecrets(text), ...leaked].map((what) => `${file}: ${what}`);

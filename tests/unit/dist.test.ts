@@ -59,6 +59,12 @@ test.each([
   expect(checkDist(out, proxy).join()).toContain('proxy text');
 });
 
+test('a prompt packed into the bundle as base64 is recognised', () => {
+  const text = readFileSync('proxy/prompt.example.ts').toString('base64');
+  writeFileSync(join(dir, 'a.js'), `const u = "data:text/plain;base64,${text}"`);
+  expect(checkDist(dir, 'proxy').join()).toContain('proxy text');
+});
+
 test('the build stops on any import of proxy code', async () => {
   const path = resolve('proxy/prompt.example.ts');
   for (const source of [

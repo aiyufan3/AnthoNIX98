@@ -50,5 +50,5 @@ Window order and position live in `src/shell/windows.ts`, which never touches th
 ## Changes
 
 - Work on a branch and open a pull request. `main` takes squash merges only, with `check` green.
-- A change in behaviour comes with a test that fails without it. After adding tests, run `npm run test:count -- --write`. Existing tests are not weakened to pass.
+- A change in behaviour comes with a test that fails without it. After adding tests, run `npm run check`, then `npm run test:count -- --write`. Existing tests are not weakened to pass.
 - Anything the assistant says about a real person comes from its fact list. The story is fiction and is labelled so.
