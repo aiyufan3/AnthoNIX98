@@ -8,10 +8,6 @@ export const timeText = (seconds: number | undefined) =>
     ? '--:--'
     : `${two(Math.floor(seconds / 60))}:${two(Math.floor(seconds % 60))}`;
 
-/** Minutes and seconds as the list shows them: "4:51". */
-export const shortTime = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${two(Math.floor(seconds % 60))}`;
-
 const count = (value: number, unit: string) => `${value} ${unit}${value === 1 ? '' : 's'}`;
 
 /** A time in words, for a screen reader: "1 minute 23 seconds". */
@@ -43,4 +39,32 @@ export function position(deck: Deck, now: number): number | undefined {
   const on = deck.state === 1 ? Math.min(Math.max(now - time.at, 0), COUNT_ON_MS) / 1000 : 0;
   const length = lengthOf(deck);
   return Math.max(0, Math.min(time.seconds + on, length ?? Infinity));
+}
+
+/**
+ * What is left of the round from `at` in the song in the player: the rest of that song and every song after it until
+ * the round ends. Undefined until the player has said how long each of them is.
+ */
+export function discLeft(deck: Deck, at: number): number | undefined {
+  const length = lengthOf(deck);
+  if (length === undefined) return undefined;
+  const { start, count, inPlayer } = deck;
+  let left = Math.max(0, length - at);
+  for (let place = ((inPlayer - start + count) % count) + 1; place < count; place++) {
+    const next = deck.lengths.get((start + place) % count);
+    if (next === undefined) return undefined;
+    left += next;
+  }
+  return left;
+}
+
+/** Every song on the tape together, once the player has said how long each one is. */
+export function totalLength(deck: Deck): number | undefined {
+  let total = 0;
+  for (let index = 0; index < deck.count; index++) {
+    const length = deck.lengths.get(index);
+    if (length === undefined) return undefined;
+    total += length;
+  }
+  return total;
 }

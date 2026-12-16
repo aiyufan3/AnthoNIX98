@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { site } from '../../site.config.ts';
 import * as player from '../../src/music/player.ts';
-import { shortTime, spokenTime, timeText } from '../../src/music/time.ts';
+import { spokenTime, timeText } from '../../src/music/time.ts';
 import { sentence, type Said } from '../../src/music/words.ts';
 
 const { checkMusic, commandText, embedUrl, isPlayerMessage, PLAYER_ORIGIN, readPlayerMessage } =
@@ -147,8 +147,6 @@ test('times are shown as a 1998 deck shows them, and read out in words', () => {
   expect(timeText(83.9)).toBe('01:23');
   expect(timeText(0)).toBe('00:00');
   expect(timeText(undefined)).toBe('--:--');
-  expect(shortTime(291)).toBe('4:51');
-  expect(shortTime(65)).toBe('1:05');
   expect(spokenTime(83)).toBe('1 minute 23 seconds');
   expect(spokenTime(60)).toBe('1 minute');
   expect(spokenTime(1)).toBe('1 second');
@@ -189,4 +187,8 @@ test('the window never names where the songs come from, and has a sentence for e
   expect(sentence({ kind: 'loading', index: 0 }, songs)).toBe('Loading Xtal…');
   expect(sentence({ kind: 'not-started' }, songs)).toBe('Not started yet. Press Play again.');
   expect(sentence({ kind: 'no-answer' }, songs)).toBe('No answer from the player.');
+  // Mute is a check box, as in the volume control of 1998.
+  expect(sentence({ kind: 'sound-off' }, songs)).toBe(
+    'The sound is off. Uncheck Mute to turn it on.',
+  );
 });

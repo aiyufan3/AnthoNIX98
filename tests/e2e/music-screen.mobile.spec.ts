@@ -7,19 +7,25 @@ test('every key, slider and song of the music window is at least 44 pixels high'
 }) => {
   await openMusic(page);
   const check = async (when: string) => {
-    const targets = music(page).locator('button:visible, input:visible');
-    expect(await targets.count(), when).toBeGreaterThan(12);
+    // A check box counts with its words, which take the press too.
+    const targets = music(page).locator(
+      'button:visible, input:not([type="checkbox"]):visible, select:visible, label.choice:visible',
+    );
+    expect(await targets.count(), when).toBeGreaterThan(14);
     for (const target of await targets.all()) {
       const { height } = await box(target);
       const name = (await target.getAttribute('aria-label')) ?? (await target.textContent()) ?? '';
       expect(height, `${when}: ${name}`).toBeGreaterThanOrEqual(44);
     }
-    // Nothing scrolls sideways: not the page, not the deck, not the list.
+    // The keys are wide enough for a finger too.
+    for (const target of await music(page).locator('.music__key').all())
+      expect((await box(target)).width, when).toBeGreaterThanOrEqual(44);
+    // Nothing scrolls sideways: not the page, not the window, not the deck.
     const sideways = await music(page).evaluate((node) =>
       [
         document.scrollingElement,
+        node.querySelector('.music'),
         node.querySelector('.music__deck'),
-        node.querySelector('.music__songs'),
       ].map((part) => (part ? part.scrollWidth - part.clientWidth : 0)),
     );
     expect(sideways, when).toEqual([0, 0, 0]);
@@ -45,11 +51,11 @@ test('turning the phone keeps the keyboard where it was and the music playing', 
 }) => {
   await openMusic(page);
   await start(page);
-  await key(page, 'Repeat').focus();
+  await key(page, 'Next Track').focus();
   await page.setViewportSize({ width: 844, height: 390 });
   await page.waitForTimeout(300);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(key(page, 'Repeat')).toBeFocused();
+  await expect(key(page, 'Next Track')).toBeFocused();
   await page.waitForTimeout(1200);
   await expect(status(page)).toHaveText(playing(0));
 });

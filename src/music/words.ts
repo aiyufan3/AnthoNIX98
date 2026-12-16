@@ -28,7 +28,7 @@ const FIXED = {
   ended: 'The tape has ended.',
   'not-started': 'Not started yet. Press Play again.',
   'no-answer': 'No answer from the player.',
-  'sound-off': 'The sound is off. Press Mute to turn it on.',
+  'sound-off': 'The sound is off. Uncheck Mute to turn it on.',
   foreign: 'Playing something that is not on this tape.',
 } as const;
 

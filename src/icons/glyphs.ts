@@ -85,31 +85,44 @@ kkkkkkkk.k
 kkk.kkk..k
 kk..kk...k
 k...k....k`,
-  repeat: `
+  back: `
+....k....k
+...kk...kk
+..kkk..kkk
+.kkkk.kkkk
+.kkkk.kkkk
+..kkk..kkk
+...kk...kk
+....k....k`,
+  forward: `
+k....k....
+kk...kk...
+kkk..kkk..
+kkkk.kkkk.
+kkkk.kkkk.
+kkk..kkk..
+kk...kk...
+k....k....`,
+} as const;
+
+/** The marks of menu items that are on: a tick for a setting, a dot for the one chosen of several. */
+export const MARKS = {
+  check: `
+..........
 .......k..
-.kkkkkkkk.
-.k.....k..
-.k........
-........k.
-..k.....k.
-.kkkkkkkk.
-..k.......`,
-  sound: `
-....k.....
-...kk...k.
-kkkkk.k.k.
-kkkkk.k.k.
-kkkkk.k.k.
-kkkkk.k.k.
-...kk...k.
-....k.....`,
-  muted: `
-....k.....
-...kk.....
-kkkkk.k..k
-kkkkk..kk.
-kkkkk..kk.
-kkkkk.k..k
-...kk.....
-....k.....`,
+......kk..
+.k...kkk..
+.kk.kkk...
+.kkkkk....
+..kkk.....
+...k......`,
+  radio: `
+..........
+..........
+...kkkk...
+..kkkkkk..
+..kkkkkk..
+...kkkk...
+..........
+..........`,
 } as const;

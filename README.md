@@ -6,7 +6,7 @@
 
 [![check](https://github.com/aiyufan3/AnthoNIX98/actions/workflows/check.yml/badge.svg)](https://github.com/aiyufan3/AnthoNIX98/actions/workflows/check.yml) [![Live demo](https://img.shields.io/badge/demo-live-008080)](https://aiyufan3.github.io/AnthoNIX98/) [![Code: MIT](https://img.shields.io/badge/code-MIT-000080)](#licence)
 
-[![A Windows 98 style desktop with a terminal, the assistant and the tape deck open](docs/screenshot.png)](https://aiyufan3.github.io/AnthoNIX98/)
+[![A Windows 98 style desktop with a terminal, the assistant and the music player open](docs/screenshot.png)](https://aiyufan3.github.io/AnthoNIX98/)
 
 Two things, done well: a desktop for the browser, and an assistant in it that speaks about you. Static, written in TypeScript, with zero runtime dependencies. The code is [MIT](#licence).
 
@@ -22,7 +22,7 @@ A few minutes later your desktop is at `https://<you>.github.io/<repository>/`, 
 
 - **A real desktop.** Windows you can drag, resize, minimise and maximise; a taskbar, a Start menu, a selection box, icons that snap to a grid, and a right-click menu. On a phone each window fills the screen.
 - **An AI persona assistant.** It answers from a list of facts you write, names its source, and says so when it does not know. It works with no server, and can use a model through your own proxy.
-- **A tape deck.** Five songs from the story on a 1998 media deck: an amber display, transport keys, Position and Volume, Repeat, Mute and a list with columns. The sound comes from YouTube's player, kept hidden under the deck, and nothing from YouTube loads until a visitor presses Play or a song. Closing the window stops it. A hidden player goes against YouTube's terms for embedded players, which may stop it working at any time; a copy may want to show the player instead.
+- **A music player.** Five songs from the story on a CD player laid out as in 1998: a green readout of the track and its time, Play, Pause and Stop over Previous Track, Skip Backwards, Skip Forwards and Next Track, read-only Artist and Title fields, a Track list, Volume with a Mute check box, the Disc, View, Options and Help menus, and a status bar with the total and the track's length. It shows only what the player reports, and dashes until it has. The sound comes from YouTube's player, kept hidden under the deck, and nothing from YouTube loads until a visitor presses Play. Closing the window stops it. A hidden player goes against YouTube's terms for embedded players, which may stop it working at any time; a copy may want to show the player instead.
 - **A weekly archive.** A job on GitHub reads the public repositories you name and finds what connects them by counting words. The assistant can tell visitors about each one by name. No model, no key, and the site shows when it last ran.
 - **A terminal.** `DIR`, `CD`, `TYPE`, `START`, `ASK`, history and Tab completion.
 - **Start-up and shut-down.** A BIOS screen, a wake word, a chime and a picture that collapses to a line.
@@ -192,7 +192,7 @@ npm run dev
 
 **Is this made by Microsoft?** No. It is an independent tribute and is not connected with Microsoft. It contains none of their icons, sounds or code.
 
-**What does YouTube learn?** Nothing, until a visitor presses Play or a song. Then the song plays from `youtube-nocookie.com`, YouTube's player that sets no cookies until a video plays, and YouTube's own terms apply from there. The player is hidden under the deck and only its sound is heard, which goes against YouTube's terms for embedded players: they ask for a player that can be seen. YouTube may stop it working at any time, and on an iPhone a hidden player may not start at all. A copy may want to show the player instead. The window names YouTube only when a visitor presses Info. There is no spectrum: the sound stays inside YouTube's player, so anything that danced along would be made up.
+**What does YouTube learn?** Nothing, until a visitor presses Play. Then the song plays from `youtube-nocookie.com`, YouTube's player that sets no cookies until a video plays, and YouTube's own terms apply from there. The player is hidden under the deck and only its sound is heard, which goes against YouTube's terms for embedded players: they ask for a player that can be seen. YouTube may stop it working at any time, and on an iPhone a hidden player may not start at all. A copy may want to show the player instead. The window names YouTube only when a visitor presses Info. There is no spectrum: the sound stays inside YouTube's player, so anything that danced along would be made up.
 
 **Can it speak my language?** Everything in the configuration files can, and so can the assistant. The desktop's own labels, such as Start and Close, are in English.
 

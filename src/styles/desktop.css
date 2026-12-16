@@ -216,8 +216,53 @@
   outline: none;
 }
 
+/* Room for the mark of an item that is on, so that every label of the menu starts at the same place. */
+.menu__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 10px;
+  height: 8px;
+  --icon-ink: currentcolor;
+}
+
+.menu__sign {
+  width: 10px;
+  height: 8px;
+}
+
+.menu__rule {
+  margin: 3px 2px;
+  border-top: 1px solid var(--edge-mid);
+  border-bottom: 1px solid var(--edge-lightest);
+}
+
+@media (width < 640px), (pointer: coarse) {
+  .menu__mark,
+  .menu__sign {
+    width: 20px;
+    height: 16px;
+  }
+}
+
 .menu__item:focus {
   outline: none;
   background: var(--color-select);
   color: var(--color-on-select);
+}
+
+/*
+ * High contrast draws no raised edge and no colours of the site's own: a line round a menu, and the system's selection
+ * under the keyboard, kept as it is so that the browser lays no plate of the background colour under its words.
+ */
+@media (forced-colors: active) {
+  .menu {
+    border: 1px solid CanvasText;
+  }
+
+  .menu__item:focus {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
 }

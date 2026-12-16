@@ -33,12 +33,13 @@ export interface Deck {
   /** The visitor's last choices, sent again to every new player. */
   readonly wantVolume?: number;
   readonly wantMuted?: boolean;
+  /** Continuous Play: the round starts again when it ends. */
   readonly repeat: boolean;
-  /** Show the time left in place of the time played. */
-  readonly remaining: boolean;
+  /** What the readout counts. */
+  readonly mode: TimeMode;
   /** Songs the player refused in this window. */
   readonly refused: ReadonlySet<number>;
-  /** A Next or Previous choice that waits for the presses to settle. */
+  /** A choice of Next, Previous or the Track list that waits for the presses to settle. */
   readonly pending?: { readonly target: number };
   /** A seek the player has not confirmed yet. */
   readonly seek?: { readonly to: number; readonly at: number };
@@ -51,13 +52,21 @@ export interface Deck {
 /** What the player said, with its song as a place on the tape. */
 export type DeckNews = Omit<PlayerNews, 'video'> & { readonly video?: number };
 
-/** A key, a setting, the end of the wait after Next or Previous, or the clock. */
+/** The time played, the time left of the song, or the time left of the round. */
+export type TimeMode = 'elapsed' | 'remaining' | 'disc';
+const MODES: readonly TimeMode[] = ['elapsed', 'remaining', 'disc'];
+
+/** A key, a setting, the end of the wait after a choice, or the clock. */
 type Press = 'play' | 'pause' | 'stop' | 'next' | 'previous' | 'settle' | 'mute' | 'repeat';
 
 export type Input =
-  | { readonly kind: Press | 'remaining' | 'tick' }
-  | { readonly kind: 'choose'; readonly index: number }
-  | { readonly kind: 'seek'; readonly to: number }
+  | { readonly kind: Press | 'tick' }
+  /** The next time mode, or the one named. */
+  | { readonly kind: 'mode'; readonly to?: TimeMode }
+  /** A song chosen in the Track list. */
+  | { readonly kind: 'select'; readonly index: number }
+  /** Seconds to move from where the song is. */
+  | { readonly kind: 'skip'; readonly by: number }
   | { readonly kind: 'volume'; readonly value: number }
   | { readonly kind: 'news'; readonly news: DeckNews };
 
@@ -102,7 +111,7 @@ export const startDeck = (count: number): Deck => ({
   heard: false,
   lengths: new Map(),
   repeat: false,
-  remaining: false,
+  mode: 'elapsed',
   refused: new Set(),
   said: { kind: count ? 'ready' : 'empty' },
 });
@@ -173,15 +182,23 @@ export function step(deck: Deck, input: Input, now: number): { deck: Deck; out: 
     case 'settle':
       if (d.pending) load(d.pending.target);
       break;
-    case 'choose':
-      d.pending = undefined;
-      if (input.index === d.playing && d.state === 1) break;
-      if (d.loaded && d.heard && input.index === d.inPlayer && d.state === 2) send('playVideo');
-      else load(input.index);
+    case 'select':
+      // Stopped, a choice only cues the song: nothing loads until Play.
+      if (!d.loaded) d.cue = input.index;
+      // Back on the song the player is on: nothing waits any more.
+      else if (input.index === d.inPlayer && (d.state === 1 || d.state === 2))
+        d.pending = undefined;
+      else {
+        d.pending = { target: input.index };
+        out.push({ kind: 'settle' });
+      }
       break;
-    case 'seek': {
+    case 'skip': {
       const length = lengthOf(d);
-      if (d.loaded && length !== undefined) seek(Math.max(0, Math.min(input.to, length)));
+      // From a seek still on its way, or from where the player said it is: never from a guess.
+      const from = d.seek?.to ?? position(d, now);
+      if (d.loaded && length !== undefined && from !== undefined)
+        seek(Math.max(0, Math.min(from + input.by, length)));
       break;
     }
     case 'volume':
@@ -201,8 +218,8 @@ export function step(deck: Deck, input: Input, now: number): { deck: Deck; out: 
     case 'repeat':
       d.repeat = !d.repeat;
       break;
-    case 'remaining':
-      d.remaining = !d.remaining;
+    case 'mode':
+      d.mode = input.to ?? MODES[(MODES.indexOf(d.mode) + 1) % MODES.length]!;
       break;
     case 'tick':
       tick(d, now);

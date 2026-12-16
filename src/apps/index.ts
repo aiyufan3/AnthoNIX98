@@ -1,6 +1,9 @@
 import { site } from '../../site.config.ts';
 import { defineWindow } from '../shell/app.ts';
 
+/** A touch screen gets keys of 44 pixels, so a window with many of them opens larger there. */
+const touch = globalThis.matchMedia?.('(pointer: coarse)').matches === true;
+
 /** The windows that come with the desktop. windows.config.ts says which of them are shown, and in which order. */
 export const builtIn = {
   about: defineWindow({
@@ -43,7 +46,8 @@ export const builtIn = {
     id: 'music',
     title: site.music.title,
     icon: 'cassette',
-    size: { width: 460, height: 424 },
+    // The CD player of 1998 was 304 by 204; this one has a Volume row and a status line more.
+    size: touch ? { width: 440, height: 520 } : { width: 320, height: 304 },
     load: () => import('./music.ts'),
   }),
   story: defineWindow({

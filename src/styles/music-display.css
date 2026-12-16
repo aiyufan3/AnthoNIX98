@@ -1,91 +1,42 @@
 /*
- * The display of the music window: amber on black, with ghost segments behind the digits. The tape sits beside the
- * time and the title, so that no gap opens under the time when the tape is taller than it.
+ * The readout of the music window: one line, "[02] 01:18", green on black in a plain sans-serif, as tall as the two
+ * rows of keys beside it. What the player reported is lit; what it has not is softer. A large window doubles it.
  */
-.music__display {
-  grid-area: display;
+.music__readout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'top art' 'title art' 'bottom bottom';
-  align-content: start;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-  padding: var(--space-2);
-  overflow: hidden;
+  min-width: 0;
+  padding: 2px;
   background: var(--color-display);
   box-shadow: var(--bevel-in);
-  color: var(--color-display-lit);
-  font-family: var(--font-mono);
-  --icon-ink: var(--color-display-lit);
-  --icon-shade: var(--color-display-dim);
-}
-
-@container music (width >= 340px) {
-  .music__display {
-    grid-template-areas: 'top art' 'title art' 'bottom art';
-  }
-}
-
-/* The time, with the facts beside it, or under it when there is no room. */
-.music__top {
-  grid-area: top;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--space-2);
-}
-
-.music__bottom {
-  grid-area: bottom;
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
 }
 
 .music__time {
   display: flex;
   align-items: center;
-  justify-self: start;
-  gap: var(--space-1);
-  min-height: var(--control-height);
-  padding: 0 2px;
+  justify-content: center;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 var(--space-1);
+  overflow: hidden;
   border: 0;
   background: none;
+  color: var(--color-display-lit);
+  font: var(--text-readout) / 1 var(--font-readout);
+}
+
+.music__text {
+  white-space: pre;
 }
 
 .music__time:focus-visible {
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 
-.music__glyph {
-  display: grid;
+.music__time [data-soft] {
+  color: var(--color-display-soft);
 }
 
-.music__glyph[data-dim] {
-  --icon-ink: var(--color-display-dim);
-}
-
-.music__state {
-  width: 20px;
-  height: 16px;
-}
-
-.music__digits {
-  display: flex;
-  gap: 2px;
-}
-
-.music__digit {
-  width: 14px;
-  height: 22px;
-}
-
-.music__colon {
-  width: 6px;
-  height: 22px;
-}
-
-/* A paused time blinks, and stops within 5 seconds. */
+/* A paused time blinks, lit and dark, and stops within 5 seconds. */
 @media (prefers-reduced-motion: no-preference) {
   .music__time[data-paused] .music__digits {
     animation: music-blink 1s steps(1) 5;
@@ -94,102 +45,23 @@
 
 @keyframes music-blink {
   50% {
-    opacity: 0;
+    color: var(--color-display-dim);
   }
 }
 
-.music__facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-2);
-  color: var(--color-display-soft);
-  font-size: var(--text-small);
-}
-
-.music__facts span {
-  white-space: nowrap;
-}
-
-.music__now-title {
-  grid-area: title;
-  display: -webkit-box;
-  margin: 0;
-  overflow: hidden;
-  font-size: var(--text-body);
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.music__now-artist {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  color: var(--color-display-soft);
-  font-size: var(--text-small);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.music__lamps {
-  display: flex;
-  flex: none;
-  gap: var(--space-2);
-  color: var(--color-display-dim);
-  font-size: var(--text-small);
-}
-
-.music__lamp[data-lit] {
-  color: var(--color-display-lit);
-}
-
-/* The tape, for the look of it: it never moves. */
-.music__cassette {
-  grid-area: art;
-  align-self: start;
-  width: 64px;
-  height: 64px;
-  --icon-ink: var(--color-display-soft);
-  --icon-face: var(--color-display);
-  --icon-paper: var(--color-display-dim);
-  --icon-red: var(--color-display-lit);
-}
-
-/* A maximised window: everything in the display is twice the size, in whole pixels. */
-@container deck (width >= 1000px) and (height >= 480px) {
-  .music__display > * {
-    zoom: 2;
+@container deck (width >= 900px) {
+  .music__time {
+    font-size: calc(var(--text-readout) * 2);
   }
 }
 
-/*
- * High contrast: lit is the text colour and unlit is the background, so the ghost segments are not seen. These rules
- * come after the ones above, which they replace.
- */
+/* High contrast: the readout is text on the background, with an edge, and what is not reported is grey. */
 @media (forced-colors: active) {
-  .music__display {
+  .music__readout {
     border: 1px solid CanvasText;
-    --icon-ink: currentcolor;
-    --icon-shade: Canvas;
   }
 
-  .music__glyph[data-dim] {
-    --icon-ink: GrayText;
-  }
-
-  .music__lamps {
+  .music__time [data-soft] {
     color: GrayText;
-  }
-
-  .music__lamp[data-lit] {
-    color: CanvasText;
-  }
-
-  .music__cassette {
-    --icon-ink: currentcolor;
-    --icon-face: Canvas;
-    --icon-paper: Canvas;
-    --icon-red: currentcolor;
   }
 }

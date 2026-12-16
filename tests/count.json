@@ -1,6 +1,6 @@
 {
-  "unit": 199,
-  "e2e": 193,
+  "unit": 204,
+  "e2e": 204,
   "removed": {
     "PRD writer": {
       "unit": [
@@ -36,6 +36,74 @@
       "e2e": [
         "desktop: a song YouTube will not play here sends the visitor to YouTube",
         "mobile: a song YouTube will not play here sends the visitor to YouTube"
+      ]
+    },
+    "Position trackbar": {
+      "unit": [],
+      "e2e": [
+        "desktop: the time, the position and the length are what the player reports",
+        "mobile: the time, the position and the length are what the player reports",
+        "desktop: Position keys seek from where the song is, and say where they go",
+        "mobile: Position keys seek from where the song is, and say where they go",
+        "desktop: Position keys never seek from a time the player did not report",
+        "mobile: Position keys never seek from a time the player did not report",
+        "desktop: quick Position keys add up while a seek is on its way",
+        "mobile: quick Position keys add up while a seek is on its way",
+        "desktop: a drag of Position sends one seek, when it is let go"
+      ]
+    },
+    "List view with columns": {
+      "unit": ["Play, Pause and the rows ask only for what changes something"],
+      "e2e": [
+        "desktop: nothing comes from YouTube until a song is pressed, and the list is text",
+        "mobile: nothing comes from YouTube until a song is pressed, and the list is text",
+        "desktop: pressing a song plays it in YouTube’s player, and the rest of the tape follows",
+        "mobile: pressing a song plays it in YouTube’s player, and the rest of the tape follows",
+        "desktop: a song that fails while playing does not move the list ahead",
+        "mobile: a song that fails while playing does not move the list ahead",
+        "desktop: a song that cannot play here says why, and the list waits for one that does",
+        "mobile: a song that cannot play here says why, and the list waits for one that does",
+        "desktop: every song fits the window, and each title and artist stays on one line",
+        "mobile: every song fits the window, and each title and artist stays on one line",
+        "desktop: the list is one stop for Tab, and its keys move without playing",
+        "mobile: the list is one stop for Tab, and its keys move without playing",
+        "desktop: the deck takes one column, two side by side, or stacks, by the room it has",
+        "mobile: the deck takes one column, two side by side, or stacks, by the room it has",
+        "desktop: a song that is not on the tape marks no row and shows no time",
+        "mobile: a song that is not on the tape marks no row and shows no time",
+        "desktop: a large window gives its height to the list, which keeps its columns, and never to the display",
+        "desktop: the lengths and the name of their column are set to the right",
+        "desktop: with the keyboard in the list, its row stays in sight when the song changes"
+      ]
+    },
+    "Repeat key": {
+      "unit": [],
+      "e2e": [
+        "desktop: at the end of the round the tape starts again with Repeat, and stops without",
+        "mobile: at the end of the round the tape starts again with Repeat, and stops without",
+        "desktop: before anything plays, the song keys, Repeat and Time left change only the display",
+        "mobile: before anything plays, the song keys, Repeat and Time left change only the display"
+      ]
+    },
+    "Time left key": {
+      "unit": [],
+      "e2e": [
+        "desktop: Time left shows what remains, and nothing before the length is known",
+        "mobile: Time left shows what remains, and nothing before the length is known"
+      ]
+    },
+    "Mute key": {
+      "unit": [],
+      "e2e": []
+    },
+    "Seven-segment display with the cassette picture and the REPEAT and MUTE lamps": {
+      "unit": [
+        "a digit lights its own segments and shows the rest as ghosts",
+        "the colon is two dots, and every key sign is 10 by 8 in ink alone"
+      ],
+      "e2e": [
+        "desktop: in high contrast the time shows only its lit segments, and the lamps and keys show what is on",
+        "desktop: in a narrow window no gap opens between the time and the title"
       ]
     }
   }

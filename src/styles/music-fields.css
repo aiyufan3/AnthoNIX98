@@ -1,0 +1,107 @@
+/*
+ * Artist, Title, Track and Volume of the music window: words set to the right, and fields that take the rest of the
+ * width. Artist and Title can only be read, so they are grey; Track is a list, with the song's number over its right.
+ */
+.music__fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.music__label {
+  text-align: right;
+}
+
+.music__field {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: 0;
+  background: var(--color-field);
+  box-shadow: var(--bevel-in);
+}
+
+.music__field[readonly] {
+  background: var(--color-face);
+}
+
+/* Nothing can be typed there, so no text cursor shows where the keyboard is: the dotted line does. */
+.music__field[readonly]:focus-visible {
+  outline-offset: -3px;
+}
+
+.music__pick {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+/* The arrow of a drop-down list of 1998, on a raised square at the right. */
+select.music__field {
+  padding-right: calc(var(--control-height) + 5ch);
+  appearance: none;
+  background:
+    conic-gradient(from 315deg at 50% 100%, var(--color-text) 25%, transparent 0) right
+      calc(var(--control-height) / 2 - 4px) center / 8px 4px no-repeat,
+    linear-gradient(var(--color-face), var(--color-face)) right 2px center /
+      calc(var(--control-height) - 4px) calc(100% - 4px) no-repeat,
+    var(--color-field);
+}
+
+.music__badge {
+  position: absolute;
+  top: 0;
+  right: calc(var(--control-height) + var(--space-1));
+  bottom: 0;
+  display: grid;
+  align-items: center;
+  pointer-events: none;
+}
+
+/* The Volume row is a row of this grid: its words under the others, the slider and Mute beside them. */
+.music__loud {
+  display: contents;
+}
+
+.music__level {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.music__volume {
+  flex: 1 1 96px;
+  min-width: 96px;
+}
+
+.music__level .music__mute {
+  flex: none;
+  margin-left: auto;
+}
+
+.music__mute input:focus-visible {
+  outline: none;
+}
+
+.music__mute:has(input:focus-visible) span {
+  outline: 1px dotted currentcolor;
+}
+
+.music__mute:has(input[aria-disabled='true']) {
+  color: var(--color-text-off);
+}
+
+/* High contrast draws no sunken edge, so the fields get a line; and a Mute that cannot be used is grey. */
+@media (forced-colors: active) {
+  .music__field {
+    border: 1px solid CanvasText;
+  }
+
+  .music__mute:has(input[aria-disabled='true']) {
+    color: GrayText;
+  }
+}
