@@ -13,7 +13,7 @@ export const mount: AppModule['mount'] = (body, { open }) => {
       el('p', {}, site.description),
       el(
         'p',
-        {},
+        { class: 'for-mouse' },
         'Drag a title bar to move a window, or pull its lower right corner to resize it.',
       ),
       el('div', { class: 'row' }, sampler),

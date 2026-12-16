@@ -11,4 +11,4 @@ import './styles/terminal.css';
 document.title = site.name;
 
 const root = document.querySelector<HTMLElement>('#desktop');
-if (root) createDesktop(root, apps, new AbortController().signal);
+if (root) createDesktop(root, site.name, apps, new AbortController().signal);

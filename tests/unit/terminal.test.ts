@@ -74,3 +74,14 @@ test('program names are eight letters and different for every window', async () 
   expect(programName('anthony-helper')).toBe('ANTHONYH.EXE');
   expect(new Set(apps.map(({ id }) => programName(id))).size).toBe(apps.length);
 });
+
+test('CD needs no space before dots or a slash, and START finishes program names', () => {
+  session.run('cd docs');
+  session.run('cd..');
+  expect(session.prompt()).toBe('C:\\>');
+  session.run('cd\\docs');
+  expect(session.prompt()).toBe('C:\\DOCS>');
+  expect(session.complete('start ab')).toBe('start ABOUT.EXE');
+  expect(session.complete('cd \\pro')).toBe('cd \\PROGRAMS');
+  expect(session.complete('cd /pro')).toBe('cd /PROGRAMS');
+});

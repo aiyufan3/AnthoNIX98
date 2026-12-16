@@ -48,3 +48,12 @@ test('a cancelled touch lets go of the window', async ({ page }) => {
   });
   expect((await box(about)).x).toBe(before.x + 20);
 });
+
+test('a double-click on the title bar maximises and restores', async ({ page }) => {
+  const about = frame(page, 'about');
+  const before = await box(about);
+  await about.locator('.frame__title').dblclick();
+  expect(await box(about)).toEqual(await box(page.locator('.area')));
+  await about.locator('.frame__title').dblclick();
+  expect(await box(about)).toEqual(before);
+});

@@ -9,7 +9,13 @@ import { createStartMenu } from './start-menu.ts';
 import { createWallpaper } from './wallpaper.ts';
 import { createWindows } from './windows.ts';
 
-const COMPACT_BELOW = 640;
+const COMPACT_WIDTH = 640;
+const COMPACT_TOUCH_HEIGHT = 500;
+
+/** Too narrow for windows side by side, or a phone on its side. */
+const isCompact = ({ width, height }: Size) =>
+  width < COMPACT_WIDTH ||
+  (height < COMPACT_TOUCH_HEIGHT && matchMedia('(pointer: coarse)').matches);
 
 interface OpenWindow {
   readonly frame: Frame;
@@ -18,7 +24,12 @@ interface OpenWindow {
 }
 
 /** Puts the whole desktop into `root`. Aborting `signal` takes it away again. */
-export function createDesktop(root: HTMLElement, apps: readonly App[], signal: AbortSignal) {
+export function createDesktop(
+  root: HTMLElement,
+  name: string,
+  apps: readonly App[],
+  signal: AbortSignal,
+) {
   const wallpaper = createWallpaper();
   const area = el('div', { class: 'area' }, wallpaper.element);
   const tasks = el('div', { class: 'bar__tasks', role: 'group', 'aria-label': 'Open windows' });
@@ -49,14 +60,19 @@ export function createDesktop(root: HTMLElement, apps: readonly App[], signal: A
     windows.open(id, app.size);
   };
 
-  const shortcuts = createShortcuts(apps, open, size, signal);
+  const shortcuts = createShortcuts(apps, open, windows.release, size, signal);
   area.append(...shortcuts.elements);
 
   const taskFor = (id: string, isActive: boolean) => {
     const app = byId.get(id);
     const button = el(
       'button',
-      { type: 'button', class: 'task', 'aria-pressed': String(isActive) },
+      {
+        type: 'button',
+        class: 'task',
+        'aria-pressed': String(isActive),
+        'aria-label': app?.title ?? id,
+      },
       ...(app ? [pixelIcon(app.icon), el('span', {}, app.title)] : []),
     );
     button.dataset.task = id;
@@ -64,6 +80,12 @@ export function createDesktop(root: HTMLElement, apps: readonly App[], signal: A
       windows.active() === id ? windows.minimise(id) : windows.focus(id),
     );
     return button;
+  };
+
+  const focusWindow = (id: string) => {
+    const element = frames.get(id)?.frame.element;
+    if (element && !element.contains(document.activeElement))
+      (element.querySelector<HTMLElement>('[data-focus]') ?? element).focus();
   };
 
   const removeClosed = () => {
@@ -97,7 +119,7 @@ export function createDesktop(root: HTMLElement, apps: readonly App[], signal: A
     removeClosed();
     const front = windows.active();
     const order = windows.order();
-    const compact = area.clientWidth < COMPACT_BELOW;
+    const compact = isCompact(size());
     const left = [...frames].find(([, open]) =>
       open.frame.element.contains(document.activeElement),
     );
@@ -106,12 +128,7 @@ export function createDesktop(root: HTMLElement, apps: readonly App[], signal: A
       frames.get(state.id)?.frame.render(state, view);
     }
     renderTasks();
-    if (front !== active && front) {
-      const element = frames.get(front)?.frame.element;
-      const onBar = tasks.contains(document.activeElement);
-      if (element && !onBar && !element.contains(document.activeElement))
-        (element.querySelector<HTMLElement>('[data-focus]') ?? element).focus();
-    }
+    if (front && front !== active) focusWindow(front);
     // Minimising the last window leaves the keyboard on its taskbar button.
     if (!front && left && frames.has(left[0]))
       tasks.querySelector<HTMLElement>(`[data-task="${left[0]}"]`)?.focus();
@@ -120,6 +137,7 @@ export function createDesktop(root: HTMLElement, apps: readonly App[], signal: A
   windows.subscribe(render);
 
   const start = createStartMenu(
+    name,
     apps.map((app) => ({ label: app.title, icon: app.icon, run: () => open(app.id) })),
     signal,
   );

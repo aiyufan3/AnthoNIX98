@@ -74,3 +74,18 @@ test('windows opened one after another do not cover each other exactly', () => {
   const places = [0, 1, 2].map((n) => place(size, area, n));
   expect(new Set(places.map(({ x, y }) => `${x},${y}`)).size).toBe(3);
 });
+
+test('a window gets its own size back when the screen grows again', () => {
+  const rect = { x: 500, y: 200, width: 450, height: 350 };
+  windows.setRect('a', rect);
+  windows.setArea({ width: 320, height: 240 });
+  windows.setArea(area);
+  expect(windows.list()[0]?.rect).toEqual(rect);
+});
+
+test('pressing the desktop leaves no window active until one is used', () => {
+  windows.release();
+  expect(windows.active()).toBeUndefined();
+  windows.focus('a');
+  expect(windows.active()).toBe('a');
+});

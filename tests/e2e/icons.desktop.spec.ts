@@ -25,7 +25,7 @@ test('with a mouse one press selects and two open', async ({ page }) => {
   await icon(page, 'about').click();
   expect(await chosen(page)).toEqual(['about']);
   await expect(frame(page, 'about')).toHaveCount(0);
-  await icon(page, 'terminal').click({ modifiers: ['Control'] });
+  await icon(page, 'terminal').click({ modifiers: ['ControlOrMeta'] });
   expect(await chosen(page)).toEqual(['about', 'terminal']);
   await icon(page, 'about').dblclick();
   await expect(frame(page, 'about')).toBeVisible();
@@ -53,7 +53,7 @@ test('selected icons move together, land on the grid and can be arranged again',
   const before = await centre(page, 'about');
   const other = await centre(page, 'terminal');
   await icon(page, 'about').click();
-  await icon(page, 'terminal').click({ modifiers: ['Control'] });
+  await icon(page, 'terminal').click({ modifiers: ['ControlOrMeta'] });
   await drag(page, before, { x: before.x + 300, y: before.y + 100 });
   await page.mouse.up();
   const [first, second] = [await centre(page, 'about'), await centre(page, 'terminal')];
@@ -79,4 +79,26 @@ test('the right-click menu opens an icon and stays on the screen', async ({ page
   expect(at.y + at.height).toBeLessThanOrEqual(768);
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
+});
+
+test('desktop keys work after a press on the background', async ({ page }) => {
+  await icon(page, 'terminal').dblclick();
+  await page.mouse.click(1000, 600);
+  await expect(frame(page, 'terminal')).not.toHaveAttribute('data-active');
+  await page.keyboard.press('Control+a');
+  expect((await chosen(page)).length).toBe(await page.locator('[data-shortcut]').count());
+  await page.keyboard.press('Escape');
+  expect(await chosen(page)).toEqual([]);
+});
+
+test('Enter opens every selected icon, and a press leaves only one selected', async ({ page }) => {
+  await icon(page, 'about').click();
+  await icon(page, 'terminal').click({ modifiers: ['ControlOrMeta'] });
+  await page.keyboard.press('Enter');
+  for (const id of ['about', 'terminal']) await expect(frame(page, id)).toHaveCount(1);
+  for (const id of ['terminal', 'about'])
+    await frame(page, id).getByRole('button', { name: 'Close' }).click();
+  expect(await chosen(page)).toEqual(['about', 'terminal']);
+  await icon(page, 'about').click();
+  expect(await chosen(page)).toEqual(['about']);
 });

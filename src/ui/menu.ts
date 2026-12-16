@@ -10,8 +10,8 @@ export interface MenuEntry {
 export interface Menu {
   readonly element: HTMLElement;
   readonly isOpen: () => boolean;
-  /** Opens with the first item focused, or the last with -1. */
-  open(entries: readonly MenuEntry[], first?: 0 | -1): void;
+  /** Opens with the first item focused, the last with -1, or no item for a mouse. */
+  open(entries: readonly MenuEntry[], first?: 0 | -1 | 'none'): void;
   close(): void;
 }
 
@@ -25,7 +25,13 @@ export function createMenu(
     owns?: (node: Node) => boolean;
   },
 ): Menu {
-  const element = el('div', { class: 'menu', role: 'menu', 'aria-label': label, hidden: true });
+  const element = el('div', {
+    class: 'menu',
+    role: 'menu',
+    tabindex: '-1',
+    'aria-label': label,
+    hidden: true,
+  });
   let items: HTMLButtonElement[] = [];
 
   const close = () => {
@@ -40,6 +46,8 @@ export function createMenu(
       ...(entry.icon ? [pixelIcon(entry.icon)] : []),
       entry.label,
     );
+    // One highlight, shared by the mouse and the arrow keys.
+    item.addEventListener('pointermove', () => item.focus({ preventScroll: true }));
     item.addEventListener('click', () => {
       close();
       hooks.returnFocus();
@@ -51,7 +59,7 @@ export function createMenu(
   element.addEventListener('contextmenu', (event) => event.preventDefault());
   element.addEventListener('keydown', (event) => {
     const at = items.indexOf(document.activeElement as HTMLButtonElement);
-    const next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: -1 }[event.key];
+    const next = { ArrowDown: at + 1, ArrowUp: Math.max(at, 0) - 1, Home: 0, End: -1 }[event.key];
     event.stopPropagation();
     if (next !== undefined) {
       event.preventDefault();
@@ -79,7 +87,7 @@ export function createMenu(
       element.replaceChildren(...items);
       element.hidden = false;
       hooks.changed?.(true);
-      items.at(first)?.focus();
+      (first === 'none' ? element : items.at(first))?.focus();
     },
   };
 }

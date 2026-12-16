@@ -29,6 +29,12 @@ a {
   outline-offset: -4px;
 }
 
+@media (pointer: coarse) {
+  .for-mouse {
+    display: none;
+  }
+}
+
 .pixel-icon {
   display: block;
   flex: none;

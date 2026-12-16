@@ -3,7 +3,7 @@ import { el } from '../ui/element.ts';
 import { createMenu, type MenuEntry } from '../ui/menu.ts';
 
 /** The Start button and its menu. */
-export function createStartMenu(entries: readonly MenuEntry[], signal: AbortSignal) {
+export function createStartMenu(name: string, entries: readonly MenuEntry[], signal: AbortSignal) {
   const button = el(
     'button',
     {
@@ -23,8 +23,12 @@ export function createStartMenu(entries: readonly MenuEntry[], signal: AbortSign
   });
   menu.element.id = 'start-menu';
   menu.element.classList.add('menu--start');
+  menu.element.dataset.brand = name;
 
-  button.addEventListener('click', () => (menu.isOpen() ? menu.close() : menu.open(entries)));
+  button.addEventListener('click', (event) => {
+    if (menu.isOpen()) menu.close();
+    else menu.open(entries, event.detail ? 'none' : 0);
+  });
   button.addEventListener('keydown', (event) => {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
     event.preventDefault();

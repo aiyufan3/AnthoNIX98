@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { site } from '../../site.config.ts';
 import { box, control, frame, openSampler, shortcut, task } from './helpers.ts';
 
 test.beforeEach(async ({ page }) => {
@@ -47,7 +48,7 @@ test('the Start menu works from the keyboard', async ({ page }) => {
   await expect(menu).toBeHidden();
   await expect(start).toBeFocused();
   await start.click();
-  await frame(page, 'about').getByText('Drag a title bar').click();
+  await frame(page, 'about').getByText(site.description).click();
   await expect(menu).toBeHidden();
 });
 
@@ -90,4 +91,35 @@ test('screenshots of the desktop, the menu and the controls', async ({ page }, i
   await page.keyboard.press('Escape');
   for (const id of ['controls', 'about']) await control(frame(page, id), 'Close').click();
   await shot('empty');
+});
+
+test('the taskbar gives the keyboard back to a window, ready to type', async ({ page }) => {
+  await shortcut(page, 'terminal').focus();
+  await page.keyboard.press('Enter');
+  const input = page.getByRole('textbox', { name: 'Command' });
+  await expect(input).toBeFocused();
+  await control(frame(page, 'terminal'), 'Minimise').click();
+  await task(page, 'terminal').click();
+  await expect(input).toBeFocused();
+  await frame(page, 'terminal').locator('.frame__title').click();
+  await expect(input).toBeFocused();
+});
+
+test('closing a window behind another from the keyboard keeps the keyboard in a window', async ({
+  page,
+}) => {
+  await openSampler(page);
+  await control(frame(page, 'about'), 'Close').focus();
+  await expect(frame(page, 'about')).toHaveAttribute('data-active');
+  await page.keyboard.press('Enter');
+  await expect(frame(page, 'about')).toHaveCount(0);
+  await expect(frame(page, 'controls')).toBeFocused();
+});
+
+test('Escape closes the Start menu after a press on its edge', async ({ page }) => {
+  await page.getByRole('button', { name: 'Start' }).click();
+  const menu = page.getByRole('menu', { name: 'Start' });
+  await menu.click({ position: { x: 12, y: 12 } });
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
 });

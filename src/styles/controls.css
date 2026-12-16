@@ -95,3 +95,48 @@
   color: var(--color-text-soft);
   font-size: var(--text-small);
 }
+
+.choice input {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  appearance: none;
+  background: var(--color-field);
+  box-shadow: var(--bevel-in);
+}
+
+.choice input[type='radio'] {
+  border-radius: 50%;
+}
+
+.choice input::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+}
+
+.choice input[type='checkbox']:checked::before {
+  background: var(--color-text);
+  clip-path: polygon(0 40%, 35% 70%, 100% 0, 100% 35%, 35% 100%, 0 70%);
+}
+
+.choice input[type='radio']:checked::before {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-text);
+}
+
+.field select {
+  padding-right: var(--control-height);
+  appearance: none;
+  background:
+    conic-gradient(from 315deg at 50% 100%, var(--color-text) 25%, transparent 0) right
+      calc(var(--control-height) / 2 - 4px) center / 8px 4px no-repeat,
+    linear-gradient(var(--color-face), var(--color-face)) right 2px center /
+      calc(var(--control-height) - 4px) calc(100% - 4px) no-repeat,
+    var(--color-field);
+}

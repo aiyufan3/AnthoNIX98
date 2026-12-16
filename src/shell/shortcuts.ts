@@ -31,17 +31,19 @@ const place = (node: HTMLElement, { x, y }: { x: number; y: number }) => {
 export function createShortcuts(
   apps: readonly App[],
   open: (id: string) => void,
+  release: () => void,
   size: () => Size,
   signal: AbortSignal,
 ) {
   const ids = apps.map(({ id }) => id);
   const selected = new Set<string>();
   const buttons = new Map<string, HTMLButtonElement>();
-  const list = el('ul', { class: 'shortcuts', 'aria-label': 'Desktop' });
+  const list = el('ul', { class: 'shortcuts', tabindex: '-1', 'aria-label': 'Desktop' });
   const box = el('div', { class: 'selection', 'aria-hidden': 'true', hidden: true });
   let wanted = new Map<string, Cell>();
   let placed = new Map<string, Cell>();
   let touch = false;
+  let adding = false;
 
   const show = () => {
     for (const [id, button] of buttons) {
@@ -61,7 +63,7 @@ export function createShortcuts(
     show();
   };
 
-  const menu = createMenu('Desktop', signal, { returnFocus: () => origin?.focus() });
+  const menu = createMenu('Desktop', signal, { returnFocus: () => (origin ?? list).focus() });
   let origin: HTMLElement | undefined;
 
   for (const app of apps) {
@@ -77,7 +79,8 @@ export function createShortcuts(
     button.addEventListener('pointerdown', (event) => {
       touch = event.pointerType !== 'mouse';
       if (touch || event.button > 2) return;
-      if (event.ctrlKey || event.metaKey || event.shiftKey) {
+      adding = event.ctrlKey || event.metaKey || event.shiftKey;
+      if (adding) {
         select(
           selected.has(app.id)
             ? [...selected].filter((id) => id !== app.id)
@@ -87,7 +90,8 @@ export function createShortcuts(
     });
     // Enter and Space arrive as a click with no presses.
     button.addEventListener('click', (event) => {
-      if (event.detail === 0 || touch) open(app.id);
+      if (event.detail === 0 && selected.has(app.id)) [...selected].forEach(open);
+      else if (event.detail === 0 || touch) open(app.id);
     });
     button.addEventListener('dblclick', () => {
       if (!touch) open(app.id);
@@ -124,6 +128,8 @@ export function createShortcuts(
             placed = arrange(order, size(), wanted);
             wanted = new Map(placed);
           }
+          // A plain press on one of several selected icons leaves only that one.
+          if (!last && finished && !adding) select([app.id]);
           last = undefined;
           show();
         },
@@ -135,7 +141,11 @@ export function createShortcuts(
   let corner = { x: 0, y: 0 };
   let kept: string[] = [];
   list.addEventListener('pointerdown', (event) => {
-    if (event.target !== list || event.button !== 0) return;
+    if (event.target !== list || event.button > 2) return;
+    // The desktop takes the keyboard, so its keys work after a press on the background.
+    list.focus({ preventScroll: true });
+    release();
+    if (event.button !== 0) return;
     touch = event.pointerType !== 'mouse';
     const bounds = list.getBoundingClientRect();
     corner = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
@@ -197,11 +207,14 @@ export function createShortcuts(
       wanted = new Map();
       layout();
     };
-    menu.open([
-      ...(id ? [{ label: 'Open', run: () => chosen.forEach(open) }] : []),
-      { label: 'Select All', run: () => select(ids) },
-      { label: 'Arrange Icons', run: arrangeAll },
-    ]);
+    menu.open(
+      [
+        ...(id ? [{ label: 'Open', run: () => chosen.forEach(open) }] : []),
+        { label: 'Select All', run: () => select(ids) },
+        { label: 'Arrange Icons', run: arrangeAll },
+      ],
+      event.clientX ? 'none' : 0,
+    );
     const bounds = list.getBoundingClientRect();
     // A menu asked for from the keyboard has no pointer position, so it opens on the icon.
     const at = event.clientX || event.clientY ? event : (button?.getBoundingClientRect() ?? bounds);

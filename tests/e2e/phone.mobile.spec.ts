@@ -31,3 +31,14 @@ test('touch targets are at least 44 pixels high on a phone', async ({ page }) =>
     expect(height, (await button.textContent()) ?? '').toBeGreaterThanOrEqual(44);
   }
 });
+
+test('a window also fills a phone held sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.reload();
+  await expect
+    .poll(async () => {
+      const [window, area] = [await box(frame(page, 'about')), await box(page.locator('.area'))];
+      return [window.width - area.width, window.height - area.height, area.width];
+    })
+    .toEqual([0, 0, 844]);
+});

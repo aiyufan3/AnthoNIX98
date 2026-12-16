@@ -120,7 +120,9 @@ export function createSession(root: Folder, version: string, now: () => Date) {
   return {
     prompt: () => `${show(path)}>`,
     run(line: string): Result {
-      const [, name = '', argument = ''] = /^\s*(\S*)\s*(.*?)\s*$/s.exec(line) ?? [];
+      // CD.. and CD\ need no space.
+      const spaced = line.replace(/^(\s*cd)(?=[.\\/])/i, '$1 ');
+      const [, name = '', argument = ''] = /^\s*(\S*)\s*(.*?)\s*$/s.exec(spaced) ?? [];
       if (!name) return {};
       const command = Object.hasOwn(commands, name.toUpperCase()) && commands[name.toUpperCase()];
       if (command) return command.run(argument);
@@ -129,10 +131,16 @@ export function createSession(root: Folder, version: string, now: () => Date) {
     /** The line with its last word finished, when only one command or file fits. */
     complete(line: string): string {
       const [, before = '', folder = '', word = ''] =
-        /^(.*\s)?(.*\\)?([^\\\s]*)$/s.exec(line) ?? [];
+        /^(.*\s)?(.*[\\/])?([^\\/\s]*)$/s.exec(line) ?? [];
       const here = at(folder)?.entry;
       const names = isFolder(here) ? Object.keys(here) : [];
-      const options = before.trim() || folder ? names : [...Object.keys(commands), ...names];
+      const programs = isFolder(root.PROGRAMS) ? Object.keys(root.PROGRAMS) : [];
+      const starting = before.trim().toUpperCase() === 'START' && !folder;
+      const options = starting
+        ? programs
+        : before.trim() || folder
+          ? names
+          : [...Object.keys(commands), ...names];
       const fits = options.filter((option) => option.startsWith(word.toUpperCase()));
       return word && fits.length === 1 ? `${before}${folder}${fits[0]}` : line;
     },

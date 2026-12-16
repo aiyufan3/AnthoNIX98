@@ -23,6 +23,8 @@
   inset: 0;
   margin: 0;
   padding: 0;
+  overflow: auto hidden;
+  outline: none;
   list-style: none;
 }
 
@@ -121,7 +123,15 @@
   height: 100%;
 }
 
+/* Too narrow for a name: the icon alone. */
+@container (width < 48px) {
+  .task span {
+    display: none;
+  }
+}
+
 .task {
+  container-type: inline-size;
   flex: 0 1 160px;
   min-width: 0;
 }
@@ -178,7 +188,25 @@
   text-align: left;
 }
 
-.menu__item:hover,
+.menu--start::before {
+  content: attr(data-brand);
+  position: absolute;
+  bottom: var(--space-2);
+  left: 5px;
+  max-height: calc(100% - 2 * var(--space-2));
+  overflow: hidden;
+  color: var(--color-on-title);
+  font-weight: bold;
+  line-height: 20px;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.menu:focus {
+  outline: none;
+}
+
 .menu__item:focus {
   outline: none;
   background: var(--color-select);

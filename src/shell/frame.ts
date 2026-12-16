@@ -63,9 +63,14 @@ export function createFrame(
   onDrag(bar, { start, move: moveTo }, signal);
   onDrag(grip, { start, move: sizeTo }, signal);
 
-  element.addEventListener('pointerdown', () => {
-    if (windows.active() !== app.id) windows.focus(app.id);
-  });
+  // A press anywhere in the window, or Tab into it, brings it to the front.
+  for (const type of ['pointerdown', 'focusin'] as const) {
+    element.addEventListener(type, () => {
+      if (!element.hidden && windows.active() !== app.id) windows.focus(app.id);
+    });
+  }
+  // Pressing the title bar leaves the keyboard where it is inside the window.
+  bar.addEventListener('mousedown', (event) => event.preventDefault());
   bar.addEventListener('dblclick', (event) => {
     const onButton = (event.target as Element).closest('button');
     if (!onButton && !('compact' in element.dataset)) windows.toggleMaximised(app.id);
@@ -82,6 +87,7 @@ export function createFrame(
       element.toggleAttribute('data-compact', compact);
       element.toggleAttribute('data-filled', filled);
       element.toggleAttribute('data-resizable', !filled);
+      toggle.firstElementChild?.replaceChildren(state.maximised ? '❐' : '□');
       toggle.setAttribute('aria-label', state.maximised ? 'Restore' : 'Maximise');
       const px = (value: number) => (filled ? '' : `${value}px`);
       Object.assign(element.style, {
