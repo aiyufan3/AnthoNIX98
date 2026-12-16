@@ -6,7 +6,7 @@
 
 [![check](https://github.com/aiyufan3/AnthoNIX98/actions/workflows/check.yml/badge.svg)](https://github.com/aiyufan3/AnthoNIX98/actions/workflows/check.yml) [![Live demo](https://img.shields.io/badge/demo-live-008080)](https://aiyufan3.github.io/AnthoNIX98/) [![Code: MIT](https://img.shields.io/badge/code-MIT-000080)](#licence)
 
-[![A Windows 98 style desktop with a terminal and the assistant open](docs/screenshot.png)](https://aiyufan3.github.io/AnthoNIX98/)
+[![A Windows 98 style desktop with a terminal, the assistant and the tape deck open](docs/screenshot.png)](https://aiyufan3.github.io/AnthoNIX98/)
 
 Two things, done well: a desktop for the browser, and an assistant in it that speaks about you. Static, written in TypeScript, with zero runtime dependencies. The code is [MIT](#licence).
 

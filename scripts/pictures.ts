@@ -41,6 +41,11 @@ async function desktop(width: number, height: number) {
     viewport: { width, height },
     reducedMotion: 'reduce',
   });
+  // Nothing in a picture plays, so nothing may reach YouTube or Google.
+  await context.route(
+    (url) => /youtube|ytimg|googlevideo|google/.test(url.hostname),
+    (route) => route.abort(),
+  );
   const page = await context.newPage();
   await page.goto('http://127.0.0.1:4390/?wake');
   const mistake = page.locator('.broken');
@@ -67,24 +72,27 @@ try {
   mkdirSync('public', { recursive: true });
 
   const readme = await desktop(1280, 760);
-  // The tape deck as it opens: nothing is loaded from YouTube until a song is pressed.
-  await open(readme, 'music', 780, 24);
-  if (await open(readme, 'terminal', 150, 60)) {
+  // The tape deck as it opens, clear of the others: nothing is loaded from YouTube until a song is pressed.
+  await open(readme, 'music', 806, 24);
+  if (await open(readme, 'terminal', 110, 40)) {
     await readme.keyboard.type('dir programs');
     await readme.keyboard.press('Enter');
   }
-  if (await open(readme, 'assistant', 560, 230)) await ask(readme, 1);
+  // Over the empty corner of the terminal only.
+  if (await open(readme, 'assistant', 320, 270)) await ask(readme, 1);
   await readme.mouse.move(1200, 700);
   await save(readme, 'docs/screenshot.png');
 
   const card = await desktop(PICTURE.width, PICTURE.height);
-  if (await open(card, 'assistant', 730, 90)) await ask(card, 0);
+  // The deck shows its display and its keys above the note.
+  await open(card, 'music', 300, 12);
+  if (await open(card, 'assistant', 770, 90)) await ask(card, 0);
   // A window made for the picture alone, in letters that can be read on a small card.
   await card.evaluate(({ name, description }) => {
     const note = document.createElement('section');
     note.className = 'frame';
     note.toggleAttribute('data-active', true);
-    Object.assign(note.style, { left: '130px', top: '150px', width: '570px', zIndex: '99' });
+    Object.assign(note.style, { left: '110px', top: '250px', width: '570px', zIndex: '99' });
     const bar = document.createElement('header');
     bar.className = 'frame__bar';
     const title = document.createElement('h2');
