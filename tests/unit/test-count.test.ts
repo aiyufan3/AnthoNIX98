@@ -22,6 +22,21 @@ test('fails when a test is gone, switched off, or the number is lowered to match
   );
 });
 
+test('a number may go down only by the tests that are named with the feature that went', () => {
+  const before = { unit: 10, e2e: 4 };
+  const after = { unit: 8, e2e: 3, removed: { Clock: { unit: ['a', 'b'], e2e: ['mobile: a'] } } };
+  const ran = { unit: 8, e2e: 3, notRun: 0 };
+  expect(compare(ran, after, before)).toEqual([]);
+  // One more than was named, the same one named twice, or the same feature again in a later change.
+  expect(compare({ ...ran, unit: 7 }, { ...after, unit: 7 }, before).join()).toContain(
+    'lowers unit',
+  );
+  const twice = { ...after, removed: { Clock: { unit: ['a', 'a'], e2e: ['mobile: a'] } } };
+  expect(compare(ran, twice, before).join()).toContain('lowers unit');
+  const later = { ...after, unit: 7 };
+  expect(compare({ ...ran, unit: 7 }, later, after).join()).toContain('lowers unit from 8 to 7');
+});
+
 test('reads skipped and failed tests from both reports', () => {
   const dir = mkdtempSync(join(tmpdir(), 'reports-'));
   const [unit, e2e] = [join(dir, 'unit.json'), join(dir, 'e2e.json')];

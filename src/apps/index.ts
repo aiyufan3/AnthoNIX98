@@ -26,13 +26,6 @@ export const apps: readonly App[] = [
     load: () => import('./assistant.ts'),
   },
   {
-    id: 'prd',
-    title: 'PRD Writer',
-    icon: 'page',
-    size: { width: 480, height: 480 },
-    load: () => import('./prd.ts'),
-  },
-  {
     id: 'controls',
     title: 'Control Sampler',
     icon: 'sliders',

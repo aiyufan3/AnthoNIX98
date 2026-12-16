@@ -1,7 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { site } from '../../site.config.ts';
 import { answerLocally } from '../../src/assistant/answer.ts';
-import { draftFrom } from '../../src/prd/draft.ts';
 import { proxyUrl } from '../../playwright.config.ts';
 import { completion, startProxy } from '../support/worker.ts';
 import { frame, shortcut } from './helpers.ts';
@@ -95,27 +94,6 @@ test('closing the window cancels the question', async ({ page }) => {
   await asked;
   await frame(page, 'assistant').getByRole('button', { name: 'Close' }).click();
   expect((await cancelled).url()).toBe(`${proxyUrl}/ask`);
-});
-
-test('a draft comes from the model, or from the rules with a word about it', async ({ page }) => {
-  const idea = { idea: 'A budgeting app', user: 'students', context: '', limits: '' };
-  let works = true;
-  await open(page, 'prd', (route) =>
-    route.fulfill(
-      works
-        ? { headers, json: { ...draftFrom(idea), name: 'From the model' } }
-        : { status: 503, headers, json: { error: 'budget' } },
-    ),
-  );
-  const prd = frame(page, 'prd');
-  await prd.getByLabel('Product idea').fill(idea.idea);
-  await prd.getByLabel('Target user').fill(idea.user);
-  await prd.getByRole('button', { name: 'Write the draft' }).click();
-  await expect(prd.getByRole('heading', { name: 'From the model' })).toBeVisible();
-  works = false;
-  await prd.getByRole('button', { name: 'Change the idea' }).click();
-  await prd.getByRole('button', { name: 'Write the draft' }).click();
-  await expect(prd).toContainText('The model could not be reached. Drafted by simple rules.');
 });
 
 test('the real proxy answers this site, and a browser keeps other sites out', async ({

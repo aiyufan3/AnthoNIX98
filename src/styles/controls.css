@@ -28,8 +28,7 @@
 }
 
 .field input,
-.field select,
-.field textarea {
+.field select {
   width: 100%;
   min-height: var(--control-height);
   padding: 3px var(--space-2);
@@ -40,8 +39,7 @@
 }
 
 /* The text cursor shows where the keyboard is. */
-.field input:focus-visible,
-.field textarea:focus-visible {
+.field input:focus-visible {
   outline: none;
 }
 

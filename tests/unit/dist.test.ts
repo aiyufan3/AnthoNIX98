@@ -34,7 +34,7 @@ test('a bundle without proxy text passes', async () => {
 
 test('a bundle that holds the proxy prompt fails', async () => {
   const prompt = JSON.stringify(resolve('proxy/src/prompts.ts'));
-  const out = await bundle(`import { draftPrompt } from ${prompt}; console.log(draftPrompt)`);
+  const out = await bundle(`import { RULES } from ${prompt}; console.log(RULES)`);
   expect(checkDist(out, 'proxy').join()).toContain('proxy text');
 });
 
@@ -68,7 +68,7 @@ test('a prompt packed into the bundle as base64 is recognised', () => {
 test('the build stops on any import of proxy code', async () => {
   const path = resolve('proxy/src/prompts.ts');
   for (const source of [
-    `import { draftPrompt } from '${path}'; console.log(draftPrompt)`,
+    `import { RULES } from '${path}'; console.log(RULES)`,
     `import('${path}').then(console.log)`,
     `import text from '${path}?raw'; console.log(text)`,
   ]) {
@@ -95,7 +95,7 @@ test('lint refuses proxy imports and innerHTML in site code', async () => {
     const [result] = await new ESLint().lintText(code, { filePath });
     return result?.messages.map((message) => message.ruleId);
   };
-  const named = `import { draftPrompt } from '../proxy/src/prompts.ts';\ndocument.body.innerHTML = draftPrompt;\n`;
+  const named = `import { RULES } from '../proxy/src/prompts.ts';\ndocument.body.innerHTML = RULES;\n`;
   expect(await rules(named)).toEqual(['no-restricted-imports', 'no-restricted-properties']);
   expect(await rules(named, 'src/sample.js')).toContain('no-restricted-imports');
   expect(await rules(`import p from '../proxy';\nalert(p);\n`)).toEqual(['no-restricted-imports']);

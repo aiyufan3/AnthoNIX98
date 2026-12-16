@@ -22,7 +22,6 @@ A few minutes later your desktop is at `https://<you>.github.io/<repository>/`, 
 - **An AI persona assistant.** It answers from a list of facts you write, names its source, and says so when it does not know. It works with no server, and can use a model through your own proxy.
 - **A weekly archive.** A job on GitHub reads the public repositories you name and finds what connects them by counting words. The assistant can tell visitors about each one by name. No model, no key, and the site shows when it last ran.
 - **A terminal.** `DIR`, `CD`, `TYPE`, `START`, `ASK`, history and Tab completion.
-- **A PRD writer.** It turns an idea into a short product document, offline or with a model.
 - **Start-up and shut-down.** A BIOS screen, a wake word, a chime and a picture that collapses to a line.
 - **Pixel icons and wallpaper drawn in code.** No image files to replace.
 - **Keyboard and screen reader support**, and respect for reduced motion.
