@@ -87,7 +87,7 @@ test('what is typed while waiting stays, and nothing else is sent', async ({ pag
 
 test('closing the window cancels the question', async ({ page }) => {
   await open(page, 'assistant', () => undefined);
-  const cancelled = page.waitForEvent('requestfailed');
+  const cancelled = page.waitForEvent('requestfailed', { timeout: 5000 });
   const asked = page.waitForRequest('https://proxy.example/ask');
   await askFor(page, 'first');
   await asked;

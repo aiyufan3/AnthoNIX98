@@ -74,6 +74,7 @@ const assistant: AssistantConfig = {
         'copy',
         'source',
         'runs',
+        'built',
         'dependencies',
       ],
       text: 'The desktop is TypeScript with no runtime dependencies. Its icons and wallpaper are drawn in code. Fork it, change site.config.ts, and it is yours.',

@@ -57,7 +57,7 @@ export interface Found {
 
 /**
  * The fact a question is about. Every word that could carry the subject counts, also the ones no fact knows, and a
- * fact must cover at least half of them: "Who won the 1998 World Cup?" is not a question about 1998. The person's own
+ * fact must cover at least half of them, or more than half when it is not named: "Who won the 1998 World Cup?" is not a question about 1998. The person's own
  * name counts only when nothing else is asked, so "how old is Sam?" is about age, not about Sam in general.
  */
 export function findFact(
@@ -86,10 +86,13 @@ export function findFact(
     const known = (words: string[], word: string) =>
       words.some((other) => other === word || oneSlip(other, word));
     let covered = 0;
+    let byTitle = false;
     let missed = 0;
     for (const word of about) {
-      if (known(title, word)) covered += TITLE;
-      else if (known(keywords, word)) covered += KEYWORD;
+      if (known(title, word)) {
+        covered += TITLE;
+        byTitle = true;
+      } else if (known(keywords, word)) covered += KEYWORD;
       else missed += 1;
     }
     const found = [fact.title, ...fact.keywords].filter((k) => k.match(CJK) && rest.includes(k));
@@ -99,7 +102,9 @@ export function findFact(
     const share = covered / (covered + missed || 1);
     const inText = stems(fact.text).filter((word) => about.includes(word)).length;
     const score = covered + share + Math.min(inText, 5) / 100;
-    if (covered && share >= ENOUGH && score > (best?.score ?? 0)) best = { fact, score };
+    // Half is enough when the fact is named. A keyword is a common word, so it has to outweigh the rest.
+    const enough = byTitle || matched ? share >= ENOUGH : share > ENOUGH;
+    if (covered && enough && score > (best?.score ?? 0)) best = { fact, score };
   }
   return best ? { fact: best.fact } : {};
 }

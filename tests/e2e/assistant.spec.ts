@@ -65,7 +65,8 @@ test('a screen reader gets an answer once, and a press shows it all', async ({ p
   await expect(text).toHaveAttribute('aria-hidden', 'true');
   await expect(log(page).locator('.spoken')).toContainText(opening);
   await text.click();
-  await expect(text).not.toHaveAttribute('aria-hidden');
+  // At once: left alone, the typing would take longer than this.
+  await expect(text).not.toHaveAttribute('aria-hidden', /.*/, { timeout: 250 });
   await expect(log(page).locator('.spoken')).toHaveCount(0);
   await expect(text).toContainText(opening);
 });
