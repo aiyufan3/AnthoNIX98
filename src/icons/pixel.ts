@@ -130,6 +130,23 @@ kwwwwwwwwwwwwwwk
 ...kwwwwwwwwwk..
 ...kkkkkkkkkkk..
 ................`,
+  web: `
+kkkkkkkkkkkkkkkk
+kkwwwwwwkwwwwwkk
+kwkwwkkkkkkwwkwk
+kwwkkwwkwwwkkwwk
+kwwkkwwkwwkwkwwk
+kwkwwkkkkkwwwkwk
+kwkwwkkwkkwwwkwk
+kkkkkkkkkkkkkkkk
+kwkwwkkwkkwwwkwk
+kwkwwkkkkkwwwkwk
+kwwkkwwkwwkwkwwk
+kwwkkwwkwwwkkwwk
+kwkwwkkkkkkwwkwk
+kkwwwwwwkwwwrrkk
+kwwwwwwwwwwrrrrk
+kkkkkkkkkkkkkkkk`,
   sliders: `
 ................
 .kkkkkkkkkkkkkk.

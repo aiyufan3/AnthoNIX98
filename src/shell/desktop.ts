@@ -60,8 +60,8 @@ export function createDesktop(
       app
         .load()
         .then((module) => {
-          if (!life.aborted)
-            module.mount(frame.body, { open, close: () => windows.close(id), signal: life });
+          if (life.aborted) return;
+          return module.mount(frame.body, { open, close: () => windows.close(id), signal: life });
         })
         .catch(() => frame.body.append(el('p', { role: 'alert' }, 'This window could not load.')));
     }

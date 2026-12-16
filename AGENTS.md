@@ -40,6 +40,12 @@ Window order and position live in `src/shell/windows.ts`, which never touches th
 - `src/assistant/protocol.ts` is the format both sides use. Prompts stay in `proxy/`.
 - `src/prd/` drafts a product document by rule, or through the proxy, in one shape.
 
+## The weekly job
+
+- `scripts/crawl.ts` reads public repositories, `src/arachne/digest.ts` finds terms and links, and the `Arachne` window shows the result. The same input always gives the same output.
+- The result is published with the site as `archive.json` and read back from there the next time. It is never committed: the file in `public/` is an empty one.
+- `publish.yml` holds the steps for both `pages.yml` and `arachne.yml`. Each job names its own permissions, and none can write to the repository.
+
 ## Code
 
 - TypeScript and plain DOM and CSS, with no runtime dependencies.

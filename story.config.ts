@@ -28,6 +28,12 @@ export const story = {
     row('1 warning', 'see INCIDENT.118'),
     '',
   ],
+  stages: {
+    title: 'ARACHNE',
+    crawl: 'CRAWL (SPIDER.VXD)',
+    digest: 'DIGEST (HEBB.DLL)',
+    dream: 'DREAM (DREAM.SYS)',
+  },
   recognised: 'Wake word recognised. It remembers you.',
   asleep: 'AnthoNIX98 is asleep.',
   label: 'This is fiction.',

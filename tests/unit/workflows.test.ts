@@ -7,18 +7,41 @@ const workflows = readdirSync(FOLDER).map((name) => ({
   text: readFileSync(`${FOLDER}/${name}`, 'utf8'),
 }));
 
+const eventsOf = (text: string) => {
+  const on = /^on:\n([\s\S]*?)^\S/m.exec(text)?.[1] ?? '';
+  return [...on.matchAll(/^ {2}(\w+):/gm)].map(([, event]) => event);
+};
+
 test('no workflow can be started by the public, apart from the checks on a pull request', () => {
+  const allowed: Record<string, string[]> = {
+    'check.yml': ['pull_request', 'push'],
+    'pages.yml': ['push', 'workflow_dispatch'],
+    'publish.yml': ['workflow_call'],
+  };
+  // Anything else runs on a schedule or by hand, and on nothing that happens in the repository.
   for (const { name, text } of workflows) {
-    const on = /^on:\n([\s\S]*?)^\S/m.exec(text)?.[1] ?? '';
-    const events = [...on.matchAll(/^ {2}(\w+):/gm)].map(([, event]) => event);
+    const events = eventsOf(text);
     expect(events.length, name).toBeGreaterThan(0);
-    const allowed = [
-      'push',
-      'schedule',
-      'workflow_dispatch',
-      ...(name === 'check.yml' ? ['pull_request'] : []),
-    ];
-    for (const event of events) expect(allowed, `${name}: ${event}`).toContain(event);
+    for (const event of events)
+      expect(allowed[name] ?? ['schedule', 'workflow_dispatch'], `${name}: ${event}`).toContain(
+        event,
+      );
+  }
+});
+
+test('the weekly job is on a schedule, and every job says what it may do', () => {
+  expect(eventsOf(workflows.find(({ name }) => name === 'arachne.yml')?.text ?? '')).toEqual([
+    'schedule',
+    'workflow_dispatch',
+  ]);
+  for (const { name, text } of workflows) {
+    if (name === 'check.yml') continue;
+    const jobs = text
+      .slice(text.indexOf('\njobs:'))
+      .split(/^ {2}(?=\w[\w-]*:$)/m)
+      .slice(1);
+    expect(jobs.length, name).toBeGreaterThan(0);
+    for (const job of jobs) expect(job, name).toMatch(/^ {4}permissions:$/m);
   }
 });
 
@@ -34,7 +57,7 @@ test('every workflow starts with no more than reading, and only single jobs get 
 test('actions are pinned to a commit, and no token is written down', () => {
   for (const { name, text } of workflows) {
     for (const [, used = ''] of text.matchAll(/uses: (\S+)/g))
-      expect(used, name).toMatch(/@[0-9a-f]{40}$/);
+      expect(used, name).toMatch(/@[0-9a-f]{40}$|^\.\/\.github\/workflows\/[\w-]+\.yml$/);
     expect(text, name).not.toMatch(/secrets\.(?!GITHUB_TOKEN)/);
   }
 });
