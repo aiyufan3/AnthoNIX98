@@ -77,6 +77,7 @@ export const mount: WindowModule['mount'] = (body, { signal }) => {
       tell('addEventListener', 'onStateChange');
     });
     screen.replaceChildren(loaded);
+    screen.scrollIntoView({ block: 'nearest' });
     state = -1;
     mark(index);
     watchCover();
@@ -113,13 +114,19 @@ export const mount: WindowModule['mount'] = (body, { signal }) => {
   );
 
   // YouTube's player must be in sight while it plays: under another window, minimised or off the screen, it pauses.
+  // Only the part that can be seen is looked at: scrolled out of view, or beyond the edge of the screen, is not covered.
   const covered = () => {
     const area = player?.getBoundingClientRect();
     if (!player?.isConnected || !area?.width || !area.height) return true;
+    const view = body.getBoundingClientRect();
+    const left = Math.max(area.left, view.left, 0);
+    const top = Math.max(area.top, view.top, 0);
+    const right = Math.min(area.right, view.right, innerWidth);
+    const bottom = Math.min(area.bottom, view.bottom, innerHeight);
+    if (right - left < 1 || bottom - top < 1) return false;
     return SPOTS.some(
       ([x, y]) =>
-        document.elementFromPoint(area.left + area.width * x, area.top + area.height * y) !==
-        player,
+        document.elementFromPoint(left + (right - left) * x, top + (bottom - top) * y) !== player,
     );
   };
   let timer: ReturnType<typeof setInterval> | undefined;

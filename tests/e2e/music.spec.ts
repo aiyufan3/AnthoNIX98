@@ -167,6 +167,32 @@ test('a player that is covered, minimised or still loading when hidden is paused
   await expect(status).toHaveText('Paused');
 });
 
+test('a player in plain sight is never paused, even when it does not fit', async ({
+  page,
+}, info) => {
+  await open(page);
+  const status = frame(page, 'music').getByRole('status');
+  // A phone on its side and upright; on a computer, a short screen with the window maximised.
+  const sizes =
+    info.project.name === 'mobile'
+      ? ([
+          [{ width: 844, height: 390 }, false],
+          [{ width: 390, height: 844 }, false],
+        ] as const)
+      : ([
+          [{ width: 844, height: 390 }, false],
+          [{ width: 1280, height: 720 }, true],
+        ] as const);
+  for (const [size, maximise] of sizes) {
+    await page.setViewportSize(size);
+    if (maximise) await control(frame(page, 'music'), 'Maximise').click();
+    await song(page, second!.title).click();
+    await expect(status).toContainText('Playing');
+    await page.waitForTimeout(1200);
+    await expect(status, `${size.width}x${size.height}`).toContainText('Playing');
+  }
+});
+
 test('closing the window stops the player for good', async ({ page }) => {
   await open(page);
   await song(page, first!.title).click();

@@ -8,6 +8,7 @@
   display: grid;
   place-items: center;
   min-height: 200px;
+  max-height: max(200px, 55dvh);
   aspect-ratio: 16 / 9;
   padding: var(--space-3);
   background: var(--color-terminal);

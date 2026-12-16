@@ -84,7 +84,7 @@ const assistant: AssistantConfig = {
     {
       title: 'The tape',
       keywords: ['music', 'song', 'songs', 'tape', 'playlist', 'listen', 'radio'],
-      text: 'Five songs on the tape in the story: Behind the Mask by Yellow Magic Orchestra, Xtal by Aphex Twin, Maniac by Michael Sembello, No Surprises by Radiohead and Running Up That Hill (A Deal With God) by Kate Bush. They play from YouTube in the Night Tape window.',
+      text: 'Five songs on the tape in the story: Behind the Mask by Yellow Magic Orchestra, Xtal by Aphex Twin, Maniac by Michael Sembello, No Surprises by Radiohead and Running Up That Hill (A Deal With God) by Kate Bush. They play from YouTube, right on this desktop.',
       window: 'music',
     },
     {
