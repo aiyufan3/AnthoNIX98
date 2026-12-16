@@ -1,0 +1,83 @@
+.chat {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: var(--space-2);
+  height: 100%;
+  padding: var(--space-2);
+}
+
+.chat__log {
+  padding: var(--space-2);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.chat__greeting,
+.chat__waiting,
+.chat__source {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-soft);
+  font-size: var(--text-small);
+}
+
+.chat__question {
+  width: fit-content;
+  max-width: 85%;
+  margin: 0 0 var(--space-2) auto;
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-select);
+  color: var(--color-on-select);
+}
+
+.chat__answer {
+  margin-bottom: var(--space-3);
+}
+
+.chat__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+
+.prd {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.prd[hidden] {
+  display: none;
+}
+
+.prd__buttons {
+  margin-top: var(--space-3);
+}
+
+.field__error {
+  color: var(--color-error);
+  font-size: var(--text-small);
+}
+
+.prose h3 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--text-body);
+}
+
+.prose ul {
+  margin: 0 0 var(--space-3);
+  padding-left: 18px;
+}
+
+/* Takes its place but is not seen yet. */
+.unseen {
+  visibility: hidden;
+}
+
+/* Read aloud but not seen. */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  user-select: none;
+}

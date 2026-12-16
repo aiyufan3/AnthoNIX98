@@ -1,4 +1,5 @@
 import { site } from '../../site.config.ts';
+import { answerLocally } from '../assistant/answer.ts';
 import type { AppModule } from '../shell/app.ts';
 import { drive } from '../terminal/files.ts';
 import { createSession } from '../terminal/session.ts';
@@ -12,6 +13,7 @@ export const mount: AppModule['mount'] = (body, { open, close }) => {
     drive(apps.map(({ id }) => id)),
     `${site.name} [Version 0.98]`,
     () => new Date(),
+    (question) => answerLocally(question, [], site.assistant).text,
   );
   const output = el('pre', { class: 'terminal__output', role: 'log', 'aria-label': 'Output' });
   const prompt = el('span', {}, session.prompt());

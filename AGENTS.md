@@ -33,6 +33,13 @@ The shell makes the desktop shortcut, Start menu item, title bar and taskbar but
 
 Window order and position live in `src/shell/windows.ts`, which never touches the page. Icons are 16 by 16 letter grids in `src/icons/pixel.ts`. Shared controls are in `src/styles/controls.css`, and the Control Sampler window shows them all.
 
+## The assistant
+
+- Its name, facts and suggestions are in `site.config.ts`. `src/assistant/` finds an answer in those facts with no network.
+- With a proxy address set, the question goes there first. Any failure falls back to the facts, and the page says so.
+- `src/assistant/protocol.ts` is the format both sides use. Prompts stay in `proxy/`.
+- `src/prd/` drafts a product document by rule, or through the proxy, in one shape.
+
 ## Code
 
 - TypeScript and plain DOM and CSS, with no runtime dependencies.

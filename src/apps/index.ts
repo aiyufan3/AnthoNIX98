@@ -1,3 +1,4 @@
+import { site } from '../../site.config.ts';
 import type { App } from '../shell/app.ts';
 
 /** Every window. To add one: a line here, and a module that exports `mount`. */
@@ -16,6 +17,20 @@ export const apps: readonly App[] = [
     icon: 'terminal',
     size: { width: 560, height: 340 },
     load: () => import('./terminal.ts'),
+  },
+  {
+    id: 'assistant',
+    title: site.assistant.title,
+    icon: 'speech',
+    size: { width: 480, height: 440 },
+    load: () => import('./assistant.ts'),
+  },
+  {
+    id: 'prd',
+    title: 'PRD Writer',
+    icon: 'page',
+    size: { width: 480, height: 480 },
+    load: () => import('./prd.ts'),
   },
   {
     id: 'controls',

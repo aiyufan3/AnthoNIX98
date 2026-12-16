@@ -2,7 +2,7 @@
 
 A 1998-style desktop for the browser, with a configurable assistant. Static, written in TypeScript with no runtime dependencies.
 
-> Early construction. The desktop, terminal, start-up and shut-down work. The assistant and the rest come next.
+> Early construction. The desktop, terminal, start-up, assistant and PRD writer work. The assistant answers from a list of facts; the proxy that connects it to a model comes next.
 >
 > Add `?wake` to the address to go straight to the desktop.
 
@@ -16,6 +16,12 @@ npm run dev
 ```
 
 `npm run check` runs every check that CI runs.
+
+## Make it yours
+
+Change [`site.config.ts`](site.config.ts). It holds the name, the assistant and every fact the assistant may use. Robin Example is invented; replace Robin with whoever the site is about. All of that file is sent to visitors, so keep secrets out of it.
+
+Then write your own [`story.config.ts`](story.config.ts).
 
 ## Licence
 

@@ -39,6 +39,12 @@
   box-shadow: var(--bevel-in);
 }
 
+/* The text cursor shows where the keyboard is. */
+.field input:focus-visible,
+.field textarea:focus-visible {
+  outline: none;
+}
+
 .group {
   display: grid;
   gap: var(--space-2);

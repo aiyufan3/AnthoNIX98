@@ -9,7 +9,12 @@ const root: Folder = {
 };
 let session: ReturnType<typeof createSession>;
 beforeEach(() => {
-  session = createSession(root, 'Version 0.98', () => new Date(1998, 5, 25, 9, 30));
+  session = createSession(
+    root,
+    'Version 0.98',
+    () => new Date(1998, 5, 25, 9, 30),
+    (question) => `about ${question}`,
+  );
 });
 const text = (line: string) => session.run(line).text;
 
@@ -52,6 +57,7 @@ test('clears, closes, echoes and tells the time', () => {
   expect(text('date')).toBe('Thursday, June 25, 1998');
   expect(text('ver')).toBe('Version 0.98');
   expect(text('help')).toContain('START');
+  expect(text('ask  who are you')).toBe('about who are you');
 });
 
 test('answers odd input without failing', () => {

@@ -7,6 +7,7 @@ import './styles/frame.css';
 import './styles/controls.css';
 import './styles/terminal.css';
 import './styles/session.css';
+import './styles/assistant.css';
 
 document.title = site.name;
 

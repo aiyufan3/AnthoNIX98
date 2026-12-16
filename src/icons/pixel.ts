@@ -96,6 +96,40 @@ krrrrrrkkrrrrrrk
 ......kkkk......
 ................
 ................`,
+  speech: `
+................
+..kkkkkkkkkkkk..
+.kwwwwwwwwwwwwk.
+kwwwwwwwwwwwwwwk
+kwwbbbbbbbbbbwwk
+kwwwwwwwwwwwwwwk
+kwwbbbbbbbwwwwwk
+kwwwwwwwwwwwwwwk
+kwwbbbbbbbbbwwwk
+kwwwwwwwwwwwwwwk
+.kwwwwwwwwwwwwk.
+..kkkwwkkkkkkk..
+...kwwk.........
+...kwk..........
+...kk...........
+................`,
+  page: `
+................
+...kkkkkkkk.....
+...kwwwwwwkk....
+...kwwwwwwkwk...
+...kwrrrwwkkkk..
+...kwwwwwwwwwk..
+...kwssssssswk..
+...kwwwwwwwwwk..
+...kwssssssswk..
+...kwwwwwwwwwk..
+...kwsssssswwk..
+...kwwwwwwwwwk..
+...kwwwwwnnnwk..
+...kwwwwwwwwwk..
+...kkkkkkkkkkk..
+................`,
   sliders: `
 ................
 .kkkkkkkkkkkkkk.
