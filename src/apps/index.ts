@@ -24,4 +24,11 @@ export const apps: readonly App[] = [
     size: { width: 460, height: 420 },
     load: () => import('./controls.ts'),
   },
+  {
+    id: 'story',
+    title: 'Story',
+    icon: 'book',
+    size: { width: 460, height: 420 },
+    load: () => import('./story.ts'),
+  },
 ];

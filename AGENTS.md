@@ -14,14 +14,15 @@ A 1998-style desktop that runs in the browser, with a configurable assistant. Th
 
 ## Layout
 
-| Path                      | Holds                                                  |
-| ------------------------- | ------------------------------------------------------ |
-| `site.config.ts`          | Everything a fork edits                                |
-| `src/`                    | The static site                                        |
-| `proxy/`                  | The assistant's server side. Never imported by `src/`. |
-| `scripts/`                | Checks, run directly by Node                           |
-| `tests/unit`, `tests/e2e` | Vitest and Playwright                                  |
-| `assets.json`             | Origin, licence and SHA-256 of every media file        |
+| Path                      | Holds                                                                       |
+| ------------------------- | --------------------------------------------------------------------------- |
+| `site.config.ts`          | Everything a fork edits                                                     |
+| `story.config.ts`         | The fiction: start-up text, story and its files. Not under the MIT licence. |
+| `src/`                    | The static site                                                             |
+| `proxy/`                  | The assistant's server side. Never imported by `src/`.                      |
+| `scripts/`                | Checks, run directly by Node                                                |
+| `tests/unit`, `tests/e2e` | Vitest and Playwright                                                       |
+| `assets.json`             | Origin, licence and SHA-256 of every media file                             |
 
 ## Adding a window
 

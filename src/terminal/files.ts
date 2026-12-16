@@ -1,4 +1,5 @@
 import { site } from '../../site.config.ts';
+import { story } from '../../story.config.ts';
 
 /** A folder holds folders, text files, and programs that open a window by id. */
 export interface Folder {
@@ -26,5 +27,6 @@ export const drive = (appIds: readonly string[]): Folder => ({
   'README.TXT': `${site.name}\n${site.description}\n\nType HELP for the commands, or DIR PROGRAMS to see what can be started.`,
   'LICENSE.TXT':
     'The code is under the MIT License.\nNames, logo, wallpapers and story text are not; all rights in them are reserved.',
+  STORY: { 'FICTION.TXT': story.label, ...story.files },
   PROGRAMS: Object.fromEntries(appIds.map((id) => [programName(id), { opens: id }])),
 });

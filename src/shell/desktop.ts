@@ -6,6 +6,7 @@ import { createFrame, type Frame } from './frame.ts';
 import type { Size } from './geometry.ts';
 import { createShortcuts } from './shortcuts.ts';
 import { createStartMenu } from './start-menu.ts';
+import type { MenuEntry } from '../ui/menu.ts';
 import { createWallpaper } from './wallpaper.ts';
 import { createWindows } from './windows.ts';
 
@@ -29,6 +30,7 @@ export function createDesktop(
   name: string,
   apps: readonly App[],
   signal: AbortSignal,
+  commands: readonly MenuEntry[] = [],
 ) {
   const wallpaper = createWallpaper();
   const area = el('div', { class: 'area' }, wallpaper.element);
@@ -39,6 +41,12 @@ export function createDesktop(
   const frames = new Map<string, OpenWindow>();
   const byId = new Map(apps.map((app) => [app.id, app]));
   let active: string | undefined;
+
+  const focusWindow = (id: string) => {
+    const element = frames.get(id)?.frame.element;
+    if (element && !element.contains(document.activeElement))
+      (element.querySelector<HTMLElement>('[data-focus]') ?? element).focus();
+  };
 
   const open = (id: string) => {
     const app = byId.get(id);
@@ -58,6 +66,7 @@ export function createDesktop(
         .catch(() => frame.body.append(el('p', { role: 'alert' }, 'This window could not load.')));
     }
     windows.open(id, app.size);
+    focusWindow(id);
   };
 
   const shortcuts = createShortcuts(apps, open, windows.release, size, signal);
@@ -80,12 +89,6 @@ export function createDesktop(
       windows.active() === id ? windows.minimise(id) : windows.focus(id),
     );
     return button;
-  };
-
-  const focusWindow = (id: string) => {
-    const element = frames.get(id)?.frame.element;
-    if (element && !element.contains(document.activeElement))
-      (element.querySelector<HTMLElement>('[data-focus]') ?? element).focus();
   };
 
   const removeClosed = () => {
@@ -138,7 +141,10 @@ export function createDesktop(
 
   const start = createStartMenu(
     name,
-    apps.map((app) => ({ label: app.title, icon: app.icon, run: () => open(app.id) })),
+    [
+      ...apps.map((app) => ({ label: app.title, icon: app.icon, run: () => open(app.id) })),
+      ...commands,
+    ],
     signal,
   );
   root.replaceChildren(

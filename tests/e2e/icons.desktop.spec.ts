@@ -11,7 +11,7 @@ const centre = async (page: Page, id: string) => {
 };
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./?wake');
   await frame(page, 'about').getByRole('button', { name: 'Close' }).click();
 });
 
@@ -101,4 +101,27 @@ test('Enter opens every selected icon, and a press leaves only one selected', as
   expect(await chosen(page)).toEqual(['about', 'terminal']);
   await icon(page, 'about').click();
   expect(await chosen(page)).toEqual(['about']);
+});
+
+test('typing goes to a window opened again from the menu or used after an icon', async ({
+  page,
+}) => {
+  await icon(page, 'terminal').dblclick();
+  const input = page.getByRole('textbox', { name: 'Command' });
+  await expect(input).toBeFocused();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Terminal' }).click();
+  await expect(input).toBeFocused();
+  await icon(page, 'controls').click();
+  await expect(frame(page, 'terminal')).not.toHaveAttribute('data-active');
+  await frame(page, 'terminal').locator('.frame__title').click();
+  await expect(input).toBeFocused();
+});
+
+test('Enter opens what a selection box chose', async ({ page }) => {
+  await drag(page, { x: 300, y: 20 }, { x: 20, y: 60 });
+  await page.mouse.up();
+  expect(await chosen(page)).toEqual(['about']);
+  await page.keyboard.press('Enter');
+  await expect(frame(page, 'about')).toBeVisible();
 });

@@ -2,7 +2,9 @@
 
 A 1998-style desktop for the browser, with a configurable assistant. Static, written in TypeScript with no runtime dependencies.
 
-> Early construction. The desktop works: windows, taskbar, Start menu and a phone layout. Start-up, the assistant and the rest come next.
+> Early construction. The desktop, terminal, start-up and shut-down work. The assistant and the rest come next.
+>
+> Add `?wake` to the address to go straight to the desktop.
 
 ## Run it
 
