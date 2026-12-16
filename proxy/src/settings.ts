@@ -12,12 +12,10 @@ export const MODEL = {
 } as const;
 
 export const ANSWER_TOKENS = 500;
-export const DRAFT_TOKENS = 1200;
 export const TEMPERATURE = 0.4;
 
 /** Shorter than the site waits, so the site always hears back. */
 export const ANSWER_TIMEOUT_MS = 18_000;
-export const DRAFT_TIMEOUT_MS = 35_000;
 
 export const REQUESTS_PER_MINUTE = 6;
 export const MAX_BODY_BYTES = 64_000;

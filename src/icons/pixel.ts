@@ -113,23 +113,6 @@ kwwwwwwwwwwwwwwk
 ...kwk..........
 ...kk...........
 ................`,
-  page: `
-................
-...kkkkkkkk.....
-...kwwwwwwkk....
-...kwwwwwwkwk...
-...kwrrrwwkkkk..
-...kwwwwwwwwwk..
-...kwssssssswk..
-...kwwwwwwwwwk..
-...kwssssssswk..
-...kwwwwwwwwwk..
-...kwsssssswwk..
-...kwwwwwwwwwk..
-...kwwwwwnnnwk..
-...kwwwwwwwwwk..
-...kkkkkkkkkkk..
-................`,
   drawers: `
 ................
 .kkkkkkkkkkkkkk.

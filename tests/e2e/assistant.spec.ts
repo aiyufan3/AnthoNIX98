@@ -84,33 +84,16 @@ test('closing the window while an answer is being typed leaves nothing behind', 
   expect(problems).toEqual([]);
 });
 
-test('a draft keeps what was typed, quotes and all', async ({ page }, info) => {
-  await openWindow(page, 'prd');
-  const prd = frame(page, 'prd');
-  const user = 'crews who say "cast off" <now>';
-  await prd.getByRole('button', { name: 'Write the draft' }).click();
-  await expect(prd.getByLabel('Product idea')).toBeFocused();
-  await expect(prd.getByText('at least 10 characters')).toBeVisible();
-  await prd.getByLabel('Product idea').fill('An app that helps crews plan and track the tides');
-  await prd.getByLabel('Target user').fill(user);
-  await prd.getByLabel('Limits').fill('6 weeks');
-  await prd.getByRole('button', { name: 'Write the draft' }).click();
-  await expect(prd.getByRole('heading', { name: 'Rollout' })).toBeVisible();
-  await expect(prd).toContainText('cast off');
-  await page.screenshot({ path: `test-results/screens/${info.project.name}-prd.png` });
-  await prd.getByRole('button', { name: 'Change the idea' }).click();
-  await expect(prd.getByLabel('Target user')).toHaveValue(user);
-});
-
-test('using the assistant never touches a half-written idea', async ({ page }) => {
+test('an answer being typed never takes the keyboard from another window', async ({ page }) => {
   await openWindow(page, 'assistant');
   await page.getByRole('button', { name: suggestion, exact: true }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'PRD Writer' }).click();
-  const idea = frame(page, 'prd').getByLabel('Product idea');
-  await idea.fill('Half an idea');
+  await page.getByRole('menuitem', { name: 'Control Sampler' }).click();
+  const field = frame(page, 'controls').getByRole('textbox', { name: 'Text' });
+  await field.fill('Half a thought');
   await expect(log(page).locator('.unseen')).toHaveCount(0);
-  await expect(idea).toHaveValue('Half an idea');
+  await expect(field).toHaveValue('Half a thought');
+  await expect(field).toBeFocused();
 });
 
 test('with reduced motion an answer is there at once', async ({ page }) => {

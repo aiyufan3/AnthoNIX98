@@ -1,20 +1,14 @@
 import { cost, mostTokens } from './money.ts';
-import { MODEL, TEMPERATURE } from './settings.ts';
+import { ANSWER_TIMEOUT_MS, ANSWER_TOKENS, MODEL, TEMPERATURE } from './settings.ts';
 
 export interface Message {
   readonly role: 'system' | 'user' | 'assistant';
   readonly content: string;
 }
 
-export interface Call {
-  readonly messages: readonly Message[];
-  readonly maxTokens: number;
-  readonly timeout: number;
-}
-
 /** The most a call can cost, before it is made. Some room is left for what the provider adds around messages. */
-export const mostItCosts = ({ messages, maxTokens }: Call) =>
-  cost(mostTokens(JSON.stringify(messages)) + 200, maxTokens, MODEL);
+export const mostItCosts = (messages: readonly Message[]) =>
+  cost(mostTokens(JSON.stringify(messages)) + 200, ANSWER_TOKENS, MODEL);
 
 export interface Outcome {
   /** The model's JSON, when it gave some. */
@@ -41,7 +35,7 @@ const parse = (text: unknown): unknown => {
   }
 };
 
-export async function callModel(call: Call, key: string): Promise<Outcome> {
+export async function callModel(messages: readonly Message[], key: string): Promise<Outcome> {
   let response: Response;
   let completion: Completion | null;
   try {
@@ -50,14 +44,14 @@ export async function callModel(call: Call, key: string): Promise<Outcome> {
       headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
       body: JSON.stringify({
         model: MODEL.name,
-        messages: call.messages,
-        max_tokens: call.maxTokens,
+        messages,
+        max_tokens: ANSWER_TOKENS,
         temperature: TEMPERATURE,
         response_format: { type: 'json_object' },
         stream: false,
         ...MODEL.extra,
       }),
-      signal: AbortSignal.timeout(call.timeout),
+      signal: AbortSignal.timeout(ANSWER_TIMEOUT_MS),
     });
     // Turned away, so not charged. A failure on their side may still be, so nothing is given back for it. The
     // reason stays here: it can name the account.

@@ -38,7 +38,6 @@ Window order and position live in `src/shell/windows.ts`, which never touches th
 - Its name, facts and suggestions are in `site.config.ts`. `src/assistant/` finds an answer in those facts with no network.
 - With a proxy address set, the question goes there first. Any failure falls back to the facts, and the page says so.
 - `src/assistant/protocol.ts` is the format both sides use. Prompts stay in `proxy/`.
-- `src/prd/` drafts a product document by rule, or through the proxy, in one shape.
 
 ## The weekly job
 
@@ -64,5 +63,5 @@ Window order and position live in `src/shell/windows.ts`, which never touches th
 ## Changes
 
 - Work on a branch and open a pull request. `main` takes squash merges only, with `check` green.
-- A change in behaviour comes with a test that fails without it. After adding tests, run `npm run check`, then `npm run test:count -- --write`. Existing tests are not weakened to pass.
+- A change in behaviour comes with a test that fails without it. After adding tests, run `npm run check`, then `npm run test:count -- --write`. Existing tests are not weakened to pass. When a feature is removed, name it and its tests under `removed` in `tests/count.json`.
 - Anything the assistant says about a real person comes from its fact list. The story is fiction and is labelled so.

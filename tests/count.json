@@ -1,4 +1,22 @@
 {
-  "unit": 167,
-  "e2e": 90
+  "unit": 161,
+  "e2e": 87,
+  "removed": {
+    "PRD writer": {
+      "unit": [
+        "reads as sentences and uses what was typed",
+        "the plan fits the time there is",
+        "fills every section for ideas of any kind",
+        "asks for what is missing, and nothing else",
+        "writes Markdown with every section",
+        "takes a whole draft from the proxy, and uses the rules for anything less",
+        "writes a draft, and refuses half of one"
+      ],
+      "e2e": [
+        "desktop: a draft keeps what was typed, quotes and all",
+        "mobile: a draft keeps what was typed, quotes and all",
+        "proxy: a draft comes from the model, or from the rules with a word about it"
+      ]
+    }
+  }
 }
