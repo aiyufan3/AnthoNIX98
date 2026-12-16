@@ -6,6 +6,7 @@ import './styles/base.css';
 import './styles/desktop.css';
 import './styles/frame.css';
 import './styles/controls.css';
+import './styles/terminal.css';
 
 document.title = site.name;
 

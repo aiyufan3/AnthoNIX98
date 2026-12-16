@@ -4,6 +4,7 @@ import type { App } from './app.ts';
 import { createClock } from './clock.ts';
 import { createFrame, type Frame } from './frame.ts';
 import type { Size } from './geometry.ts';
+import { createShortcuts } from './shortcuts.ts';
 import { createStartMenu } from './start-menu.ts';
 import { createWallpaper } from './wallpaper.ts';
 import { createWindows } from './windows.ts';
@@ -19,8 +20,7 @@ interface OpenWindow {
 /** Puts the whole desktop into `root`. Aborting `signal` takes it away again. */
 export function createDesktop(root: HTMLElement, apps: readonly App[], signal: AbortSignal) {
   const wallpaper = createWallpaper();
-  const shortcuts = el('ul', { class: 'shortcuts', 'aria-label': 'Desktop' });
-  const area = el('div', { class: 'area' }, wallpaper.element, shortcuts);
+  const area = el('div', { class: 'area' }, wallpaper.element);
   const tasks = el('div', { class: 'bar__tasks', role: 'group', 'aria-label': 'Open windows' });
   const size = (): Size => ({ width: area.clientWidth, height: area.clientHeight });
 
@@ -41,24 +41,16 @@ export function createDesktop(root: HTMLElement, apps: readonly App[], signal: A
       app
         .load()
         .then((module) => {
-          if (!life.aborted) module.mount(frame.body, { open, signal: life });
+          if (!life.aborted)
+            module.mount(frame.body, { open, close: () => windows.close(id), signal: life });
         })
         .catch(() => frame.body.append(el('p', { role: 'alert' }, 'This window could not load.')));
     }
     windows.open(id, app.size);
   };
 
-  const shortcutFor = (app: App) => {
-    const button = el(
-      'button',
-      { type: 'button', class: 'shortcut' },
-      pixelIcon(app.icon),
-      el('span', {}, app.title),
-    );
-    button.dataset.shortcut = app.id;
-    button.addEventListener('click', () => open(app.id));
-    return el('li', {}, button);
-  };
+  const shortcuts = createShortcuts(apps, open, size, signal);
+  area.append(...shortcuts.elements);
 
   const taskFor = (id: string, isActive: boolean) => {
     const app = byId.get(id);
@@ -83,7 +75,7 @@ export function createDesktop(root: HTMLElement, apps: readonly App[], signal: A
       frame.element.remove();
       frames.delete(id);
       if (!hadFocus || windows.active()) continue;
-      const shortcut = shortcuts.querySelector<HTMLElement>(`[data-shortcut="${id}"]`);
+      const shortcut = shortcuts.button(id);
       const target = opener?.isConnected && opener !== document.body ? opener : shortcut;
       (target as HTMLElement | null)?.focus();
     }
@@ -117,7 +109,8 @@ export function createDesktop(root: HTMLElement, apps: readonly App[], signal: A
     if (front !== active && front) {
       const element = frames.get(front)?.frame.element;
       const onBar = tasks.contains(document.activeElement);
-      if (element && !onBar && !element.contains(document.activeElement)) element.focus();
+      if (element && !onBar && !element.contains(document.activeElement))
+        (element.querySelector<HTMLElement>('[data-focus]') ?? element).focus();
     }
     // Minimising the last window leaves the keyboard on its taskbar button.
     if (!front && left && frames.has(left[0]))
@@ -130,7 +123,6 @@ export function createDesktop(root: HTMLElement, apps: readonly App[], signal: A
     apps.map((app) => ({ label: app.title, icon: app.icon, run: () => open(app.id) })),
     signal,
   );
-  shortcuts.append(...apps.map(shortcutFor));
   root.replaceChildren(
     area,
     el('footer', { class: 'bar' }, start.button, start.menu, tasks, createClock(signal)),
@@ -138,6 +130,7 @@ export function createDesktop(root: HTMLElement, apps: readonly App[], signal: A
 
   const observer = new ResizeObserver(() => {
     wallpaper.draw(area.clientWidth, area.clientHeight);
+    shortcuts.layout();
     windows.setArea(size());
   });
   observer.observe(area);

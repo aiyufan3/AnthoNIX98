@@ -4,6 +4,8 @@ import type { Size } from './geometry.ts';
 export interface AppContext {
   /** Opens another window by its id. */
   readonly open: (id: string) => void;
+  /** Closes this window. */
+  readonly close: () => void;
   /** Aborted when the window closes. Give it to listeners, timers and requests. */
   readonly signal: AbortSignal;
 }

@@ -45,6 +45,23 @@ export const ICONS = {
 .kggggggggrgggk.
 .kkkkkkkkkkkkkk.
 ................`,
+  terminal: `
+................
+.kkkkkkkkkkkkkk.
+.kbbbbbbbbbwwwk.
+.kkkkkkkkkkkkkk.
+.kkkkkkkkkkkkkk.
+.kkwkkkkkkkkkkk.
+.kkkwkkkkkkkkkk.
+.kkkkwkkkkkkkkk.
+.kkkwkkkkkkkkkk.
+.kkwkkwwwwkkkkk.
+.kkkkkkkkkkkkkk.
+.kkkkkkkkkkkkkk.
+.kssssssssssssk.
+.kkkkkkkkkkkkkk.
+................
+................`,
   sliders: `
 ................
 .kkkkkkkkkkkkkk.

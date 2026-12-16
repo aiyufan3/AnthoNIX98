@@ -1,0 +1,30 @@
+import { site } from '../../site.config.ts';
+
+/** A folder holds folders, text files, and programs that open a window by id. */
+export interface Folder {
+  readonly [name: string]: Folder | string | Program;
+}
+
+export interface Program {
+  readonly opens: string;
+}
+
+export const isProgram = (entry: Folder[string]): entry is Program =>
+  typeof entry === 'object' && typeof (entry as { opens?: unknown }).opens === 'string';
+
+export const isFolder = (entry: Folder[string] | undefined): entry is Folder =>
+  typeof entry === 'object' && !isProgram(entry);
+
+/** A window id as an eight-letter program name. */
+export const programName = (id: string) =>
+  `${id
+    .replace(/[^a-z0-9]/gi, '')
+    .slice(0, 8)
+    .toUpperCase()}.EXE`;
+
+export const drive = (appIds: readonly string[]): Folder => ({
+  'README.TXT': `${site.name}\n${site.description}\n\nType HELP for the commands, or DIR PROGRAMS to see what can be started.`,
+  'LICENSE.TXT':
+    'The code is under the MIT License.\nNames, logo, wallpapers and story text are not; all rights in them are reserved.',
+  PROGRAMS: Object.fromEntries(appIds.map((id) => [programName(id), { opens: id }])),
+});

@@ -92,3 +92,7 @@
 .frame[data-compact] .frame__toggle {
   display: none;
 }
+
+.frame__body--flush {
+  padding: 0;
+}

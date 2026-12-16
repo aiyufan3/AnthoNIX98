@@ -11,6 +11,13 @@ export const apps: readonly App[] = [
     load: () => import('./about.ts'),
   },
   {
+    id: 'terminal',
+    title: 'Terminal',
+    icon: 'terminal',
+    size: { width: 560, height: 340 },
+    load: () => import('./terminal.ts'),
+  },
+  {
     id: 'controls',
     title: 'Control Sampler',
     icon: 'sliders',

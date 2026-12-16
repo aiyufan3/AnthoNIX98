@@ -1,7 +1,9 @@
 interface Drag {
-  start(): boolean;
+  start(event: PointerEvent): boolean;
   /** Distance from where the pointer went down. */
   move(dx: number, dy: number): void;
+  /** `finished` is false when the system took the pointer away. */
+  end?(finished: boolean): void;
 }
 
 /**
@@ -9,13 +11,17 @@ interface Drag {
  * it, and a cancelled touch ends it too.
  */
 export function onDrag(handle: HTMLElement, drag: Drag, signal: AbortSignal): void {
+  const pressedInner = (event: PointerEvent) => {
+    const button = (event.target as Element).closest('button');
+    return button !== null && button !== handle;
+  };
   let from: { id: number; x: number; y: number } | undefined;
 
   handle.addEventListener(
     'pointerdown',
     (event) => {
-      if (from || event.button !== 0 || (event.target as Element).closest('button')) return;
-      if (!drag.start()) return;
+      if (from || event.button !== 0 || pressedInner(event)) return;
+      if (!drag.start(event)) return;
       from = { id: event.pointerId, x: event.clientX, y: event.clientY };
       handle.setPointerCapture(event.pointerId);
     },
@@ -32,7 +38,9 @@ export function onDrag(handle: HTMLElement, drag: Drag, signal: AbortSignal): vo
     handle.addEventListener(
       end,
       (event) => {
-        if (event.pointerId === from?.id) from = undefined;
+        if (event.pointerId !== from?.id) return;
+        from = undefined;
+        drag.end?.(end === 'pointerup');
       },
       { signal },
     );
