@@ -59,6 +59,30 @@
       "sha256": "785781e83e80c72ed43f4d4290c4eb50dba1c3c6ca9c4553558500e68168ab88",
       "origin": "Screenshot of this project, by scripts/pictures.ts",
       "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "docs/screenshot.png",
+      "sha256": "e065bbba75555ed5053d78bd0cdc7833b6ecddf3a05991e334d85b55cbf2714e",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "public/social-preview.png",
+      "sha256": "0f53d1665637af9d6fa3a47d7254952c6a43493eb3bf27ddc1ad715c81462ab4",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "docs/screenshot.png",
+      "sha256": "8b1f152171d63a2013665afb571fd1f50585b1f85907362eef664042bd619983",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "public/social-preview.png",
+      "sha256": "9f2f50149aba496432b15ad270f8b5f7ed7c7855b0a3091550e53efb532ea6e0",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
     }
   ]
 }

@@ -52,7 +52,7 @@
   background: none;
   color: var(--color-on-desktop);
   font-size: var(--text-small);
-  text-shadow: 1px 1px var(--color-text);
+  text-shadow: 1px 1px var(--color-desktop-deep);
 }
 
 .shortcut .pixel-icon {

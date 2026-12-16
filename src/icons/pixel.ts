@@ -213,14 +213,22 @@ export function drawPixels(pixels: string) {
   return { width: rows[0]?.length ?? 0, height: rows.length, paths };
 }
 
-export function pixelIcon(icon: Icon): SVGSVGElement {
-  const { width, height, paths } = drawPixels(typeof icon === 'string' ? ICONS[icon] : icon.pixels);
-  if (width !== 16 || height !== 16) throw new Error('An icon is 16 lines with 16 letters each.');
+/** A drawing of any size as one picture. The class says how large it is shown. */
+export function pixelDrawing(pixels: string, className: string): SVGSVGElement {
+  const { width, height, paths } = drawPixels(pixels);
   const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('class', 'pixel-icon');
-  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('class', className);
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.setAttribute('shape-rendering', 'crispEdges');
   svg.setAttribute('aria-hidden', 'true');
   svg.append(...paths);
   return svg;
+}
+
+export function pixelIcon(icon: Icon): SVGSVGElement {
+  const pixels = typeof icon === 'string' ? ICONS[icon] : icon.pixels;
+  const rows = readPixels(pixels);
+  if (rows.length !== 16 || rows[0]?.length !== 16)
+    throw new Error('An icon is 16 lines with 16 letters each.');
+  return pixelDrawing(pixels, 'pixel-icon');
 }
