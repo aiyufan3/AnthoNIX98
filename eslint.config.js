@@ -9,9 +9,12 @@ const NO_PROXY = {
   message: 'The site must not import proxy code.',
 };
 
-/** Field names that ask for a key or a prompt. Settings such as "keywords" or "stop_token_ids" are fine. */
+/**
+ * Field names that ask for a key or a prompt. A count of tokens, such as "budget_tokens", and a few switches of
+ * providers that have "prompt" in their name are ordinary settings.
+ */
 const SECRET =
-  '/^(?!prompt_cache_key$).*(?:keys?|token|secrets?|passw(?:or)?ds?|credentials?|prompts?|instructions?)$|^(?!.*max).*tokens$|authori[sz]ation|bearer|headers|^system/i';
+  '/^(?!(?:prompt_cache_key|safe_prompt|cache_prompt|add_generation_prompt)$)(?:.*(?:keys?|token|secrets?|passw(?:or)?ds?|credentials?|prompts?|instructions?)$|.*(?:access|auth|api|bearer|refresh|session|id)_?tokens$|.*authori[sz]ation|.*bearer|.*headers|system)/i';
 
 export default tseslint.config(
   { ignores: ['dist/', '**/.wrangler/', 'playwright-report/', 'test-results/'] },

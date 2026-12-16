@@ -137,13 +137,23 @@ test('lint keeps your own files on the stable interface, and keys out of every s
       expect(await rules(`export const a = { b: { ${field}: 'x' } };\n`, file), field).toEqual([
         'no-restricted-syntax',
       ]);
-  const fine = `export const a = {
-  keywords: ['x'],
-  max_completion_tokens: 5,
-  prompt_cache_key: 'a',
-  stop_token_ids: [1],
-  thinking_token_budget: 9,
-};\n`;
+  const ordinary = [
+    'keywords',
+    'max_tokens',
+    'max_completion_tokens',
+    'budget_tokens',
+    'min_tokens',
+    'skip_special_tokens',
+    'truncate_prompt_tokens',
+    'top_n_tokens',
+    'stop_token_ids',
+    'thinking_token_budget',
+    'prompt_cache_key',
+    'safe_prompt',
+    'cache_prompt',
+    'add_generation_prompt',
+  ];
+  const fine = `export const a = { extra: { ${ordinary.map((name) => `${name}: 1`).join(', ')} } };\n`;
   expect(await rules(fine, 'proxy/proxy.config.ts')).toEqual([]);
   const files = `export const a = { 'SYSTEM.LOG': 'x', 'SECRET.TXT': 'x' };\n`;
   expect(await rules(files, 'story.config.ts')).toEqual([]);
