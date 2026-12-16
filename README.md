@@ -107,6 +107,7 @@ The AnthoNIX and AnthoNIX98 names, the logo, the wallpaper, the story text and t
 
 > You may publish a copy of this template with its original wallpaper and story, and the pictures that show them, as long as the copy is **not commercial**, the wallpaper and story are **unchanged**, and the **credit stays**.
 
-- **The credit** comes with every copy, in `LICENSE.TXT` on the desktop's own drive. If you take that file out, put this line where visitors can see it: _Wallpaper and story from [AnthoNIX98](https://github.com/aiyufan3/AnthoNIX98)._
-- **For commercial use, or to change them,** put your own wallpaper and story in their place. Then none of these terms apply to your site, only the MIT License for the code.
-- **The names and the logo** are not part of this permission. Give your copy a name of its own.
+- **The rest of the site is yours to change.** "Unchanged" is only about the wallpaper and the story, not about the name, the facts or the code.
+- **The credit** comes with every copy, in `LICENSE.TXT` on the desktop's own drive. If you remove the Terminal or that file, put this line where visitors can see it: _Wallpaper and story from [AnthoNIX98](https://github.com/aiyufan3/AnthoNIX98)._
+- **For commercial use, or to change them,** put your own wallpaper and story in their place. Then the limits on them no longer concern you, and you can empty `CREDIT` in `src/terminal/files.ts`.
+- **The names and the logo** are not part of this permission, except where the original story, its pictures or the credit contain them.

@@ -92,16 +92,17 @@ test('CD needs no space before dots or a slash, and START finishes program names
   expect(session.complete('cd /pro')).toBe('cd /PROGRAMS');
 });
 
-test('every copy carries the credit for the wallpaper and the story', async () => {
-  const { drive } = await import('../../src/terminal/files.ts');
+test('the licence on the drive carries the credit, while there is one', async () => {
+  const { CREDIT, drive } = await import('../../src/terminal/files.ts');
   const shown = createSession(
     drive([]),
     '',
     () => new Date(),
     () => '',
   ).run('type license.txt').text;
-  expect(shown).toContain('Wallpaper and story from AnthoNIX98');
-  expect(shown).toContain('https://github.com/aiyufan3/AnthoNIX98');
+  expect(shown).toContain('MIT License');
+  expect(shown).toContain(CREDIT);
+  expect(shown?.includes('with this credit')).toBe(CREDIT !== '');
 });
 
 test('the story folder says it is fiction', async () => {
