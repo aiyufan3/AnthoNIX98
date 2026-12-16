@@ -23,6 +23,11 @@
   --color-title-idle: #6b6b6b;
   --color-title-idle-end: #808080;
   --color-on-title: #ffffff;
+  /* The music window's display: amber on black, like the readout of a 1998 tape deck. */
+  --color-display: #000000;
+  --color-display-lit: #ffb000;
+  --color-display-soft: #c08400;
+  --color-display-dim: #3a2800;
 
   --edge-lightest: #ffffff;
   --edge-light: #dfdfdf;
@@ -59,6 +64,8 @@
   --bar-height: 32px;
   --title-height: 22px;
   --control-height: 24px;
+  /* The smallest player YouTube allows, kept hidden under the music window's deck. */
+  --player-size: 200px;
 }
 
 @media (width < 640px), (pointer: coarse) {

@@ -43,7 +43,7 @@ export const builtIn = {
     id: 'music',
     title: site.music.title,
     icon: 'cassette',
-    size: { width: 440, height: 510 },
+    size: { width: 460, height: 424 },
     load: () => import('./music.ts'),
   }),
   story: defineWindow({
