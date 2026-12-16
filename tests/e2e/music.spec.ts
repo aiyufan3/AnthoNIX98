@@ -207,6 +207,25 @@ test('a player in plain sight is never paused, even when it does not fit', async
   }
 });
 
+test('a song that fails while playing does not move the list ahead', async ({ page }) => {
+  await open(page);
+  await song(page, first!.title).click();
+  await expect(frame(page, 'music').getByRole('status')).toContainText('Playing');
+  const fake = playerFrame(page);
+  await fake?.evaluate(() => (window as unknown as { fail(): void }).fail());
+  // The player names the next song, without saying that it plays.
+  await fake?.evaluate(
+    (id) =>
+      parent.postMessage(
+        JSON.stringify({ event: 'infoDelivery', info: { videoData: { video_id: id } } }),
+        '*',
+      ),
+    second!.youtube,
+  );
+  await page.waitForTimeout(300);
+  await expect(song(page, first!.title)).toHaveAttribute('aria-current', 'true');
+});
+
 test('a small window over part of the player pauses it', async ({ page }, info) => {
   await open(page);
   await song(page, first!.title).click();
