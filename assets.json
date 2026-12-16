@@ -83,6 +83,42 @@
       "sha256": "9f2f50149aba496432b15ad270f8b5f7ed7c7855b0a3091550e53efb532ea6e0",
       "origin": "Screenshot of this project, by scripts/pictures.ts",
       "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "docs/screenshot.png",
+      "sha256": "215dbf658e895a2d27e3c5d8fba4d51f27a5f6b2a94f672d73a905af220fc2e5",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "public/social-preview.png",
+      "sha256": "68ff32f8a1a2f4f6d5387cf4b3c6f7f649509b719b3bdfd4308d33ffa765d779",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "docs/screenshot.png",
+      "sha256": "1a65aca082b0d5581514f55d1b03d9525d18066a27ca77d2dfdb3e2cd5c588ee",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "public/social-preview.png",
+      "sha256": "0ad4be9225eb6a2110887ca804e3bbfcae2a54ba516efdd78a51f1186e2450c6",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "docs/screenshot.png",
+      "sha256": "e1c18ed71bcfb3a366f484ce93cfcf13057d21167cbe573f52d376d582a61fab",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "public/social-preview.png",
+      "sha256": "bb841df25e371da3a629b0b9d22827ed1f7e45b6c0d6c68d80fff34abc3de432",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
     }
   ]
 }

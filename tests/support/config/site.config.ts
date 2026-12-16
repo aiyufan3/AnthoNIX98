@@ -30,5 +30,18 @@ export const site: SiteConfig = {
   startUp: true,
   chime: true,
   crawl: [],
+  music: {
+    title: 'Harbour Radio',
+    tracks: [
+      { title: 'Harbour <b>Lights</b>', artist: 'The Buoys', youtube: 'AAAAAAAAAAA' },
+      { title: 'Low Water', artist: 'Tide Tables', youtube: 'BBBBBBBBBBB' },
+      { title: 'Fog Horn', artist: 'Signal Hill', youtube: 'CCCCCCCCCCC' },
+      {
+        title: 'The Long Way Round the Breakwater at Low Water',
+        artist: 'Kelp Forest Choir',
+        youtube: 'DDDDDDDDDDD',
+      },
+    ],
+  },
   assistant: example,
 };

@@ -7,6 +7,7 @@ import { MAX_QUESTION } from '../assistant/protocol.ts';
 import type { WindowContext, WindowModule } from '../shell/app.ts';
 import { copyButton } from '../ui/copy.ts';
 import { el } from '../ui/element.ts';
+import { windows as shown } from '../../windows.config.ts';
 import { typeOut } from '../ui/typing.ts';
 
 /** Where an answer came from, in a line under it. */
@@ -35,9 +36,12 @@ export const mount: WindowModule['mount'] = (body, { open, signal }: WindowConte
 
   let facts = assistant.facts;
   void config.then((found) => (facts = found.facts));
+  const known = new Set(shown.map(({ id }) => id));
   const buttonsFor = (given: Answer) => {
     const about = facts.filter(({ title }) => given.sources.includes(title));
-    const windows = new Set(about.flatMap(({ window }) => window ?? []));
+    const windows = new Set(
+      about.flatMap(({ window }) => (window && known.has(window) ? window : [])),
+    );
     return [
       copyButton('Copy', () => given.text),
       ...[...windows].map((id) => {

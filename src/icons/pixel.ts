@@ -30,6 +30,23 @@ export const ICONS = {
 .kkkkkkkkkkkkkk.
 ................
 ................`,
+  cassette: `
+................
+................
+kkkkkkkkkkkkkkkk
+kggggggggggggggk
+kgwwwwwwwwwwwwgk
+kgwrrrrrrrrrrwgk
+kgwwwwwwwwwwwwgk
+kgwkkkkkkkkkkwgk
+kgwkwkssssskwkgk
+kgwkkkkkkkkkkwgk
+kgwwwwwwwwwwwwgk
+kggggkkkkkkggggk
+kgggksssssskgggk
+kkkkkkkkkkkkkkkk
+................
+................`,
   clock: `
 ................
 .....kkkkkk.....

@@ -82,6 +82,12 @@ const assistant: AssistantConfig = {
       window: 'about',
     },
     {
+      title: 'The tape',
+      keywords: ['music', 'song', 'songs', 'tape', 'playlist', 'listen', 'radio'],
+      text: 'Five songs on the tape in the story: Behind the Mask by Yellow Magic Orchestra, Xtal by Aphex Twin, Maniac by Michael Sembello, No Surprises by Radiohead and Running Up That Hill (A Deal With God) by Kate Bush. They play from YouTube, right on this desktop.',
+      window: 'music',
+    },
+    {
       title: 'The story',
       keywords: ['true', 'real', 'fiction', 'night', 'shift', 'office'],
       text: 'The story is fiction. There was no such office, and nothing in it happened to anyone.',
@@ -117,5 +123,23 @@ export const site: SiteConfig = {
   startUp: true,
   chime: true,
   crawl: [],
+  /**
+   * The tape from the story. Each song plays from an upload by its artist or label, in YouTube's own player. Put in your
+   * own, or take the window out of windows.config.ts.
+   */
+  music: {
+    title: 'Night Tape',
+    tracks: [
+      { title: 'Behind the Mask', artist: 'Yellow Magic Orchestra', youtube: '02IvYUAJbtY' },
+      { title: 'Xtal', artist: 'Aphex Twin', youtube: 'uXpKC8TIAxE' },
+      { title: 'Maniac', artist: 'Michael Sembello', youtube: 'AExNWwIkt84' },
+      { title: 'No Surprises', artist: 'Radiohead', youtube: 'u5CVsCnxyXg' },
+      {
+        title: 'Running Up That Hill (A Deal With God)',
+        artist: 'Kate Bush',
+        youtube: 'wp43OdtAAkM',
+      },
+    ],
+  },
   assistant,
 };

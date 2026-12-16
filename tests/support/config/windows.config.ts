@@ -7,6 +7,7 @@ export const windows: readonly WindowDefinition[] = [
   builtIn.assistant,
   builtIn.controls,
   builtIn.archive,
+  builtIn.music,
   builtIn.story,
   countdown,
 ];

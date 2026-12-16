@@ -7,6 +7,7 @@ import './styles/controls.css';
 import './styles/terminal.css';
 import './styles/session.css';
 import './styles/assistant.css';
+import './styles/music.css';
 
 const root = document.querySelector<HTMLElement>('#desktop');
 // Loaded like this so that a mistake in a configuration file is shown on the page, and not only in the console.
