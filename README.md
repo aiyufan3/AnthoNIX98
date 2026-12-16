@@ -22,7 +22,7 @@ A few minutes later your desktop is at `https://<you>.github.io/<repository>/`, 
 
 - **A real desktop.** Windows you can drag, resize, minimise and maximise; a taskbar, a Start menu, a selection box, icons that snap to a grid, and a right-click menu. On a phone each window fills the screen.
 - **An AI persona assistant.** It answers from a list of facts you write, names its source, and says so when it does not know. It works with no server, and can use a model through your own proxy.
-- **A tape deck.** Five songs from the story, played in YouTube's own player. Nothing from YouTube loads until a visitor presses a song. It pauses when another window covers it, and closing the window stops it.
+- **A tape deck.** Five songs from the story on a 1998 media deck: an amber display, transport keys, Position and Volume, Repeat, Mute and a list with columns. The sound comes from YouTube's player, kept hidden under the deck, and nothing from YouTube loads until a visitor presses Play or a song. Closing the window stops it. A hidden player goes against YouTube's terms for embedded players, which may stop it working at any time; a copy may want to show the player instead.
 - **A weekly archive.** A job on GitHub reads the public repositories you name and finds what connects them by counting words. The assistant can tell visitors about each one by name. No model, no key, and the site shows when it last ran.
 - **A terminal.** `DIR`, `CD`, `TYPE`, `START`, `ASK`, history and Tab completion.
 - **Start-up and shut-down.** A BIOS screen, a wake word, a chime and a picture that collapses to a line.
@@ -192,7 +192,7 @@ npm run dev
 
 **Is this made by Microsoft?** No. It is an independent tribute and is not connected with Microsoft. It contains none of their icons, sounds or code.
 
-**What does YouTube learn?** Nothing, until a visitor presses a song. Then the song plays from `youtube-nocookie.com`, YouTube's player that sets no cookies until a video plays, and YouTube's own terms apply from there. There is no spectrum: the sound stays inside YouTube's player, so anything that danced along would be made up.
+**What does YouTube learn?** Nothing, until a visitor presses Play or a song. Then the song plays from `youtube-nocookie.com`, YouTube's player that sets no cookies until a video plays, and YouTube's own terms apply from there. The player is hidden under the deck and only its sound is heard, which goes against YouTube's terms for embedded players: they ask for a player that can be seen. YouTube may stop it working at any time, and on an iPhone a hidden player may not start at all. A copy may want to show the player instead. The window names YouTube only when a visitor presses Info. There is no spectrum: the sound stays inside YouTube's player, so anything that danced along would be made up.
 
 **Can it speak my language?** Everything in the configuration files can, and so can the assistant. The desktop's own labels, such as Start and Close, are in English.
 
@@ -206,7 +206,7 @@ Bugs, ideas and pull requests are welcome: start with [CONTRIBUTING.md](CONTRIBU
 
 **The code is under the [MIT License](LICENSE)**, and so are the example wallpaper, icons, story and character that come with it. Use them for anything, commercial work included.
 
-**The songs are not in this repository, and not under its licence.** The music window lists five songs and plays uploads by their artists or labels through YouTube's own player. The recordings belong to their owners. A copy may keep the list or put in its own.
+**The songs are not in this repository, and not under its licence.** The music window lists five songs and plays uploads by their artists or labels through YouTube's own player, hidden in the window, which YouTube's terms for embedded players do not allow; a copy may want to show the player instead. The recordings belong to their owners. A copy may keep the list or put in its own.
 
 **The AnthoNIX and AnthoNIX98 names, the AnthoNIX logo, and the original AnthoNIX wallpaper and story are not.** All rights in them are reserved. The template does not use that artwork; it can still be seen in earlier versions in the history, and the MIT License does not cover it there either.
 

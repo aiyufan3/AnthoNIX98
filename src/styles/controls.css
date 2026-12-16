@@ -164,3 +164,58 @@
       calc(var(--control-height) - 4px) calc(100% - 4px) no-repeat,
     var(--color-field);
 }
+
+/* A slider with a sunken groove and a raised square thumb. */
+.trackbar {
+  width: 100%;
+  height: var(--control-height);
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  touch-action: pan-y;
+}
+
+.trackbar::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--color-field);
+  box-shadow: var(--bevel-in);
+}
+
+.trackbar::-moz-range-track {
+  height: 4px;
+  background: var(--color-field);
+  box-shadow: var(--bevel-in);
+}
+
+.trackbar::-webkit-slider-thumb {
+  width: calc(var(--control-height) / 2);
+  height: calc(var(--control-height) - 4px);
+  margin-top: calc((8px - var(--control-height)) / 2);
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  background: var(--color-face);
+  box-shadow: var(--bevel-out);
+}
+
+.trackbar::-moz-range-thumb {
+  width: calc(var(--control-height) / 2);
+  height: calc(var(--control-height) - 4px);
+  border: 0;
+  border-radius: 0;
+  background: var(--color-face);
+  box-shadow: var(--bevel-out);
+}
+
+/* With nothing to show there is no thumb, and nothing to press. */
+.trackbar[aria-disabled='true'] {
+  pointer-events: none;
+}
+
+.trackbar[aria-disabled='true']::-webkit-slider-thumb {
+  visibility: hidden;
+}
+
+.trackbar[aria-disabled='true']::-moz-range-thumb {
+  visibility: hidden;
+}

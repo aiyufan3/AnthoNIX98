@@ -1,0 +1,165 @@
+/* The display of the music window: amber on black, with ghost segments behind the digits. */
+.music__display {
+  grid-area: display;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'top art' 'title title' 'bottom bottom';
+  align-content: start;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2);
+  overflow: hidden;
+  background: var(--color-display);
+  box-shadow: var(--bevel-in);
+  color: var(--color-display-lit);
+  font-family: var(--font-mono);
+  --icon-ink: var(--color-display-lit);
+  --icon-shade: var(--color-display-dim);
+}
+
+@container music (width >= 340px) {
+  .music__display {
+    grid-template-areas: 'top art' 'title art' 'bottom art';
+  }
+}
+
+/* The time, with the facts beside it, or under it when there is no room. */
+.music__top {
+  grid-area: top;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+}
+
+.music__bottom {
+  grid-area: bottom;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.music__time {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: var(--control-height);
+  padding: 0 2px;
+  border: 0;
+  background: none;
+}
+
+.music__time:focus-visible {
+  outline-offset: 1px;
+}
+
+.music__glyph {
+  display: grid;
+}
+
+.music__glyph[data-dim] {
+  --icon-ink: var(--color-display-dim);
+}
+
+.music__state {
+  width: 20px;
+  height: 16px;
+}
+
+.music__digits {
+  display: flex;
+  gap: 2px;
+}
+
+.music__digit {
+  width: 14px;
+  height: 22px;
+}
+
+.music__colon {
+  width: 6px;
+  height: 22px;
+}
+
+/* A paused time blinks, and stops within 5 seconds. */
+@media (prefers-reduced-motion: no-preference) {
+  .music__time[data-paused] .music__digits {
+    animation: music-blink 1s steps(1) 5;
+  }
+}
+
+@keyframes music-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.music__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  color: var(--color-display-soft);
+  font-size: var(--text-small);
+}
+
+.music__facts span {
+  white-space: nowrap;
+}
+
+.music__now-title {
+  grid-area: title;
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-body);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.music__now-artist {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-display-soft);
+  font-size: var(--text-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.music__lamps {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  color: var(--color-display-dim);
+  font-size: var(--text-small);
+}
+
+.music__lamp[data-lit] {
+  color: var(--color-display-lit);
+}
+
+/* The tape, for the look of it: it never moves. */
+.music__cassette {
+  grid-area: art;
+  align-self: start;
+  width: 64px;
+  height: 64px;
+  --icon-ink: var(--color-display-soft);
+  --icon-face: var(--color-display);
+  --icon-paper: var(--color-display-dim);
+  --icon-red: var(--color-display-lit);
+}
+
+/* A maximised window: the display fills its column, with everything in it twice the size, in whole pixels. */
+@container deck (width >= 1000px) and (height >= 480px) {
+  .music__display {
+    align-content: center;
+  }
+
+  .music__display > * {
+    zoom: 2;
+  }
+}

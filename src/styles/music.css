@@ -1,24 +1,24 @@
+/*
+ * The music window: a grey deck over the player that makes the sound. The player stays rendered under the deck, which
+ * is opaque where it lies, so nothing of it is seen. Three layouts by the window's own width: stacked under 340 pixels,
+ * one column to 719, and two columns from 720. The deck scrolls when the window is too small for it.
+ */
 .music {
-  display: grid;
-  gap: var(--space-2);
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  min-height: var(--player-size);
+  container: music / inline-size;
 }
 
-/* YouTube asks for at least 200 by 200 pixels. */
-.music__screen {
-  display: grid;
-  place-items: center;
-  min-height: 200px;
-  max-height: max(200px, 55dvh);
-  aspect-ratio: 16 / 9;
-  padding: var(--space-3);
-  background: var(--color-terminal);
-  box-shadow: var(--bevel-in);
-  color: var(--color-on-terminal);
-  text-align: center;
-}
-
-.music__screen:has(.music__player) {
-  padding: 0;
+.music__engine {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: var(--player-size);
+  height: var(--player-size);
+  pointer-events: none;
 }
 
 .music__player {
@@ -28,49 +28,187 @@
   border: 0;
 }
 
+.music__deck {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(5, max-content);
+  grid-template-areas: 'display' 'seek' 'keys' 'songs' 'bar';
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: var(--space-2);
+  height: 100%;
+  overflow: auto;
+  background: var(--color-face);
+  container: deck / size;
+}
+
+@container music (width >= 340px) {
+  .music__deck {
+    grid-template-rows:
+      max-content max-content max-content minmax(calc(var(--control-height) * 3), 1fr)
+      max-content;
+    align-content: normal;
+  }
+}
+
+@container music (width >= 720px) {
+  .music__deck {
+    grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr);
+    grid-template-rows: minmax(max-content, 1fr) max-content max-content;
+    grid-template-areas: 'display songs' 'seek songs' 'keys bar';
+  }
+
+  /* The list fills the height of its column and scrolls inside, without making the rows beside it taller. */
+  .music__songs {
+    contain: size;
+  }
+}
+
+.music__seek {
+  grid-area: seek;
+  display: flex;
+  align-items: center;
+}
+
+.music__keys {
+  grid-area: keys;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.music__key {
+  display: grid;
+  place-items: center;
+  min-width: max(32px, var(--control-height));
+  height: var(--control-height);
+  padding: 0;
+  --icon-ink: var(--color-text);
+}
+
+.music__sign {
+  width: 10px;
+  height: 8px;
+}
+
+@media (width < 640px), (pointer: coarse) {
+  .music__sign {
+    width: 20px;
+    height: 16px;
+  }
+}
+
+.music__key:active .music__sign {
+  translate: 1px 1px;
+}
+
+/* Latched, with the dither of 1998 over the sunken edge. */
+.music__key[aria-pressed='true'] {
+  background: repeating-conic-gradient(var(--color-face) 0 25%, var(--edge-lightest) 0 50%) 0 0 /
+    2px 2px;
+}
+
+.music__key[aria-disabled='true'] {
+  --icon-ink: var(--color-text-off);
+}
+
+.music__key[aria-disabled='true'] .music__sign {
+  filter: drop-shadow(1px 1px 0 var(--edge-lightest));
+}
+
+.music__key[aria-disabled='true']:hover {
+  background: var(--color-face);
+}
+
+.music__key[aria-disabled='true']:active {
+  box-shadow: var(--bevel-out);
+}
+
+.music__key[aria-disabled='true']:active .music__sign {
+  translate: none;
+}
+
+.music__rule {
+  align-self: stretch;
+  width: 2px;
+  margin: 0 var(--space-1);
+  background: var(--edge-mid);
+  box-shadow: 1px 0 var(--edge-lightest);
+}
+
+/* On the narrowest phones the six keys and the rule still share one row. */
+@container music (width < 340px) {
+  .music__keys {
+    gap: 2px;
+  }
+
+  .music__rule {
+    margin: 0 2px;
+  }
+}
+
+.music__loud {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.music__volume {
+  flex: 1 1 96px;
+  min-width: 96px;
+}
+
+.music__bar {
+  grid-area: bar;
+  display: flex;
+  gap: var(--space-1);
+}
+
 .music__status {
-  min-height: 1.45em;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 2px var(--space-2);
+  overflow: hidden;
+  box-shadow: var(--bevel-thin);
+  font-size: var(--text-small);
+  line-height: calc(var(--control-height) - 4px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.music__info {
+  flex: none;
+}
+
+.music__about {
+  grid-column: 1 / -1;
+}
+
+.music__about p {
   margin: 0;
   font-size: var(--text-small);
 }
 
-.music__list {
-  margin: 0;
-  padding: 2px;
-  list-style: none;
-  background: var(--color-field);
-  box-shadow: var(--bevel-in);
-}
+@media (forced-colors: active) {
+  .music__display,
+  .music__songs,
+  .music__key,
+  .music__status {
+    border: 1px solid CanvasText;
+  }
 
-.music__track {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  width: 100%;
-  min-height: var(--control-height);
-  padding: var(--space-1) var(--space-2);
-  border: 0;
-  background: none;
-  text-align: left;
-}
+  .music__display,
+  .music__key {
+    --icon-ink: currentcolor;
+  }
 
-.music__track[aria-current='true'] {
-  background: var(--color-select);
-  color: var(--color-on-select);
-}
-
-.music__track > span:first-child {
-  min-width: 0;
-}
-
-/* A long title wraps; the name of the artist stays on one line. */
-.music__artist {
-  flex: none;
-  color: inherit;
-  opacity: 0.75;
-  white-space: nowrap;
-}
-
-.music__note {
-  margin: 0;
+  .music__display {
+    --icon-shade: Canvas;
+  }
 }

@@ -1,6 +1,7 @@
 import type { WindowModule } from '../shell/app.ts';
 import { el } from '../ui/element.ts';
 import { createGauge } from '../ui/gauge.ts';
+import { createTrackbar } from '../ui/trackbar.ts';
 
 const group = (title: string, ...children: Node[]) =>
   el('fieldset', { class: 'group' }, el('legend', {}, title), ...children);
@@ -23,6 +24,10 @@ export const mount: WindowModule['mount'] = (body) => {
   pressed.addEventListener('click', () =>
     pressed.setAttribute('aria-pressed', String(pressed.getAttribute('aria-pressed') !== 'true')),
   );
+  const level = createTrackbar('Sample level', { min: 0, max: 100, step: 5 });
+  const showLevel = (value: number) => level.show(value, 100, `${value} percent`);
+  showLevel(40);
+  level.element.addEventListener('input', () => showLevel(level.element.valueAsNumber));
 
   body.append(
     group(
@@ -52,6 +57,7 @@ export const mount: WindowModule['mount'] = (body) => {
       choice('radio', 'Tile', true),
       choice('radio', 'Centre'),
     ),
+    group('Trackbar', level.element),
     el('div', { class: 'well prose' }, el('small', {}, 'A sunken panel for longer text.')),
   );
 };
