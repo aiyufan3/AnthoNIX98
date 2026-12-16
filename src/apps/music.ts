@@ -99,6 +99,8 @@ export const mount: WindowModule['mount'] = (body, { signal }) => {
       if (!player || event.origin !== PLAYER_ORIGIN || event.source !== player.contentWindow)
         return;
       const news = readPlayerMessage(event.data, ids);
+      // A new song, or an error, means nothing is known to be playing until the player says so again.
+      if ((news.video && news.video !== inPlayer) || news.error !== undefined) state = -1;
       if (news.video) inPlayer = news.video;
       if (news.state !== undefined) state = news.state;
       // A song that cannot play is skipped by the player, so the list follows only what really plays.
