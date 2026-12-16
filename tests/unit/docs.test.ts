@@ -32,3 +32,17 @@ test('every command a document tells you to run exists', () => {
       expect(Object.keys(scripts), `${file}: ${name}`).toContain(name);
   }
 });
+
+test('the example window in README.md is the one the browser tests open', () => {
+  const block =
+    /^ {3}```ts\n([\s\S]*?)^ {3}```/m.exec(readFileSync('README.md', 'utf8'))?.[1] ?? '';
+  const tested = readFileSync('tests/support/config/windows/countdown.ts', 'utf8');
+  expect(block.replace(/^ {3}/gm, '')).toBe(tested.replace('../../../../src/', '../src/'));
+});
+
+test('README.md names every icon, colour letter and file of the interface', async () => {
+  const { ICONS } = await import('../../src/icons/pixel.ts');
+  const text = readFileSync('README.md', 'utf8');
+  for (const name of [...Object.keys(ICONS), 'copyButton', 'createGauge', 'windows.config.ts'])
+    expect(text, name).toContain(`\`${name}`);
+});

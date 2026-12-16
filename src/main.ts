@@ -1,4 +1,4 @@
-import { run } from './session/run.ts';
+import { el } from './ui/element.ts';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/desktop.css';
@@ -9,4 +9,9 @@ import './styles/session.css';
 import './styles/assistant.css';
 
 const root = document.querySelector<HTMLElement>('#desktop');
-if (root) void run(root);
+// Loaded like this so that a mistake in a configuration file is shown on the page, and not only in the console.
+import('./session/run.ts')
+  .then(({ run }) => root && run(root))
+  .catch((error: unknown) =>
+    document.body.replaceChildren(el('p', { class: 'broken', role: 'alert' }, String(error))),
+  );

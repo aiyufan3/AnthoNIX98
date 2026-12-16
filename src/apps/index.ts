@@ -1,49 +1,49 @@
 import { site } from '../../site.config.ts';
-import type { App } from '../shell/app.ts';
+import { defineWindow } from '../shell/app.ts';
 
-/** Every window. To add one: a line here, and a module that exports `mount`. */
-export const apps: readonly App[] = [
-  {
+/** The windows that come with the desktop. windows.config.ts says which of them are shown, and in which order. */
+export const builtIn = {
+  about: defineWindow({
     id: 'about',
     title: 'About',
     icon: 'computer',
     size: { width: 420, height: 300 },
     openAtStart: true,
     load: () => import('./about.ts'),
-  },
-  {
+  }),
+  terminal: defineWindow({
     id: 'terminal',
     title: 'Terminal',
     icon: 'terminal',
     size: { width: 560, height: 340 },
     load: () => import('./terminal.ts'),
-  },
-  {
+  }),
+  assistant: defineWindow({
     id: 'assistant',
     title: site.assistant.title,
     icon: 'speech',
     size: { width: 480, height: 440 },
     load: () => import('./assistant.ts'),
-  },
-  {
+  }),
+  controls: defineWindow({
     id: 'controls',
     title: 'Control Sampler',
     icon: 'sliders',
     size: { width: 460, height: 420 },
     load: () => import('./controls.ts'),
-  },
-  {
+  }),
+  archive: defineWindow({
     id: 'archive',
     title: 'Archive',
     icon: 'drawers',
     size: { width: 460, height: 420 },
     load: () => import('./archive.ts'),
-  },
-  {
+  }),
+  story: defineWindow({
     id: 'story',
     title: 'Story',
     icon: 'book',
     size: { width: 460, height: 420 },
     load: () => import('./story.ts'),
-  },
-];
+  }),
+};

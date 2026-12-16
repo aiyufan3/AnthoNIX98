@@ -1,5 +1,8 @@
 import { cost, mostTokens } from './money.ts';
-import { ANSWER_TIMEOUT_MS, ANSWER_TOKENS, MODEL, TEMPERATURE } from './settings.ts';
+import { config } from '../proxy.config.ts';
+import { ANSWER_TIMEOUT_MS } from './settings.ts';
+
+const { provider, answerLength, temperature } = config;
 
 export interface Message {
   readonly role: 'system' | 'user' | 'assistant';
@@ -8,7 +11,7 @@ export interface Message {
 
 /** The most a call can cost, before it is made. Some room is left for what the provider adds around messages. */
 export const mostItCosts = (messages: readonly Message[]) =>
-  cost(mostTokens(JSON.stringify(messages)) + 200, ANSWER_TOKENS, MODEL);
+  cost(mostTokens(JSON.stringify(messages)) + 200, answerLength, provider);
 
 export interface Outcome {
   /** The model's JSON, when it gave some. */
@@ -39,17 +42,17 @@ export async function callModel(messages: readonly Message[], key: string): Prom
   let response: Response;
   let completion: Completion | null;
   try {
-    response = await fetch(MODEL.url, {
+    response = await fetch(provider.url, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
       body: JSON.stringify({
-        model: MODEL.name,
+        ...provider.extra,
+        model: provider.model,
         messages,
-        max_tokens: ANSWER_TOKENS,
-        temperature: TEMPERATURE,
+        max_tokens: answerLength,
+        temperature,
         response_format: { type: 'json_object' },
         stream: false,
-        ...MODEL.extra,
       }),
       signal: AbortSignal.timeout(ANSWER_TIMEOUT_MS),
     });
@@ -62,7 +65,7 @@ export async function callModel(messages: readonly Message[], key: string): Prom
   }
   const { prompt_tokens: tokensIn, completion_tokens: tokensOut } = completion?.usage ?? {};
   const used =
-    isCount(tokensIn) && isCount(tokensOut) ? cost(tokensIn, tokensOut, MODEL) : undefined;
+    isCount(tokensIn) && isCount(tokensOut) ? cost(tokensIn, tokensOut, provider) : undefined;
   const value = parse(completion?.choices?.[0]?.message?.content);
   return value === undefined ? { failure: 'json', used } : { value, used };
 }

@@ -1,5 +1,5 @@
 import { lastRun, loadArchive, type Archive } from '../archive/archive.ts';
-import type { AppModule } from '../shell/app.ts';
+import type { WindowModule } from '../shell/app.ts';
 import { el } from '../ui/element.ts';
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -18,7 +18,7 @@ function stages({ repositories, links }: Archive): HTMLElement {
   );
 }
 
-export const mount: AppModule['mount'] = async (body, { signal }) => {
+export const mount: WindowModule['mount'] = async (body, { signal }) => {
   const page = el('div', { class: 'prose' }, el('p', {}, 'Looking…'));
   body.append(page);
   const archive = await loadArchive(signal);

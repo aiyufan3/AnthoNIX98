@@ -1,8 +1,8 @@
-import type { AssistantConfig } from './src/assistant/config.ts';
+import type { AssistantConfig, SiteConfig } from './src/public.ts';
 
 /**
- * Everything a fork changes to make the site its own. All of it is sent to every visitor, so nothing here is secret:
- * no keys, and no private facts.
+ * Everything you change to make the site your own. All of it is sent to every visitor, so nothing here is secret: no
+ * keys, no prompt for a model, and no private facts. Windows are in windows.config.ts, the story in story.config.ts.
  *
  * The Anthony below is an example. Only the name is borrowed from the project; the work and the tools are invented.
  */
@@ -78,42 +78,44 @@ const assistant: AssistantConfig = {
         'built',
         'dependencies',
       ],
-      text: 'The desktop is TypeScript with no runtime dependencies. Its icons and wallpaper are drawn in code. Fork it, change site.config.ts, and it is yours.',
+      text: 'The desktop is TypeScript with no runtime dependencies. Its icons and wallpaper are drawn in code. Copy it, change site.config.ts, and it is yours.',
       window: 'about',
     },
     {
       title: 'The story',
-      keywords: [
-        'true',
-        'real',
-        'fiction',
-        'arachne',
-        'spider',
-        'incident',
-        '118',
-        'element',
-        'slept',
-      ],
-      text: 'The story is fiction. No program from 1998 is crawling the web here, and nothing in it happened to anyone.',
+      keywords: ['true', 'real', 'fiction', 'night', 'shift', 'office'],
+      text: 'The story is fiction. There was no such office, and nothing in it happened to anyone.',
       window: 'story',
     },
   ],
 };
 
-export const site = {
-  name: 'AnthoNIX98',
-  /** The browser tab, search results and shared links. */
-  title: 'AnthoNIX98: a Windows 98 desktop for the web',
+const name = 'AnthoNIX98';
+
+export const site: SiteConfig = {
+  name,
+  title: `${name}: a Windows 98 desktop for the web`,
   description:
     'A Windows 98 desktop in your browser, with draggable windows, a terminal and an AI persona assistant.',
-  /** Show the start-up screen. Without it the desktop opens straight away. */
+  icon: 'floppy',
+  /** For example { desktop: '#3a6ea5', 'desktop-deep': '#2f5c8c' }. The editor lists every name. */
+  theme: {},
+  /** Also { kind: 'plain' }, or { kind: 'picture', file: 'sea.png', fit: 'fill' } for a picture in public/. */
+  wallpaper: {
+    kind: 'tile',
+    scale: 3,
+    pixels: `
+      ...dd...
+      ..d..d..
+      .d....d.
+      d......d
+      d......d
+      .d....d.
+      ..d..d..
+      ...dd...`,
+  },
   startUp: true,
-  /** A short chime when the desktop wakes. */
   chime: true,
-  /**
-   * Public repositories the weekly job reads, as owner/repository. It keeps the name, description, language and last change.
-   * With none named, it reads this repository.
-   */
-  crawl: [] as readonly string[],
+  crawl: [],
   assistant,
 };

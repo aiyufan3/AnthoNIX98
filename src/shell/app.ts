@@ -1,7 +1,7 @@
-import type { IconName } from '../icons/pixel.ts';
+import type { Icon } from '../icons/pixel.ts';
 import type { Size } from './geometry.ts';
 
-export interface AppContext {
+export interface WindowContext {
   /** Opens another window by its id. */
   readonly open: (id: string) => void;
   /** Closes this window. */
@@ -10,16 +10,43 @@ export interface AppContext {
   readonly signal: AbortSignal;
 }
 
-export interface AppModule {
-  mount(body: HTMLElement, context: AppContext): void | Promise<void>;
+export interface WindowModule {
+  /** Fills the window. It runs each time the window is opened, with an empty `body`. */
+  mount(body: HTMLElement, context: WindowContext): void | Promise<void>;
 }
 
-/** One line in src/apps/index.ts. The shell makes the shortcut, menu item, window and taskbar button. */
-export interface App {
+interface Description {
+  /** Lower-case letters, digits and dashes. Its first eight letters or digits name the program in the terminal. */
   readonly id: string;
   readonly title: string;
-  readonly icon: IconName;
+  readonly icon: Icon;
+  /** The size it opens at, in pixels. On a phone every window fills the screen. */
   readonly size: Size;
   readonly openAtStart?: boolean;
-  readonly load: () => Promise<AppModule>;
+}
+
+/** One window. With `load` in place of `mount`, its code is fetched when it is first opened. */
+export type WindowDefinition = Description &
+  (WindowModule | { readonly load: () => Promise<WindowModule> });
+
+/** Checks a window and gives it back. The desktop makes its shortcut, menu item, title bar and taskbar button. */
+export function defineWindow(definition: WindowDefinition): WindowDefinition {
+  const { id, title, size } = definition;
+  if (!/^[a-z][a-z0-9-]*$/.test(id))
+    throw new Error(`The window id "${id}" may only have lower-case letters, digits and dashes.`);
+  if (!title.trim()) throw new Error(`The window "${id}" needs a title.`);
+  if (!(size.width > 0 && size.height > 0)) throw new Error(`The window "${id}" needs a size.`);
+  return definition;
+}
+
+export const loadWindow = async (definition: WindowDefinition): Promise<WindowModule> =>
+  'load' in definition ? definition.load() : definition;
+
+export function windowsById(windows: readonly WindowDefinition[]): Map<string, WindowDefinition> {
+  const byId = new Map<string, WindowDefinition>();
+  for (const window of windows) {
+    if (byId.has(window.id)) throw new Error(`Two windows have the id "${window.id}".`);
+    byId.set(window.id, window);
+  }
+  return byId;
 }

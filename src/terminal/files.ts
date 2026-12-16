@@ -23,16 +23,11 @@ export const programName = (id: string) =>
     .slice(0, 8)
     .toUpperCase()}.EXE`;
 
-/** A copy that keeps the original wallpaper or story keeps this line. With your own in place, make it empty. */
-export const CREDIT: string =
-  'Wallpaper and story from AnthoNIX98: https://github.com/aiyufan3/AnthoNIX98';
-
 export const drive = (appIds: readonly string[]): Folder => ({
   'README.TXT': `${site.name}\n${site.description}\n\nType HELP for the commands, or DIR PROGRAMS to see what can be started.`,
-  'LICENSE.TXT': `The code is under the MIT License.${
-    CREDIT &&
-    `\n\n${CREDIT}\nThey are not under that licence. A non-commercial copy may keep them, unchanged, with this credit.`
-  }`,
-  STORY: { 'FICTION.TXT': story.label, ...story.files },
+  'LICENSE.TXT': 'The code of this desktop is under the MIT License.',
+  ...(Object.keys(story.files).length && {
+    STORY: { 'FICTION.TXT': story.label, ...story.files },
+  }),
   PROGRAMS: Object.fromEntries(appIds.map((id) => [programName(id), { opens: id }])),
 });

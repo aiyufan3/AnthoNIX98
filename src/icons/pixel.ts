@@ -1,4 +1,4 @@
-/** Icons drawn for this project as 16 by 16 grids, one letter per pixel. */
+/** What each letter of a drawing stands for. A dot is see-through. */
 const PALETTE: Readonly<Record<string, string>> = {
   k: '--icon-ink',
   w: '--icon-paper',
@@ -8,25 +8,44 @@ const PALETTE: Readonly<Record<string, string>> = {
   r: '--icon-red',
   b: '--icon-blue',
   n: '--icon-green',
+  d: '--color-desktop-deep',
 };
 
+/** Drawn for this project, 16 by 16, one letter per pixel. */
 export const ICONS = {
-  spider: `
+  floppy: `
 ................
-.k............k.
-..k..k....k..k..
-...k..k..k..k...
-....k.kkkk.k....
-.....kkkkkk.....
-.kkkkkrkkrkkkkk.
-.....kkkkkk.....
-....kkkkkkkk....
+.kkkkkkkkkkkkk..
+.kbkwwwwwwwkbbk.
+.kbkwrrrrrwkbbk.
+.kbkwwwwwwwkbbk.
+.kbkwssssswkbbk.
+.kbkwwwwwwwkbbk.
+.kbbkkkkkkkbbbk.
+.kbbbbbbbbbbbbk.
+.kbbkkkkkkkkbbk.
+.kbbkggggkgkbbk.
+.kbbkggggkgkbbk.
+.kbbkggggkgkbbk.
 .kkkkkkkkkkkkkk.
-....kkkkkkkk....
-...k.kkkkkk.k...
-..k...kkkk...k..
-.k..k......k..k.
-...k........k...
+................
+................`,
+  clock: `
+................
+.....kkkkkk.....
+...kkwwwwwwkk...
+..kwwwwkwwwwwk..
+..kwwwwkwwwwwk..
+.kwwwwwkwwwwwwk.
+.kwwwwwkwwwwwwk.
+.kwwwwwkwwwwwwk.
+.kwwwwwkkkkwwwk.
+.kwwwwwwwwwwwwk.
+.kwwwwwwwwwwwwk.
+..kwwwwwwwwwwk..
+..kwwwwwwwwwwk..
+...kkwwwwwwkk...
+.....kkkkkk.....
 ................`,
   computer: `
 ................
@@ -151,36 +170,57 @@ kwwwwwwwwwwwwwwk
 
 export type IconName = keyof typeof ICONS;
 
-/** The grid as one SVG path per colour. */
-export function iconPaths(name: IconName): Map<string, string> {
-  const paths = new Map<string, string>();
-  ICONS[name]
-    .trim()
-    .split('\n')
-    .forEach((row, y) =>
-      [...row].forEach((letter, x) => {
-        if (letter === '.') return;
-        const colour = PALETTE[letter];
-        if (!colour) throw new Error(`${name} uses an unknown colour: ${letter}`);
-        paths.set(colour, `${paths.get(colour) ?? ''}M${x} ${y}h1v1h-1z`);
-      }),
-    );
-  return paths;
-}
+/** One of the icons above by its name, or your own drawing of 16 lines with 16 letters. */
+export type Icon = IconName | { readonly pixels: string };
 
 const SVG = 'http://www.w3.org/2000/svg';
 
-export function pixelIcon(name: IconName): SVGSVGElement {
+/** A drawing as rows of letters. Every row has to be as long as the first. */
+export function readPixels(pixels: string): string[] {
+  const rows = pixels
+    .trim()
+    .split('\n')
+    .map((row) => row.trim());
+  if (!rows[0] || rows.some((row) => row.length !== rows[0]?.length))
+    throw new Error(
+      `Every line of a drawing needs the same number of letters:\n${rows.join('\n')}`,
+    );
+  return rows;
+}
+
+/** A drawing as one path for each colour. */
+export function pixelPaths(rows: readonly string[]): Map<string, string> {
+  const paths = new Map<string, string>();
+  rows.forEach((row, y) =>
+    [...row].forEach((letter, x) => {
+      if (letter === '.') return;
+      const colour = PALETTE[letter];
+      if (!colour) throw new Error(`A drawing uses the letter "${letter}", which has no colour.`);
+      paths.set(colour, `${paths.get(colour) ?? ''}M${x} ${y}h1v1h-1z`);
+    }),
+  );
+  return paths;
+}
+
+export function drawPixels(pixels: string) {
+  const rows = readPixels(pixels);
+  const paths = [...pixelPaths(rows)].map(([colour, d]) => {
+    const path = document.createElementNS(SVG, 'path');
+    path.setAttribute('d', d);
+    path.style.fill = `var(${colour})`;
+    return path;
+  });
+  return { width: rows[0]?.length ?? 0, height: rows.length, paths };
+}
+
+export function pixelIcon(icon: Icon): SVGSVGElement {
+  const { width, height, paths } = drawPixels(typeof icon === 'string' ? ICONS[icon] : icon.pixels);
+  if (width !== 16 || height !== 16) throw new Error('An icon is 16 lines with 16 letters each.');
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('class', 'pixel-icon');
   svg.setAttribute('viewBox', '0 0 16 16');
   svg.setAttribute('shape-rendering', 'crispEdges');
   svg.setAttribute('aria-hidden', 'true');
-  for (const [colour, d] of iconPaths(name)) {
-    const path = document.createElementNS(SVG, 'path');
-    path.setAttribute('d', d);
-    path.style.fill = `var(${colour})`;
-    svg.append(path);
-  }
+  svg.append(...paths);
   return svg;
 }

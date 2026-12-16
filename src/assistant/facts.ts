@@ -103,7 +103,12 @@ export function findFact(
     const inText = stems(fact.text).filter((word) => about.includes(word)).length;
     const score = covered + share + Math.min(inText, 5) / 100;
     // Half is enough when the fact is named. A keyword is a common word, so it has to outweigh the rest.
-    const enough = byTitle || matched ? share >= ENOUGH : share > ENOUGH;
+    // A repository can be called anything, "core" for one, so nothing else may be asked along with its name.
+    const enough = fact.found
+      ? byTitle && !missed
+      : byTitle || matched
+        ? share >= ENOUGH
+        : share > ENOUGH;
     if (covered && enough && score > (best?.score ?? 0)) best = { fact, score };
   }
   return best ? { fact: best.fact } : {};

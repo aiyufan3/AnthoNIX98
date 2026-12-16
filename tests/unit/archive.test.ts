@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { crawl, keep } from '../../scripts/crawl.ts';
+import { crawl, keep, readFromGitHub } from '../../scripts/crawl.ts';
 import { EMPTY, lastRun, readArchive, type Archive } from '../../src/archive/archive.ts';
 import { linksBetween, termsOf } from '../../src/archive/digest.ts';
 import { published } from '../../scripts/published.ts';
@@ -118,6 +118,11 @@ test('the archive that is online comes back, and an outage never passes for an e
   expect(
     await read(() => Response.json({ ...pages, build_type: 'legacy' }), status(404)),
   ).toBeUndefined();
+  // One failure is not an outage.
+  let failures = 1;
+  expect(await read(on, () => (failures-- ? status(503)() : Response.json(archive)))).toEqual(
+    archive,
+  );
   await expect(read(on, status(503))).rejects.toThrow('archive.json: 503');
   await expect(read(on, () => new Response('<html>'))).rejects.toThrow();
   await expect(read(status(500), status(404))).rejects.toThrow('pages: 500');
@@ -145,6 +150,14 @@ test('repositories with the same name keep their own words, and are told apart',
     between: [a, b],
   } of archive.links)
     expect(a.toLowerCase()).not.toBe(b.toLowerCase());
+});
+
+test('GitHub saying there is nothing to see is an answer, and anything else that fails is not', async () => {
+  const read = (code: number) =>
+    readFromGitHub('someone/lamp', async () => Response.json({ name: 'lamp' }, { status: code }));
+  for (const code of [404, 410, 451]) expect(await read(code)).toBeUndefined();
+  for (const code of [401, 403, 429, 500, 503]) await expect(read(code)).rejects.toThrow();
+  expect(await read(200)).toEqual({ name: 'lamp' });
 });
 
 test('only plain owner/repository names are ever asked for', async () => {
@@ -216,7 +229,11 @@ test('the assistant can speak about what was found, but its own facts win', asyn
   expect(named).toMatchObject({ from: 'facts', sources: ['quillwort'] });
   expect(named.text).toBe('Grows marsh plants. Mostly Go. Last changed on 2026-12-10.');
   // Words from its description are common ones, so they are no reason to bring it up.
-  for (const question of ['Do plants like the marsh?', 'Do you know Go?', 'What grows?'])
+  for (const question of [
+    'Do plants like the marsh?',
+    'Do you know Go?',
+    'What quillwort costs least?',
+  ])
     expect(answerLocally(question, [], config).sources, question).not.toContain('quillwort');
   // The proxy has never heard of it, so it is not asked.
   const ask = vi.fn(async () => Response.json({ text: 'x', sources: [] }));

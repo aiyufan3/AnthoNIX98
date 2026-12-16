@@ -1,9 +1,9 @@
-import { pixelIcon, type IconName } from '../icons/pixel.ts';
+import { pixelIcon, type Icon } from '../icons/pixel.ts';
 import { el } from './element.ts';
 
 export interface MenuEntry {
   readonly label: string;
-  readonly icon?: IconName;
+  readonly icon?: Icon;
   readonly run: () => void;
 }
 

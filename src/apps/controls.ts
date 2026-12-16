@@ -1,4 +1,4 @@
-import type { AppModule } from '../shell/app.ts';
+import type { WindowModule } from '../shell/app.ts';
 import { el } from '../ui/element.ts';
 import { createGauge } from '../ui/gauge.ts';
 
@@ -9,7 +9,7 @@ const choice = (type: 'checkbox' | 'radio', label: string, checked = false) =>
   el('label', { class: 'choice' }, el('input', { type, name: `sample-${type}`, checked }), label);
 
 /** Every shared control in one place, to look at and to copy from. */
-export const mount: AppModule['mount'] = (body) => {
+export const mount: WindowModule['mount'] = (body) => {
   const gauge = createGauge('Sample progress');
   let value = 40;
   gauge.set(value);

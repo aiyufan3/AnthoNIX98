@@ -1,13 +1,15 @@
 import { site } from '../../site.config.ts';
 import { story } from '../../story.config.ts';
-import { apps } from '../apps/index.ts';
+import { windows } from '../../windows.config.ts';
 import { createDesktop } from '../shell/desktop.ts';
+import { applyTheme } from '../shell/theme.ts';
 import { playChime } from './chime.ts';
 import { askShutDown, sleep, switchOff } from './shut-down.ts';
 import { startUp } from './start-up.ts';
 
 /** Runs the desktop from start-up to shut-down, for as long as the page is open. Every round starts afresh. */
 export async function run(root: HTMLElement): Promise<void> {
+  applyTheme(site.theme);
   // A link ending in ?wake goes straight to the desktop.
   const direct = new URLSearchParams(location.search).has('wake');
   for (let first = true; ; first = false) {
@@ -21,7 +23,7 @@ export async function run(root: HTMLElement): Promise<void> {
         const chosen = await askShutDown(site.name);
         if (chosen) resolve(chosen);
       };
-      createDesktop(root, site.name, apps, life.signal, [
+      createDesktop(root, site, windows, life.signal, [
         { label: 'Shut Down…', icon: 'power', run: () => void end() },
       ]);
     });
@@ -29,6 +31,6 @@ export async function run(root: HTMLElement): Promise<void> {
     root.inert = true;
     await switchOff(() => life.abort());
     root.inert = false;
-    if (choice === 'off') await sleep(story.asleep);
+    if (choice === 'off') await sleep(`${site.name} is asleep.`);
   }
 }

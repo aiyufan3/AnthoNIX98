@@ -1,14 +1,9 @@
+import type { StoryConfig } from '../config.ts';
 import { el } from '../ui/element.ts';
 import { anyPress, createScreen, reducedMotion, wait } from './screen.ts';
 
 const LINE_MS = 130;
 const RECOGNISED_MS = 900;
-
-interface StartUpText {
-  readonly wakeWord: string;
-  readonly boot: (now: Date) => readonly string[];
-  readonly recognised: string;
-}
 
 /**
  * The start-up text, then a wake word. Any press shows the rest of the text at once. The word is for fun: Enter or
@@ -16,7 +11,7 @@ interface StartUpText {
  */
 export async function startUp(
   site: { readonly name: string; readonly description: string },
-  text: StartUpText,
+  text: Pick<StoryConfig, 'wakeWord' | 'boot' | 'recognised'>,
 ): Promise<void> {
   const life = new AbortController();
   const { element, text: output } = createScreen('Starting', life.signal);
@@ -24,12 +19,11 @@ export async function startUp(
     el('h1', { class: 'screen__title' }, site.name),
     el('p', { class: 'screen__note' }, site.description),
   );
-  const lines = text.boot(new Date());
 
   const skip = new AbortController();
   void anyPress(skip.signal).then(() => skip.abort());
   if (reducedMotion()) skip.abort();
-  for (const line of lines) {
+  for (const line of text.boot) {
     output.textContent += `${line}\n`;
     await wait(LINE_MS, skip.signal);
   }
@@ -71,7 +65,7 @@ export async function startUp(
       resolve();
     }),
   );
-  if (input.value.trim().toLowerCase() === text.wakeWord) {
+  if (input.value.trim().toLowerCase() === text.wakeWord.toLowerCase()) {
     form.replaceWith(el('p', { class: 'screen__note', role: 'status' }, text.recognised));
     const pressed = new AbortController();
     void anyPress(pressed.signal).then(() => pressed.abort());

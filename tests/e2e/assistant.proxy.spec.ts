@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { site } from '../../site.config.ts';
+import { site } from '../support/config/site.config.ts';
 import { answerLocally } from '../../src/assistant/answer.ts';
 import { proxyUrl } from '../../playwright.config.ts';
 import { completion, startProxy } from '../support/worker.ts';

@@ -74,3 +74,16 @@ test('actions are pinned to a commit, and no token is written down', () => {
     expect(text, name).not.toMatch(/secrets\.(?!GITHUB_TOKEN)/);
   }
 });
+
+test('a publish brings back the archive that is online before anything else touches it', () => {
+  const steps = workflows.find(({ name }) => name === 'publish.yml')?.text ?? '';
+  const order = [
+    'node scripts/published.ts',
+    'node scripts/crawl.ts',
+    'upload-artifact@',
+    'deploy-pages@',
+  ];
+  const places = order.map((step) => steps.indexOf(step));
+  expect(places).not.toContain(-1);
+  expect(places).toEqual([...places].sort((a, b) => a - b));
+});

@@ -103,3 +103,35 @@ test('lint refuses proxy imports and innerHTML in site code', async () => {
     'no-restricted-syntax',
   ]);
 });
+
+test('lint keeps your own files on the stable interface, and keys out of every setting', async () => {
+  const rules = async (code: string, filePath: string) => {
+    const [result] = await new ESLint().lintText(code, { filePath });
+    return result?.messages.map((message) => message.ruleId);
+  };
+  const el = (from: string) => `import { el } from '${from}';\nel('p');\n`;
+  expect(await rules(el('../src/public.ts'), 'windows/a.ts')).toEqual([]);
+  expect(await rules(el('../src/ui/element.ts'), 'windows/a.ts')).toEqual([
+    'no-restricted-imports',
+  ]);
+  expect(await rules(el('../proxy/src/prompts.ts'), 'windows/a.ts')).toContain(
+    'no-restricted-imports',
+  );
+  for (const file of ['site.config.ts', 'proxy/proxy.config.ts'])
+    for (const field of [
+      'apiKey',
+      'token',
+      'apiToken',
+      'clientSecret',
+      'prompt',
+      'system',
+      'instructions',
+      "'x-api-key'",
+      "'system_prompt'",
+    ])
+      expect(await rules(`export const a = { b: { ${field}: 'x' } };\n`, file), field).toEqual([
+        'no-restricted-syntax',
+      ]);
+  const fine = `export const a = { keywords: ['x'], max_completion_tokens: 5 };\n`;
+  expect(await rules(fine, 'proxy/proxy.config.ts')).toEqual([]);
+});

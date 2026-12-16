@@ -2,13 +2,15 @@ import { defineConfig } from '@playwright/test';
 
 // Another port when this one is taken: E2E_PORT=5198 npm run check
 const port = Number(process.env.E2E_PORT ?? 4198);
-const url = `http://127.0.0.1:${port}/AnthoNIX98/`;
-const withProxy = `http://127.0.0.1:${port + 1}/AnthoNIX98/`;
+const at = (offset: number) => `http://127.0.0.1:${port + offset}/AnthoNIX98/`;
+/** The example site, the same with a proxy, and the site of this repository as it is published. */
+const [url, withProxy, published] = [at(0), at(1), at(3)];
 /** Where the tests put a proxy: a pretend one in the browser, or the real worker. */
 export const proxyUrl = `http://127.0.0.1:${port + 2}`;
-const serve = (at: number, dir: string) =>
-  `npx vite preview --base /AnthoNIX98/ --outDir ${dir} --host 127.0.0.1 --port ${at} --strictPort --bypass-lock`;
-const PROXY_SITE = 'test-results/site-with-proxy';
+const serve = (on: number, dir: string) =>
+  `npx vite preview --base /AnthoNIX98/ --outDir ${dir} --host 127.0.0.1 --port ${on} --strictPort --bypass-lock`;
+const build = (dir: string, on: number) =>
+  `npx vite build --logLevel warn --outDir ${dir} && ${serve(on, dir)}`;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -21,12 +23,12 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop',
-      testIgnore: ['**/*.mobile.spec.ts', '**/*.proxy.spec.ts'],
+      testIgnore: ['**/*.{mobile,proxy,published}.spec.ts'],
       use: { viewport: { width: 1280, height: 800 } },
     },
     {
       name: 'mobile',
-      testIgnore: ['**/*.desktop.spec.ts', '**/*.proxy.spec.ts'],
+      testIgnore: ['**/*.{desktop,proxy,published}.spec.ts'],
       use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
     },
     {
@@ -35,14 +37,25 @@ export default defineConfig({
       testMatch: '**/*.proxy.spec.ts',
       use: { viewport: { width: 1280, height: 800 }, baseURL: withProxy },
     },
+    {
+      name: 'published',
+      testMatch: '**/*.published.spec.ts',
+      use: { viewport: { width: 1280, height: 800 }, baseURL: published },
+    },
   ],
   webServer: [
-    { command: serve(port, 'dist'), url, reuseExistingServer: false },
     {
-      command: `npx vite build --logLevel warn --outDir ${PROXY_SITE} && ${serve(port + 1, PROXY_SITE)}`,
-      env: { VITE_ASSISTANT_PROXY: proxyUrl },
+      command: build('test-results/site', port),
+      env: { EXAMPLE_SITE: 'yes', VITE_ASSISTANT_PROXY: '' },
+      url,
+      reuseExistingServer: false,
+    },
+    {
+      command: build('test-results/site-with-proxy', port + 1),
+      env: { EXAMPLE_SITE: 'yes', VITE_ASSISTANT_PROXY: proxyUrl },
       url: withProxy,
       reuseExistingServer: false,
     },
+    { command: serve(port + 3, 'dist'), url: published, reuseExistingServer: false },
   ],
 });

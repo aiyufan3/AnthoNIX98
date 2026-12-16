@@ -1,7 +1,7 @@
 import { pixelIcon } from '../icons/pixel.ts';
 import { el } from '../ui/element.ts';
 import { createMenu } from '../ui/menu.ts';
-import type { App } from './app.ts';
+import type { WindowDefinition } from './app.ts';
 import { onDrag } from './drag.ts';
 import type { Rect, Size } from './geometry.ts';
 import {
@@ -29,7 +29,7 @@ const place = (node: HTMLElement, { x, y }: { x: number; y: number }) => {
  * a drag from the background draws a selection box. A tap opens. Arrow keys move between icons and Enter opens.
  */
 export function createShortcuts(
-  apps: readonly App[],
+  apps: readonly WindowDefinition[],
   open: (id: string) => void,
   release: () => void,
   size: () => Size,

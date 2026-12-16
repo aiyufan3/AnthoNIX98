@@ -36,7 +36,7 @@ test.each([
   ['how was the desktop made', 'This desktop'],
   ['Is the story true?', 'The story'],
   ['Is the story real', 'The story'],
-  ['what is ARACHNE', 'The story'],
+  ['what is the night shift', 'The story'],
   ['hello', GREETING],
   ['What can you do?', GREETING],
   ['How old is Anthony?', UNKNOWN],
@@ -107,12 +107,12 @@ test('remembers what was asked', () => {
 });
 
 test('site.config.ts answers its own suggestions, and every window it names exists', async () => {
-  const { apps } = await import('../../src/apps/index.ts');
+  const { windows } = await import('../../windows.config.ts');
   const { facts, suggestions, names } = site.assistant;
   expect(names.length).toBeGreaterThan(0);
   for (const question of suggestions)
     expect(findFact(question, site.assistant).fact, question).toBeDefined();
-  for (const { window } of facts) if (window) expect(apps.map(({ id }) => id)).toContain(window);
+  for (const { window } of facts) if (window) expect(windows.map(({ id }) => id)).toContain(window);
   expect(new Set(facts.map(({ title }) => title)).size).toBe(facts.length);
 });
 

@@ -44,7 +44,7 @@ function denylist(): Rule[] {
 }
 
 /** A fork's own contact details belong here. The repository itself is scanned in strict mode, and has none. */
-const OWN_DETAILS = 'site.config.ts';
+const OWN_DETAILS = /^(?:site|story|windows)\.config\.ts$|^windows\//;
 
 const readStrict = () => (env.SCAN_IDENTITY || gitConfig('scan.identity')) === 'strict';
 
@@ -71,7 +71,7 @@ function scanFile(prefix: string, path: string, data: Buffer, assets: Asset[], d
         .filter((rule) => rule.pattern.test(data.toString('latin1')))
         .map((rule) => ({ where, rule: rule.name }))
     : scanText(where, data.toString('utf8'), denied);
-  const own = path === OWN_DETAILS && !readStrict();
+  const own = OWN_DETAILS.test(path) && !readStrict();
   const kept = own ? content.filter(({ rule }) => !rule.startsWith('personal:')) : content;
   return [...named, ...media, ...kept];
 }

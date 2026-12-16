@@ -2,16 +2,18 @@
 
 **A Windows 98 desktop for your own website: a retro OS in the browser, with an AI persona assistant that answers questions about you.**
 
-[![check](https://github.com/aiyufan3/AnthoNIX98/actions/workflows/check.yml/badge.svg)](https://github.com/aiyufan3/AnthoNIX98/actions/workflows/check.yml) [![Code: MIT](https://img.shields.io/badge/code-MIT-000080)](#licence)
+**[▶ Open the live demo](https://aiyufan3.github.io/AnthoNIX98/)**
 
-[![A Windows 98 style desktop with a terminal and the assistant open](docs/screenshot.png)](#make-your-own-in-three-steps)
+[![check](https://github.com/aiyufan3/AnthoNIX98/actions/workflows/check.yml/badge.svg)](https://github.com/aiyufan3/AnthoNIX98/actions/workflows/check.yml) [![Live demo](https://img.shields.io/badge/demo-live-008080)](https://aiyufan3.github.io/AnthoNIX98/) [![Code: MIT](https://img.shields.io/badge/code-MIT-000080)](#licence)
 
-Static, written in TypeScript, with zero runtime dependencies. The code is [MIT](LICENSE). The names, logo, wallpaper and story [have their own terms](#the-artwork).
+[![A Windows 98 style desktop with a terminal and the assistant open](docs/screenshot.png)](https://aiyufan3.github.io/AnthoNIX98/)
+
+Two things, done well: a desktop for the browser, and an assistant in it that speaks about you. Static, written in TypeScript, with zero runtime dependencies. The code is [MIT](#licence).
 
 ## Make your own in three steps
 
 1. **Copy it.** Press **Use this template** → **Create a new repository** at the top of this page, and make it **Public**: free accounts can only publish public ones. A fork works too: open its **Actions** tab once and turn workflows on.
-2. **Change one file.** Edit [`site.config.ts`](site.config.ts) right on GitHub: the name, and the facts the assistant may use.
+2. **Change one file.** Edit [`site.config.ts`](site.config.ts) right on GitHub: the name, and the facts the assistant may use. The name alone is enough to start.
 3. **Publish it.** Go to **Settings → Pages** and set **Source** to **GitHub Actions**. Then open **Actions → pages → Run workflow**.
 
 A few minutes later your desktop is at `https://<you>.github.io/<repository>/`, and links to it show a picture of your own desktop. Every later change to `main` publishes itself.
@@ -23,7 +25,8 @@ A few minutes later your desktop is at `https://<you>.github.io/<repository>/`, 
 - **A weekly archive.** A job on GitHub reads the public repositories you name and finds what connects them by counting words. The assistant can tell visitors about each one by name. No model, no key, and the site shows when it last ran.
 - **A terminal.** `DIR`, `CD`, `TYPE`, `START`, `ASK`, history and Tab completion.
 - **Start-up and shut-down.** A BIOS screen, a wake word, a chime and a picture that collapses to a line.
-- **Pixel icons and wallpaper drawn in code.** No image files to replace.
+- **Windows of your own.** One short file adds one, with no need to read the rest of the code: see [For developers](#for-developers).
+- **Pixel icons and wallpaper drawn in letters.** Change them in a text editor, or use your own picture.
 - **Keyboard and screen reader support**, and respect for reduced motion.
 
 ## Two ways to run the assistant
@@ -50,12 +53,24 @@ The site never needs a key or a prompt. Publishing stops if something shaped lik
 
 ## Configuration
 
-Everything is in [`site.config.ts`](site.config.ts):
+Everything that makes a copy yours is in these files. An update never has a reason to touch them.
+
+| File                                             | Holds                                                                    |
+| ------------------------------------------------ | ------------------------------------------------------------------------ |
+| [`site.config.ts`](site.config.ts)               | Name, texts, colours, wallpaper, the assistant and its facts, your proxy |
+| [`windows.config.ts`](windows.config.ts)         | Which windows there are, and in which order                              |
+| [`story.config.ts`](story.config.ts)             | The start-up screen and the little fiction in the Story window           |
+| [`proxy/proxy.config.ts`](proxy/proxy.config.ts) | Which model and provider your proxy asks, its prices and limits          |
+
+The settings in `site.config.ts`:
 
 | Setting                                | What it does                                                                                                                |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `name`                                 | The name on the start-up screen and in the Start menu                                                                       |
 | `title`, `description`                 | The browser tab, search results and shared links                                                                            |
+| `icon`                                 | The picture on the Start button: the name of a built-in icon, or your own drawing                                           |
+| `theme`                                | Colours to change, such as `{ desktop: '#3a6ea5' }`                                                                         |
+| `wallpaper`                            | A plain colour, a pattern drawn in letters, or a picture in `public/`                                                       |
 | `startUp`, `chime`                     | Turn the start-up screen and the sound on or off                                                                            |
 | `crawl`                                | Public repositories the weekly job reads. It keeps their name, description, language and last change. Empty means this one. |
 | `assistant.title`, `names`, `greeting` | Who the assistant speaks about                                                                                              |
@@ -63,9 +78,94 @@ Everything is in [`site.config.ts`](site.config.ts):
 | `assistant.suggestions`                | The questions offered as buttons                                                                                            |
 | `assistant.proxy`                      | The address of your proxy, or empty                                                                                         |
 
-The whole file is sent to every visitor, so keep secrets out of it. The Anthony in it is an example with an invented life.
+These files are public, and all but the last are sent to every visitor. Keys and the prompt for a model have no place in any of them: they are [secrets of your proxy](docs/proxy.md#your-own-voice-and-facts), and the checks refuse a setting made for one. The Anthony in the example has an invented life, and the story is invented too.
 
-The fiction around the desktop is in [`story.config.ts`](story.config.ts). You may keep it [on a few conditions](#the-artwork), or write your own. To add a window, see [AGENTS.md](AGENTS.md#adding-a-window).
+A picture or sound that you add has to be listed with its origin, or the checks refuse it:
+
+```bash
+npm run asset -- public/sea.png "My own photo" "All rights reserved"
+```
+
+## For developers
+
+Your own code goes into `windows/` and leans on one file, [`src/public.ts`](src/public.ts). What it exports is stable. Everything else in `src/` may change at any time, and the linter stops you from importing it by accident.
+
+### Add a window
+
+1. Make the file `windows/countdown.ts`:
+
+   ```ts
+   import { defineWindow, el } from '../src/public.ts';
+
+   export const countdown = defineWindow({
+     id: 'countdown',
+     title: 'Countdown',
+     icon: 'clock',
+     size: { width: 320, height: 200 },
+     mount(body, { signal, close }) {
+       const left = el('p', { role: 'timer' });
+       const show = () => {
+         const newYear = new Date(new Date().getFullYear() + 1, 0, 1);
+         const hours = Math.ceil((newYear.getTime() - Date.now()) / 3_600_000);
+         left.textContent = `${hours} hours until the new year.`;
+       };
+       show();
+       const timer = setInterval(show, 1000);
+       signal.addEventListener('abort', () => clearInterval(timer));
+
+       const done = el('button', { type: 'button', class: 'button' }, 'Close');
+       done.addEventListener('click', close);
+       body.append(el('div', { class: 'prose' }, el('h2', {}, 'Countdown'), left, done));
+     },
+   });
+   ```
+
+2. Add it to the list in `windows.config.ts`:
+
+   ```ts
+   import { builtIn, type WindowDefinition } from './src/public.ts';
+   import { countdown } from './windows/countdown.ts';
+
+   export const windows: readonly WindowDefinition[] = [
+     countdown,
+     builtIn.about,
+     builtIn.terminal,
+     builtIn.assistant,
+     builtIn.controls,
+     builtIn.archive,
+     builtIn.story,
+   ];
+   ```
+
+3. Look at it with `npm run dev`, which also names any mistake on the page. The shortcut, the Start menu item, the title bar, the taskbar button and the terminal command `START COUNTDOWN` are made for you.
+
+### The interface
+
+| In `defineWindow`             | What it is                                                                                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                          | Its own short name: lower-case letters, digits and dashes                                                                                               |
+| `title`, `size`               | The title bar, and the size it opens at                                                                                                                 |
+| `icon`                        | One of these names: `book`, `clock`, `computer`, `drawers`, `floppy`, `power`, `sliders`, `speech`, `terminal`. Or `{ pixels }`, 16 lines of 16 letters |
+| `openAtStart`                 | Open it with the desktop                                                                                                                                |
+| `mount(body, context)`        | Fills the window each time it is opened                                                                                                                 |
+| `context.signal`              | Aborted when the window closes. Give it to every listener on the page, timer and request                                                                |
+| `context.open(id)`, `close()` | Opens another window, or closes this one                                                                                                                |
+| `load` in place of `mount`    | For a large window: `load: () => import('./windows/big.ts')`, where that file exports `mount`. Its code is fetched when the window is first opened      |
+
+`src/public.ts` also gives you `el(tag, attributes, ...children)`, which builds an element and never reads markup; `copyButton(label, text)`; and `createGauge(label)`, a progress bar that gives back `{ element, set }`, where `set(40)` fills 40 percent.
+
+For looks, use these classes: `prose`, `row`, `button`, `field`, `group`, `choice` and `well`. The Control Sampler window shows each of them. In a style sheet of your own, use the variables in [`src/styles/tokens.css`](src/styles/tokens.css), and your window follows the theme.
+
+In a drawing, a dot is see-through and each letter is a colour: `k` black, `w` white, `g` light grey, `s` dark grey, `t` teal, `r` red, `b` blue, `n` green, `d` the deeper desktop colour.
+
+### What is stable
+
+| Stable                                                            | Internal                                                |
+| ----------------------------------------------------------------- | ------------------------------------------------------- |
+| Everything `src/public.ts` exports                                | Every other module in `src/`                            |
+| The settings in the four configuration files                      | How they are read                                       |
+| The classes named above, and the names in `tokens.css`            | All other classes and the structure of the page         |
+| What the site sends the proxy: `POST /ask`, as in `docs/proxy.md` | `proxy/src/`, `scripts/` and the steps of the workflows |
 
 ## Run it on your computer
 
@@ -76,7 +176,7 @@ npm ci
 npm run dev
 ```
 
-`npm run check` runs every check that CI runs. `npm run pictures` takes the screenshot above and the picture for shared links again, from your own desktop. Publishing does the second by itself.
+`npm run check` runs every check that CI runs. Run `npm run format` first, because it also looks at the layout of the code. `npm run pictures` takes the screenshot above and the picture for shared links again, from your own desktop. Publishing does the second by itself.
 
 ## FAQ
 
@@ -90,6 +190,8 @@ npm run dev
 
 **Is this made by Microsoft?** No. It is an independent tribute and is not connected with Microsoft. It contains none of their icons, sounds or code.
 
+**Can it speak my language?** Everything in the configuration files can, and so can the assistant. The desktop's own labels, such as Start and Close, are in English.
+
 **Can I use it for my portfolio?** Yes, that is what it is for.
 
 ## Contributing
@@ -98,19 +200,8 @@ Bugs, ideas and pull requests are welcome: start with [CONTRIBUTING.md](CONTRIBU
 
 ## Licence
 
-There are two sets of terms, one for the code and one for the artwork.
+**The code is under the [MIT License](LICENSE)**, and so are the example wallpaper, icons, story and character that come with it. Use them for anything, commercial work included.
 
-### The code
+**The AnthoNIX and AnthoNIX98 names, the AnthoNIX logo, and the original AnthoNIX wallpaper and story are not.** All rights in them are reserved. The template does not use that artwork; it can still be seen in earlier versions in the history, and the MIT License does not cover it there either.
 
-The code is under the [MIT License](LICENSE). Use it for anything, commercial work included. Two files are artwork written as code, and belong to the next section instead: `src/shell/wallpaper.ts`, which draws the wallpaper, and `story.config.ts`, which holds the story.
-
-### The artwork
-
-The AnthoNIX and AnthoNIX98 names, the logo, the wallpaper, the story text and the pictures of this site are **not** under the MIT License. All rights in them are reserved, with one permission:
-
-> You may publish a copy of this template with its original wallpaper and story, and the pictures that show them, as long as the copy is **not commercial**, the wallpaper and story are **unchanged**, and the **credit stays**.
-
-- **The rest of the site is yours to change.** "Unchanged" is only about the wallpaper and the story, not about the name, the facts or the code.
-- **The credit** comes with every copy, in `LICENSE.TXT` on the desktop's own drive. If you remove the Terminal or that file, put this line where visitors can see it: _Wallpaper and story from [AnthoNIX98](https://github.com/aiyufan3/AnthoNIX98)._
-- **For commercial use, or to change them,** put your own wallpaper and story in their place. Then the limits on them no longer concern you, and you can empty `CREDIT` in `src/terminal/files.ts`. If you replace only one of the two, keep the credit for the other.
-- **The names and the logo.** Give your copy its own name. These are not part of the permission, except where the original story, its pictures or the credit contain them.
+For a copy this means: give it your own name in `site.config.ts`, and use your own wallpaper, logo and story, or the neutral ones that are there. You can say that your site is made with AnthoNIX98, but not that it is AnthoNIX98.

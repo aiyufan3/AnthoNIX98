@@ -48,7 +48,7 @@ test('no start-up line wraps on the narrowest phone', async ({ page }) => {
   await page.goto('./');
   await page.keyboard.press('Space');
   const text = page.getByLabel('Starting').locator('pre');
-  await expect(text).toContainText('INCIDENT.118');
+  await expect(text).toContainText('see LAMP.TXT');
   const { shown, written } = await text.evaluate((node) => ({
     shown: Math.round(node.clientHeight / parseFloat(getComputedStyle(node).lineHeight)),
     written: (node.textContent ?? '').trimEnd().split('\n').length,

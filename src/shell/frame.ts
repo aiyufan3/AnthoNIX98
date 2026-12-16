@@ -1,6 +1,6 @@
 import { el } from '../ui/element.ts';
 import { pixelIcon } from '../icons/pixel.ts';
-import type { App } from './app.ts';
+import type { WindowDefinition } from './app.ts';
 import { onDrag } from './drag.ts';
 import { move, resize, type Rect, type Size } from './geometry.ts';
 import type { Windows, WindowState } from './windows.ts';
@@ -23,7 +23,7 @@ const button = (label: string, glyph: string, onClick: () => void, extra = '') =
 
 /** One window's border, title bar and buttons. Everything it does goes through `windows`. */
 export function createFrame(
-  app: App,
+  app: WindowDefinition,
   windows: Windows,
   area: () => Size,
   signal: AbortSignal,

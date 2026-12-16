@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { site } from '../../site.config.ts';
+import { site } from '../support/config/site.config.ts';
 import { answerLocally } from '../../src/assistant/answer.ts';
 import { readBlocks } from '../../src/assistant/blocks.ts';
 import { frame, shortcut } from './helpers.ts';
