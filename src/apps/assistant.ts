@@ -1,14 +1,12 @@
-import { site } from '../../site.config.ts';
 import { answer, type Answer } from '../assistant/answer.ts';
 import { renderBlocks } from '../assistant/blocks.ts';
+import { assistant } from '../assistant/current.ts';
 import { createConversation, type Entry } from '../assistant/conversation.ts';
 import { MAX_QUESTION } from '../assistant/protocol.ts';
 import type { AppContext, AppModule } from '../shell/app.ts';
 import { copyButton } from '../ui/copy.ts';
 import { el } from '../ui/element.ts';
 import { typeOut } from '../ui/typing.ts';
-
-const { assistant } = site;
 
 /** Where an answer came from, in a line under it. */
 function sourceLine({ from, sources, fellBack }: Answer): string {

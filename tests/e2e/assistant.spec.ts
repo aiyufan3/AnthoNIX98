@@ -18,6 +18,8 @@ const question = (page: Page) => page.getByRole('textbox', { name: 'Question' })
 const log = (page: Page) => page.getByRole('log', { name: 'Conversation' });
 
 test.beforeEach(async ({ page }) => {
+  // A proxy named in site.config.ts is never really asked.
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
   await page.goto('./?wake');
   await expect(frame(page, 'about')).toBeVisible();
 });

@@ -1,4 +1,4 @@
-import { site } from '../../site.config.ts';
+import { assistant } from '../assistant/current.ts';
 import { asMarkdown, LIMITS, problemsWith, SECTIONS, type Idea } from '../prd/draft.ts';
 import { writeDraft, type Written } from '../prd/write.ts';
 import type { AppModule } from '../shell/app.ts';
@@ -99,7 +99,7 @@ export const mount: AppModule['mount'] = (body, { signal }) => {
     if (wrong) return inputs.get(wrong)?.focus();
     submit.disabled = true;
     submit.textContent = 'Writing…';
-    const written = await writeDraft(idea, site.assistant.proxy, signal);
+    const written = await writeDraft(idea, assistant.proxy, signal);
     submit.disabled = false;
     submit.textContent = 'Write the draft';
     if (!signal.aborted) show(written);

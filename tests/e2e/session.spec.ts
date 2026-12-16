@@ -41,7 +41,7 @@ test('anyone can skip the start-up text and wake the desktop without the word', 
   expect(await sounds(page)).toBe(0);
   await page.keyboard.press('Enter');
   await expect(frame(page, 'about')).toBeVisible();
-  expect(await sounds(page)).toBe(1);
+  expect(await sounds(page)).toBe(site.chime ? 1 : 0);
 });
 
 test('the wake word is recognised', async ({ page }) => {
