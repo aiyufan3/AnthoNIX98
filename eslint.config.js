@@ -5,12 +5,23 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   { rules: { 'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }] } },
   {
-    files: ['src/**/*.ts', 'site.config.ts'],
+    files: ['src/**/*.{ts,js,mjs}', 'site.config.ts'],
     rules: {
       'no-console': 'error',
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['**/proxy/**'], message: 'The site must not import proxy code.' }] },
+        {
+          patterns: [
+            { group: ['**/proxy', '**/proxy/**'], message: 'The site must not import proxy code.' },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ImportExpression[source.value=/(^|\\/)proxy(\\/|$)/]',
+          message: 'The site must not import proxy code.',
+        },
       ],
       'no-restricted-properties': [
         'error',

@@ -14,13 +14,13 @@
     "format": "prettier --write .",
     "types": "tsc --noEmit",
     "lint": "eslint . && prettier --check .",
-    "test": "vitest run",
+    "test": "vitest run --reporter=default --reporter=json --outputFile.json=test-results/unit.json",
     "test:e2e": "playwright install chromium && playwright test",
     "test:count": "node scripts/test-count.ts",
     "scan": "node scripts/scan.ts",
     "scan:dist": "node scripts/check-dist.ts",
     "hooks": "git config core.hooksPath .githooks",
-    "check": "npm run types && npm run lint && npm run test && npm run test:count && npm run build && npm run scan:dist && npm run scan && npm run test:e2e"
+    "check": "npm run types && npm run lint && npm run test && npm run build && npm run scan:dist && npm run scan && npm run test:e2e && npm run test:count"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

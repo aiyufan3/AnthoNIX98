@@ -36,10 +36,10 @@ A 1998-style desktop that runs in the browser, with a configurable assistant. Th
 
 - Keys, tokens or a real assistant prompt. Those live in the proxy's secrets.
 - Contact details, home folder paths or anyone's private information.
-- Media without an entry in `assets.json`: what it is, where it came from and its licence.
+- Media without an entry in `assets.json`: what it is, where it came from and its licence. When a file is replaced, keep its old entry too, because history is scanned as well.
 
 ## Changes
 
 - Work on a branch and open a pull request. `main` takes squash merges only, with `check` green.
-- A change in behaviour comes with a test that fails without it. Existing tests are not weakened to pass.
+- A change in behaviour comes with a test that fails without it. After adding tests, run `npm run test:count -- --write`. Existing tests are not weakened to pass.
 - Anything the assistant says about a real person comes from its fact list. The story is fiction and is labelled so.

@@ -1,5 +1,14 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
@@ -66,6 +75,104 @@ test('a key that was committed and later deleted still fails', () => {
   expect(output).toMatch(/history \w+ notes\.md/);
 });
 
+test('international, joined and bracketed phone numbers fail, and fictional ones pass', () => {
+  for (const number of [
+    ['tel:+1', '4158675309'].join(''),
+    ['(415)', '867-5309'].join(''),
+    ['+44 20', '7946', '1958'].join(' '),
+  ]) {
+    write('notes.md', number);
+    expect(scan().output, number).toContain('phone number');
+  }
+  write(
+    'notes.md',
+    '+1 415-555-0142, icon@2x.png, https://example.com/home/page, someone@example.com',
+  );
+  expect(scan().ok).toBe(true);
+});
+
+test('a name that matches is blanked in the output', () => {
+  write(`cv ${fakeEmail}.txt`, 'x');
+  const { ok, output } = scan();
+  expect(ok).toBe(false);
+  expect(output).toContain('cv ***');
+  expect(output).not.toContain(fakeEmail);
+});
+
+test('tag messages, tag names and other branches are scanned', () => {
+  git('tag', '-a', 'v1', '-m', fakeKey);
+  expect(scan().output).toContain('ref v1 message');
+  git('tag', '-d', 'v1');
+  git('tag', fakeKey);
+  const named = scan().output;
+  expect(named).toContain('ref ***');
+  expect(named).not.toContain(fakeKey);
+  git('tag', '-d', fakeKey);
+  git('switch', '-q', '-c', 'side');
+  write('notes.md', fakeKey);
+  commit('side work');
+  git('switch', '-q', '-');
+  expect(scan().ok).toBe(false);
+});
+
+test('media that was committed and later deleted still fails', () => {
+  write('icon.png', png);
+  commit('add icon');
+  rmSync(join(repo, 'icon.png'));
+  commit('remove icon');
+  expect(scan().output).toMatch(/history \w+ icon\.png {2}media/);
+});
+
+test('ignored files, stashes and links to folders do not stop the scan', () => {
+  write('.gitignore', '.dev.vars\n');
+  write('.dev.vars', fakeKey);
+  mkdirSync(join(repo, 'docs'));
+  write('docs/a.md', 'a');
+  symlinkSync('docs', join(repo, 'link'));
+  commit('settings');
+  write('notes.md', fakeKey);
+  git('stash', '-u', '-q');
+  expect(scan()).toMatchObject({ ok: true });
+});
+
+test('a gitleaks finding fails the scan, and gitleaks is told to hide what it finds', () => {
+  const bin = join(repo, '.git', 'bin');
+  mkdirSync(bin);
+  const fake = join(bin, 'gitleaks');
+  writeFileSync(fake, '#!/bin/sh\n[ "$1" = version ] && exit 0\necho "$@" > "$0.args"\nexit 1\n');
+  chmodSync(fake, 0o755);
+  const { ok, output } = scan({ PATH: `${bin}:${process.env.PATH}` });
+  expect(ok).toBe(false);
+  expect(output).toContain('gitleaks failed');
+  expect(readFileSync(`${fake}.args`, 'utf8')).toContain('--redact');
+});
+
+test('the hook lets a clean push through and stops one with a finding', () => {
+  const bin = join(repo, '.git', 'bin');
+  mkdirSync(bin);
+  writeFileSync(join(bin, 'gitleaks'), '#!/bin/sh\nexit 0\n');
+  chmodSync(join(bin, 'gitleaks'), 0o755);
+  const remote = join(repo, '.git', 'remote');
+  execFileSync('git', ['init', '-q', '--bare', remote]);
+  cpSync('scripts', join(repo, 'scripts'), { recursive: true });
+  cpSync('.githooks', join(repo, '.githooks'), { recursive: true });
+  write('package.json', '{ "type": "module" }');
+  git('config', 'core.hooksPath', '.githooks');
+  commit('add scripts');
+  const push = () =>
+    spawnSync('git', ['push', '-q', remote, 'HEAD:refs/heads/x'], {
+      cwd: repo,
+      encoding: 'utf8',
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    });
+  expect(push().stderr).toBe('');
+  write('notes.md', fakeKey);
+  commit('notes');
+  const refused = push();
+  expect(refused.status).not.toBe(0);
+  expect(refused.stderr).toContain('sk- key');
+});
+
 test('personal data in a commit message fails', () => {
   commit(`write to ${fakeEmail}`);
   expect(scan().ok).toBe(false);
@@ -96,6 +203,10 @@ test('the private list is matched without showing its text', () => {
   expect(ok).toBe(false);
   expect(output).toContain('private list entry 1');
   expect(output.toLowerCase()).not.toContain('harbour');
+  writeFileSync(list, 're:(harbour');
+  const invalid = scan();
+  expect(invalid.output).toContain('private list entry 1 is not a valid pattern');
+  expect(invalid.output).not.toContain('harbour');
   rmSync(list);
   expect(scan().output).toContain('the file is missing');
 });
@@ -103,9 +214,11 @@ test('the private list is matched without showing its text', () => {
 test('strict identity refuses unsigned commits, other addresses and tool credits', () => {
   const strict = { SCAN_IDENTITY: 'strict' };
   expect(scan(strict).output).toContain('commit is not signed');
-  commit(`tidy up\n\n${['Co-Authored', 'By: A Tool <tool@example.com>'].join('-')}`);
+  commit(`tidy up\n\n${['Co-Authored', 'By: Claude <tool@example.com>'].join('-')}`);
   expect(scan(strict).output).toContain('message credits a tool');
   git('config', 'user.email', 'tester@example.com');
+  git('tag', '-a', 'v1', '-m', 'first');
+  expect(scan(strict).output).toContain('tagger is not a noreply address');
   commit('another');
   expect(scan(strict).output).toContain('not a noreply address');
   expect(scan().ok).toBe(true);

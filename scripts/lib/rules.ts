@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 export interface Rule {
   readonly name: string;
   readonly pattern: RegExp;
+  /** A match that also fits this is fine, such as a number reserved for fiction. */
+  readonly except?: RegExp;
 }
 
 export interface Finding {
@@ -27,18 +29,19 @@ export const SECRET_RULES: readonly Rule[] = [
 const PERSONAL_RULES: readonly Rule[] = [
   {
     name: 'personal: email address',
-    pattern:
-      /[\w.+-]+@(?!(?:[\w-]+\.)*(?:example\.(?:com|org|net)|example|test|invalid)\b)(?!users\.noreply\.github\.com|github\.com\b)[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b/i,
+    pattern: /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b/i,
+    except:
+      /@(?:(?:[\w-]+\.)*example\.(?:com|org|net)|(?:[\w-]+\.)+(?:example|test|invalid)|users\.noreply\.github\.com|github\.com|\dx\.(?:png|jpe?g|gif|webp|svg))$/i,
   },
   {
-    // 555-01xx is reserved for fiction.
     name: 'personal: phone number',
     pattern:
-      /(?<![\w.-])(?:\+\d{1,3}[ .-]?)?\(?\d{3}\)?[ .-](?!555[ .-]01)\d{3}[ .-]\d{4}(?![\w-])|(?<![\w.])1[3-9]\d{9}(?![\w.])/,
+      /\+\d(?:[ .()-]{0,2}\d){8,14}(?!\d)|\btel:[\d ()+.-]{7,}|(?<![\w.-])(?:\(\d{3}\)[ .-]?|\d{3}[ .-])\d{3}[ .-]\d{4}(?![\w-])|(?<![\w.])1[3-9]\d{9}(?![\w.])/,
+    except: /555\D{0,2}01\d\d$/,
   },
   {
     name: 'personal: home folder path',
-    pattern: /(?:\/Users|\/home)\/(?!runner\b)[\w.-]+|[A-Z]:\\+Users\\+[\w.-]+/,
+    pattern: /(?<!\w)(?:\/Users|\/home)\/(?!runner\b)[\w.-]+|[A-Z]:\\+Users\\+[\w.-]+/,
   },
   {
     name: 'embedded media',
@@ -46,13 +49,32 @@ const PERSONAL_RULES: readonly Rule[] = [
   },
 ];
 
-const ATTRIBUTION = /^\s*(co-authored-by|assisted-by|generated[- ](by|with))\b|\u{1F916}/imu;
+const TOOLS =
+  'claude|anthropic|copilot|cursor|codex|openai|chatgpt|gemini|devin|kiro|antigravity|windsurf|aider|\\[bot\\]';
+const ATTRIBUTION = new RegExp(
+  `^\\s*(co-authored-by:.*(${TOOLS})|(assisted|made|generated|written)[- ](by|with)\\b)|\\u{1F916}`,
+  'imu',
+);
 
 const MEDIA =
   /\.(png|jpe?g|gif|webp|avif|ico|cur|bmp|svg|mp3|wav|ogg|m4a|flac|mid|mp4|webm|woff2?|ttf|otf|sf2|pdf)$/i;
 
+const everywhere = (rule: Rule) =>
+  new RegExp(rule.pattern.source, `${rule.pattern.flags.replace('g', '')}g`);
+
+const hits = (rule: Rule, text: string) =>
+  [...text.matchAll(everywhere(rule))].some(([found]) => !rule.except?.test(found));
+
 const matches = (rules: readonly Rule[], text: string) =>
-  rules.filter((rule) => rule.pattern.test(text)).map((rule) => rule.name);
+  rules.filter((rule) => hits(rule, text)).map((rule) => rule.name);
+
+/** A file or tag name with every match blanked, so a finding can name it safely. */
+export function safeName(name: string, extra: readonly Rule[]): string {
+  return [...SECRET_RULES, ...PERSONAL_RULES, ...extra].reduce(
+    (safe, rule) => (hits(rule, safe) ? safe.replace(everywhere(rule), '***') : safe),
+    name,
+  );
+}
 
 /** Line by line, so a finding says where it is without repeating what was found. */
 export function scanText(where: string, text: string, extra: readonly Rule[] = []): Finding[] {
@@ -74,12 +96,16 @@ export function parseDenylist(source: string): Rule[] {
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith('#'))
-    .map((line, i) => ({
-      name: `private list entry ${i + 1}`,
-      pattern: line.startsWith('re:')
-        ? new RegExp(line.slice(3), 'i')
-        : new RegExp(line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'),
-    }));
+    .map((line, i) => {
+      const name = `private list entry ${i + 1}`;
+      if (!line.startsWith('re:'))
+        return { name, pattern: new RegExp(line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') };
+      try {
+        return { name, pattern: new RegExp(line.slice(3), 'i') };
+      } catch {
+        throw new Error(`${name} is not a valid pattern`);
+      }
+    });
 }
 
 export const sha256 = (data: Uint8Array) => createHash('sha256').update(data).digest('hex');

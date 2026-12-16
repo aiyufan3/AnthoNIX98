@@ -1,45 +1,76 @@
-/** Fails when there are fewer tests than on the default branch, or when any test is switched off. */
+/**
+ * Compares the tests that really ran with tests/count.json, and that file with the default branch. A test that is
+ * removed, switched off or no longer picked up makes the numbers differ; lowering a number fails against the
+ * default branch. Run it after both test commands. `--write` saves the numbers after adding tests.
+ */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
+const FILE = 'tests/count.json';
 const BASE = 'origin/main';
 
-export const countTests = (source: string) =>
-  source.match(/^[ \t]*(?:test|it)(?:\.each\([^\n]*\))?\(/gm)?.length ?? 0;
+export interface Counts {
+  readonly unit: number;
+  readonly e2e: number;
+}
 
-export const switchedOff = (source: string) =>
-  /\b(?:test|it|describe)\.(?:skip|skipIf|runIf|only|fixme|todo|fails|fail)\b|\b(?:xit|xtest|xdescribe)\(/.test(
-    source,
-  );
+export interface Ran extends Counts {
+  readonly notRun: number;
+}
 
-const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' });
-const testFiles = (list: string) =>
-  list.split('\n').filter((file) => /\.(test|spec)\.ts$/.test(file));
-const sum = (sources: string[]) => sources.reduce((total, source) => total + countTests(source), 0);
-
-function main(): string {
-  const files = testFiles(git('ls-files', '--cached', '--others', '--exclude-standard', 'tests'));
-  const sources = files.map((file) => readFileSync(file, 'utf8'));
-  const off = files.filter((_, i) => switchedOff(sources[i] ?? ''));
-  if (off.length) throw new Error(`tests switched off in ${off.join(', ')}`);
-  const now = sum(sources);
-  if (spawnSync('git', ['rev-parse', '--verify', '--quiet', BASE]).status !== 0) {
-    if (process.env.REQUIRE_BASELINE) throw new Error(`${BASE} is missing`);
-    return `${now} tests; no ${BASE} to compare with`;
+export function compare(ran: Ran, saved: Counts, base: Counts | undefined): string[] {
+  const problems: string[] = [];
+  if (ran.notRun) problems.push(`${ran.notRun} test(s) were skipped or did not pass`);
+  for (const kind of ['unit', 'e2e'] as const) {
+    if (ran[kind] !== saved[kind])
+      problems.push(`${ran[kind]} ${kind} tests ran, but ${FILE} says ${saved[kind]}`);
+    if (base && saved[kind] < base[kind])
+      problems.push(`${FILE} lowers ${kind} from ${base[kind]} to ${saved[kind]}`);
   }
-  const before = sum(
-    testFiles(git('ls-tree', '-r', '--name-only', BASE, 'tests')).map((f) =>
-      git('show', `${BASE}:${f}`),
-    ),
-  );
-  if (now < before) throw new Error(`${now} tests, but ${BASE} has ${before}`);
-  return `${now} tests, ${before} on ${BASE}`;
+  return problems;
+}
+
+const read = <T>(file: string) => JSON.parse(readFileSync(file, 'utf8')) as T;
+
+export function readReports(unitFile: string, e2eFile: string): Ran {
+  const unit = read<{ numTotalTests: number; numPassedTests: number }>(unitFile);
+  const { stats } = read<{
+    stats: { expected: number; skipped: number; unexpected: number; flaky: number };
+  }>(e2eFile);
+  return {
+    unit: unit.numPassedTests,
+    e2e: stats.expected,
+    notRun:
+      unit.numTotalTests - unit.numPassedTests + stats.skipped + stats.unexpected + stats.flaky,
+  };
+}
+
+const git = (...args: string[]) => spawnSync('git', args, { encoding: 'utf8' });
+
+/** The numbers on the default branch, or on the commit before when this is that branch. */
+function baseline(): Counts | undefined {
+  const base = git('rev-parse', '--verify', '--quiet', BASE);
+  if (base.status !== 0) {
+    if (process.env.REQUIRE_BASELINE) throw new Error(`${BASE} is missing`);
+    return undefined;
+  }
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' });
+  const shown = git('show', `${base.stdout === head ? 'HEAD^' : BASE}:${FILE}`);
+  return shown.status === 0 ? (JSON.parse(shown.stdout) as Counts) : undefined;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   try {
-    console.log(main());
+    const ran = readReports('test-results/unit.json', 'test-results/e2e.json');
+    if (process.argv.includes('--write'))
+      writeFileSync(FILE, `${JSON.stringify({ unit: ran.unit, e2e: ran.e2e }, null, 2)}\n`);
+    if (!existsSync(FILE)) throw new Error(`${FILE} is missing`);
+    const base = baseline();
+    const problems = compare(ran, read<Counts>(FILE), base);
+    if (problems.length) throw new Error(problems.join('\n'));
+    const before = base ? `${base.unit} and ${base.e2e} before` : 'nothing to compare with yet';
+    console.log(`${ran.unit} unit and ${ran.e2e} browser tests ran; ${before}`);
   } catch (error) {
     console.error(`test count: ${(error as Error).message}`);
     process.exitCode = 1;
