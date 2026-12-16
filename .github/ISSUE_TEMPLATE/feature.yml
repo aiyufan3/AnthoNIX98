@@ -1,0 +1,21 @@
+name: Feature
+description: Suggest something new
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would it let someone do?
+      description: The need comes first. The solution can be open.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Do you have an idea how?
+  - type: checkboxes
+    id: build
+    attributes:
+      label: Would you like to build it?
+      options:
+        - label: Yes, with a little help

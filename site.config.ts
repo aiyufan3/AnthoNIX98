@@ -102,7 +102,10 @@ const assistant: AssistantConfig = {
 
 export const site = {
   name: 'AnthoNIX98',
-  description: 'A 1998-style desktop for the browser.',
+  /** The browser tab, search results and shared links. */
+  title: 'AnthoNIX98: a Windows 98 desktop for the web',
+  description:
+    'A Windows 98 desktop in your browser, with draggable windows, a terminal and an AI persona assistant.',
   /** Show the start-up screen. Without it the desktop opens straight away. */
   startUp: true,
   /** A short chime when the desktop wakes. */

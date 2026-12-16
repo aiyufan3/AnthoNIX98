@@ -1,1 +1,16 @@
-{ "assets": [] }
+{
+  "assets": [
+    {
+      "path": "docs/screenshot.png",
+      "sha256": "651432ef99ddbb36b2f6a9e9a3546e270683c516d4bbfb492ee2aa1946e39d0f",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "All rights reserved, see README"
+    },
+    {
+      "path": "public/social-preview.png",
+      "sha256": "e8d711414af7e3741cb8bf3c00e048646e55100388a1a0d78e69f1161048f112",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "All rights reserved, see README"
+    }
+  ]
+}
