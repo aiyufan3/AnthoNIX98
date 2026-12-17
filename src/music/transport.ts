@@ -4,19 +4,12 @@ import { el } from '../ui/element.ts';
 import { createTrackbar } from '../ui/trackbar.ts';
 import { setAttribute } from '../ui/update.ts';
 import type { Deck, Input } from './deck.ts';
-import { lengthOf, position, spokenTime } from './time.ts';
+import { lengthOf, position } from './time.ts';
 
-/** Position keys: arrows move 5 seconds, Page Up and Page Down 30. */
-const STEPS: Readonly<Record<string, number>> = {
-  ArrowLeft: -5,
-  ArrowDown: -5,
-  ArrowRight: 5,
-  ArrowUp: 5,
-  PageDown: -30,
-  PageUp: 30,
-};
+/** How far Skip Backwards and Skip Forwards move. */
+const SKIP_SECONDS = 10;
 const VOLUME_MS = 150;
-/** How long the Volume thumb stays where the visitor put it when the player does not report back. */
+/** How long the Volume thumb stays where the visitor put it when the player does not report that volume. */
 const ASKED_MS = 1000;
 
 interface Options {
@@ -30,9 +23,11 @@ interface Options {
 
 type Sign = keyof typeof MEDIA;
 
-/** The Position trackbar, the transport keys, Repeat, Mute and Volume. */
-export function createTransport({ dispatch, read, fixedLoudness, signal }: Options) {
-  const off = (node: Element) => node.getAttribute('aria-disabled') === 'true';
+const off = (node: Element) => node.getAttribute('aria-disabled') === 'true';
+const disable = (node: Element, when: boolean) => setAttribute(node, 'aria-disabled', String(when));
+
+/** The keys in two rows, as on a CD player of 1998: Play, Pause and Stop over the keys that move. */
+export function createKeys(dispatch: (input: Input) => void) {
   const key = (label: string, sign: Sign, input: Input, extra: Record<string, string> = {}) => {
     const button = el(
       'button',
@@ -43,52 +38,52 @@ export function createTransport({ dispatch, read, fixedLoudness, signal }: Optio
     button.addEventListener('click', () => off(button) || dispatch(input));
     return button;
   };
-  const previous = key('Previous song', 'previous', { kind: 'previous' });
   const play = key('Play', 'play', { kind: 'play' }, { 'data-focus': '' });
+  play.classList.add('music__key--wide');
   const pause = key('Pause', 'pause', { kind: 'pause' });
   const stop = key('Stop', 'stop', { kind: 'stop' });
-  const next = key('Next song', 'next', { kind: 'next' });
-  const repeat = key('Repeat', 'repeat', { kind: 'repeat' }, { 'aria-pressed': 'false' });
-  const mute = key('Mute', 'sound', { kind: 'mute' }, { 'aria-pressed': 'false' });
+  const previous = key('Previous Track', 'previous', { kind: 'previous' });
+  const back = key('Skip Backwards (10 seconds)', 'back', { kind: 'skip', by: -SKIP_SECONDS });
+  const forward = key('Skip Forwards (10 seconds)', 'forward', { kind: 'skip', by: SKIP_SECONDS });
+  const next = key('Next Track', 'next', { kind: 'next' });
 
-  // Position: nothing is sent while the thumb is dragged, and one seek when it is let go.
-  const seeker = createTrackbar('Position', { min: 0, max: 1, step: 1 });
-  const bar = seeker.element;
-  let held = false;
-  let shownValue = 0;
-  let painted = '';
-  /** Where a step starts: a seek still on its way, or where the song is. Undefined when neither is known. */
-  const from = (deck: Deck, now: number) => deck.seek?.to ?? position(deck, now);
-  bar.addEventListener('pointerdown', () => (held = true));
-  bar.addEventListener('keydown', (event) => {
-    const by = STEPS[event.key];
-    if (by === undefined && event.key !== 'Home' && event.key !== 'End') return;
+  const paint = (deck: Deck, now: number) => {
+    // Greyed only while the player says it plays, as the deck of 1998 did.
+    disable(play, !deck.count || (deck.loaded && deck.state === 1 && !deck.pending));
+    disable(pause, !deck.loaded || !deck.heard);
+    disable(stop, !deck.loaded);
+    disable(previous, !deck.count || (deck.count === 1 && !deck.loaded));
+    // A skip needs a time and a length the player reported: it never steps from a guess.
+    const known = lengthOf(deck) !== undefined && (deck.seek ?? position(deck, now)) !== undefined;
+    disable(back, !known);
+    disable(forward, !known);
+    disable(next, deck.count < 2);
+  };
+  const element = el(
+    'div',
+    { class: 'music__keys' },
+    el('div', { class: 'music__row' }, play, pause, stop),
+    el('div', { class: 'music__row' }, previous, back, forward, next),
+  );
+  return { element, play, paint };
+}
+
+/**
+ * Volume and Mute. Volume is sent at most every 150 ms while it moves, and always at the end. Mute is a check box that
+ * the player's word checks, never the press.
+ */
+export function createLoudness({ dispatch, read, fixedLoudness, signal }: Options) {
+  const box = el('input', { type: 'checkbox', id: 'music-mute' });
+  // The press asks the player; the box shows what the player says, when it says it.
+  box.addEventListener('click', (event) => {
     event.preventDefault();
-    const { deck, now } = read();
-    const length = lengthOf(deck);
-    if (off(bar) || length === undefined) return;
-    const at = from(deck, now);
-    // A step from a time nobody reported would be a guess.
-    if (by !== undefined && at === undefined) return;
-    const to = by !== undefined ? (at ?? 0) + by : event.key === 'Home' ? 0 : length;
-    dispatch({ kind: 'seek', to: Math.max(0, Math.min(to, length)) });
+    if (!off(box)) dispatch({ kind: 'mute' });
   });
-  bar.addEventListener('change', () => {
-    if (off(bar)) return;
-    if (held) return dispatch({ kind: 'seek', to: bar.valueAsNumber });
-    // A swipe of a screen reader: move by as much as it moved the thumb, from where the song is now.
-    const { deck, now } = read();
-    const at = from(deck, now);
-    if (at !== undefined) dispatch({ kind: 'seek', to: at + bar.valueAsNumber - shownValue });
-  });
-  bar.addEventListener('focus', () => {
-    painted = '';
-    const { deck, now } = read();
-    paintPosition(deck, now);
-  });
+  const mute = el('label', { class: 'choice music__mute' }, box, el('span', {}, 'Mute'));
 
-  // Volume: sent at most every 150 ms while it moves, and always at the end. The thumb stays where the visitor put
-  // it until the player reports a volume of its own, so that the next key steps on from there.
+  // The thumb stays where the visitor put it until the player has said back every volume sent, so that the next key
+  // steps on from there: a slow player's report of an earlier step never moves it back, even when it happens to be the
+  // volume asked for now.
   const loudness = fixedLoudness
     ? undefined
     : createTrackbar('Volume', { min: 0, max: 100, step: 5 });
@@ -96,17 +91,19 @@ export function createTransport({ dispatch, read, fixedLoudness, signal }: Optio
   let last = -Infinity;
   let sentValue: number | undefined;
   let later: ReturnType<typeof setTimeout> | undefined;
-  /** The volume reported when the visitor last asked for one, and when that was. */
-  let asked: { readonly was?: number; readonly at: number } | undefined;
+  /** When the visitor last asked for a volume that the player has not reported yet. */
+  let asked: number | undefined;
   const sendVolume = (value: number) => {
     clearTimeout(later);
+    later = undefined;
     last = performance.now();
     sentValue = value;
-    asked = { was: asked?.was ?? read().deck.volume, at: last };
+    asked = last;
     dispatch({ kind: 'volume', value });
   };
   if (loudness) {
     const slider = loudness.element;
+    slider.id = 'music-volume';
     slider.classList.add('music__volume');
     slider.addEventListener('pointerdown', () => (dragging = true));
     slider.addEventListener('input', () => {
@@ -119,7 +116,10 @@ export function createTransport({ dispatch, read, fixedLoudness, signal }: Optio
       else later = setTimeout(() => sendVolume(slider.valueAsNumber), wait);
     });
     slider.addEventListener('change', () => {
-      if (!off(slider) && slider.valueAsNumber !== sentValue) sendVolume(slider.valueAsNumber);
+      // A send put off for later goes now, even when it asks for the volume sent last: the player may have changed since.
+      const waiting = later !== undefined;
+      if (!off(slider) && (waiting || slider.valueAsNumber !== sentValue))
+        sendVolume(slider.valueAsNumber);
       dragging = false;
       const { deck, now } = read();
       paint(deck, now);
@@ -127,71 +127,35 @@ export function createTransport({ dispatch, read, fixedLoudness, signal }: Optio
   }
   // Let go anywhere: the change event of the slider comes first.
   for (const type of ['pointerup', 'pointercancel'])
-    addEventListener(type, () => setTimeout(() => (held = dragging = false)), { signal });
+    addEventListener(type, () => setTimeout(() => (dragging = false)), { signal });
   signal.addEventListener('abort', () => clearTimeout(later));
 
-  function paintPosition(deck: Deck, now: number) {
-    const length = lengthOf(deck);
-    setAttribute(bar, 'aria-disabled', String(length === undefined));
-    if (held) return;
-    const top = length === undefined ? 1 : Math.max(1, Math.floor(length));
-    const at = position(deck, now);
-    let value = 0;
-    let text: string;
-    if (!deck.loaded) text = 'No song loaded';
-    else if (length === undefined) text = 'Length not known yet';
-    else if (deck.seek) {
-      value = deck.seek.to;
-      text = `Going to ${spokenTime(deck.seek.to)}`;
-    } else if (at === undefined) text = 'Time not known yet';
-    else {
-      value = Math.floor(at);
-      text = `${spokenTime(at)} of ${spokenTime(length)}`;
-    }
-    // Under the keyboard the value holds still, so that a screen reader is not talked over every second.
-    const state = `${top}|${deck.loaded}|${deck.seek?.to}|${at === undefined}`;
-    if (bar.matches(':focus-visible') && state === painted) return;
-    painted = state;
-    seeker.show(value, top, text);
-    shownValue = value;
-  }
-
   const paint = (deck: Deck, now: number) => {
-    paintPosition(deck, now);
-    const disable = (node: Element, when: boolean) =>
-      setAttribute(node, 'aria-disabled', String(when));
-    disable(previous, !deck.count || (deck.count === 1 && !deck.loaded));
-    disable(play, !deck.count);
-    disable(pause, !deck.loaded || !deck.heard);
-    disable(stop, !deck.loaded);
-    disable(next, deck.count < 2);
-    disable(repeat, !deck.count);
-    setAttribute(repeat, 'aria-pressed', String(deck.repeat));
-    disable(mute, deck.muted === undefined);
+    disable(box, deck.muted === undefined);
     const muted = deck.muted === true;
-    if (setAttribute(mute, 'aria-pressed', String(muted)))
-      mute.replaceChildren(pixelDrawing(MEDIA[muted ? 'muted' : 'sound'], 'music__sign'));
+    if (box.checked !== muted) box.checked = muted;
     if (!loudness) return;
     disable(loudness.element, deck.volume === undefined);
-    if (asked && (deck.volume !== asked.was || now >= asked.at + ASKED_MS)) asked = undefined;
+    const answered = !deck.sentVolumes?.length;
+    if (asked !== undefined && (answered || now >= asked + ASKED_MS)) asked = undefined;
     if (deck.volume === undefined) return loudness.show(0, 100, 'Not known yet');
     // Under the visitor's hand, or asked for and not reported yet: said as asked, never as the player's own.
     const wanted = loudness.element.valueAsNumber;
-    if (dragging || asked) return loudness.show(wanted, 100, `Going to ${wanted} percent`);
+    if (dragging || asked !== undefined)
+      return loudness.show(wanted, 100, `Going to ${wanted} percent`);
     loudness.show(deck.volume, 100, `${muted ? 'Muted, ' : ''}${deck.volume} percent`);
   };
 
-  const keys = el(
+  // A row of the fields: its words under theirs, and the slider and the box beside them.
+  const element = el(
     'div',
-    { class: 'music__keys' },
-    previous,
-    play,
-    pause,
-    stop,
-    next,
-    el('span', { class: 'music__rule', 'aria-hidden': 'true' }),
-    repeat,
-    el('div', { class: 'music__loud' }, mute, ...(loudness ? [loudness.element] : [])),
+    { class: 'music__loud' },
+    loudness
+      ? el('label', { class: 'music__label', for: 'music-volume' }, 'Volume:')
+      : el('span', {}),
+    el('span', { class: 'music__level' }, ...(loudness ? [loudness.element] : []), mute),
   );
-  return { seek: el('div', { class: 'music__seek' }, bar), keys, play, paint };
+  /** Where View, Volume Control puts the keyboard. */
+  const focus = () => (loudness?.element ?? box).focus();
+  return { element, paint, focus };
 }

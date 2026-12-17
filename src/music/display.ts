@@ -1,40 +1,62 @@
-import { COLON, digitPixels } from '../icons/digits.ts';
-import { MEDIA } from '../icons/glyphs.ts';
-import { ICONS, pixelDrawing } from '../icons/pixel.ts';
 import { el } from '../ui/element.ts';
 import { setAttribute, setText } from '../ui/update.ts';
-import { shown, type Deck, type Input } from './deck.ts';
-import { lengthOf, position, spokenTime, timeText } from './time.ts';
+import { shown, type Deck, type Input, type TimeMode } from './deck.ts';
+import { discLeft, lengthOf, position, spokenTime, timeText, totalLength } from './time.ts';
 
-interface Song {
-  readonly title: string;
-  readonly artist: string;
+/** The names of the time modes, as the View menu and the readout give them. */
+export const MODE_NAMES: Readonly<Record<TimeMode, string>> = {
+  elapsed: 'Track Time Elapsed',
+  remaining: 'Track Time Remaining',
+  disc: 'Disc Time Remaining',
+};
+
+/** Part of the readout, and whether the player reported it. What it did not is shown softer. */
+interface Shown {
+  readonly text: string;
+  readonly lit: boolean;
 }
 
 const two = (value: number) => String(value).padStart(2, '0');
 
-/** Each drawing is made once and copied for every cell that shows it. */
-const drawings = new Map<string, SVGSVGElement>();
-const drawing = (char: string) => {
-  let made = drawings.get(char);
-  if (!made) {
-    made =
-      char === ':'
-        ? pixelDrawing(COLON, 'music__colon')
-        : pixelDrawing(digitPixels(char), 'music__digit');
-    drawings.set(char, made);
-  }
-  return made.cloneNode(true);
-};
+/** "[02]": the song shown, lit once the player says it plays it or holds it paused. */
+function numberFor(deck: Deck): Shown {
+  if (deck.foreign) return { text: '[--]', lit: false };
+  const index = shown(deck);
+  const text = `[${two(deck.count ? index + 1 : 0)}]`;
+  if (!deck.loaded) return { text, lit: true };
+  return { text, lit: deck.inPlayer === index && (deck.state === 1 || deck.state === 2) };
+}
 
-/** What the digits show: the time played, or the time left, from the player's reports only. */
-function digitsFor(deck: Deck, now: number): string {
-  if (!deck.loaded) return '00:00';
-  const at = position(deck, now);
-  if (!deck.remaining) return timeText(at);
+const unknown: Shown = { text: '--:--', lit: false };
+
+/**
+ * Stopped, nothing has played yet: 00:00 played, as a deck that is stopped shows it, and the whole of the song or of the
+ * round left, once a player has said how long they are.
+ */
+function stoppedFor(deck: Deck): Shown {
+  if (deck.mode === 'elapsed') return { text: '00:00', lit: true };
+  const left = deck.mode === 'remaining' ? deck.lengths.get(shown(deck)) : totalLength(deck);
+  return left === undefined ? unknown : { text: `-${timeText(left)}`, lit: true };
+}
+
+/**
+ * The time in the mode chosen, from the player's reports only. A seek on its way shows where it goes until the player
+ * says it is there.
+ */
+function clockFor(deck: Deck, now: number): Shown {
+  if (!deck.loaded) return stoppedFor(deck);
   const length = lengthOf(deck);
-  if (at === undefined || length === undefined) return '--:--';
-  return `-${timeText(Math.max(0, length - at))}`;
+  const going = length === undefined ? undefined : deck.seek?.to;
+  const at = going ?? position(deck, now);
+  if (at === undefined) return unknown;
+  if (deck.mode === 'elapsed') return { text: timeText(at), lit: going === undefined };
+  const left =
+    deck.mode === 'disc'
+      ? discLeft(deck, at)
+      : length === undefined
+        ? undefined
+        : Math.max(0, length - at);
+  return left === undefined ? unknown : { text: `-${timeText(left)}`, lit: going === undefined };
 }
 
 function spokenFor(deck: Deck, now: number): string {
@@ -42,87 +64,47 @@ function spokenFor(deck: Deck, now: number): string {
   if (deck.foreign) return 'Not on this tape';
   const song = `Song ${shown(deck) + 1} of ${deck.count}`;
   if (!deck.loaded) return `${song}, stopped`;
-  const at = position(deck, now);
   const length = lengthOf(deck);
+  if (length !== undefined && deck.seek) return `${song}, going to ${spokenTime(deck.seek.to)}`;
+  const at = position(deck, now);
   if (at === undefined) return `${song}, time not known yet`;
   return length === undefined
     ? `${song}, ${spokenTime(at)}`
     : `${song}, ${spokenTime(at)} of ${spokenTime(length)}`;
 }
 
-/** The amber display: the time, the song shown, and two lamps. */
-export function createDisplay(songs: readonly Song[], dispatch: (input: Input) => void) {
-  const state = el('span', { class: 'music__glyph' });
+/**
+ * The readout: "[02] 01:18", green on black, and nothing else. A press steps to the next time mode. A screen reader
+ * hears the time in words from a timer that does not speak by itself.
+ */
+export function createDisplay(dispatch: (input: Input) => void) {
+  const number = el('span', { class: 'music__number' });
   const digits = el('span', { class: 'music__digits' });
   const time = el(
     'button',
-    {
-      type: 'button',
-      class: 'music__time',
-      'aria-pressed': 'false',
-      'aria-label': 'Time left',
-      title: 'Time left',
-    },
-    state,
-    digits,
+    { type: 'button', class: 'music__time' },
+    el('span', { class: 'music__text' }, number, ' ', digits),
   );
-  time.addEventListener('click', () => dispatch({ kind: 'remaining' }));
-  const track = el('span', {});
-  const length = el('span', {});
-  const title = el('p', { class: 'music__now-title' });
-  const artist = el('p', { class: 'music__now-artist' });
-  const repeat = el('span', { class: 'music__lamp' }, 'REPEAT');
-  const mute = el('span', { class: 'music__lamp' }, 'MUTE');
+  time.addEventListener('click', () => dispatch({ kind: 'mode' }));
   const timer = el('span', { class: 'spoken', role: 'timer' });
   const element = el(
     'div',
-    { class: 'music__display', role: 'group', 'aria-label': 'Display' },
-    el(
-      'div',
-      { class: 'music__top' },
-      time,
-      el('div', { class: 'music__facts', 'aria-hidden': 'true' }, track, length),
-    ),
-    title,
-    el(
-      'div',
-      { class: 'music__bottom' },
-      artist,
-      el('div', { class: 'music__lamps', 'aria-hidden': 'true' }, repeat, mute),
-    ),
+    { class: 'music__readout', role: 'group', 'aria-label': 'Display' },
+    time,
     timer,
-    pixelDrawing(ICONS.cassette, 'music__cassette'),
   );
 
-  let glyph = '';
+  const show = (node: HTMLElement, { text, lit }: Shown) => {
+    setText(node, text);
+    setAttribute(node, 'data-soft', !lit && '');
+  };
   const paint = (deck: Deck, now: number) => {
-    const index = shown(deck);
-    // Something that is not on the tape is none of its songs.
-    const song = deck.foreign ? { title: 'Not on this tape', artist: '' } : songs[index];
-    const reported =
-      deck.loaded && !deck.pending && !deck.foreign && (deck.state === 1 || deck.state === 2);
-    const next = !deck.loaded ? 'stop' : reported && deck.state === 2 ? 'pause' : 'play';
-    if (next !== glyph) {
-      glyph = next;
-      state.replaceChildren(pixelDrawing(MEDIA[next], 'music__state'));
-    }
-    // Lit only for what the player reported: loading, buffering or a choice still waiting are dim.
-    setAttribute(state, 'data-dim', deck.loaded && !reported && '');
+    const name = MODE_NAMES[deck.mode];
+    setAttribute(time, 'aria-label', name);
+    setAttribute(time, 'title', name);
     setAttribute(time, 'data-paused', deck.loaded && deck.state === 2 && '');
-    setAttribute(time, 'aria-pressed', String(deck.remaining));
-    const text = digitsFor(deck, now);
-    if (digits.dataset.text !== text) {
-      digits.dataset.text = text;
-      digits.replaceChildren(...[...text].map(drawing));
-    }
-    const number = deck.foreign ? '--' : two(deck.count ? index + 1 : 0);
-    setText(track, `TRACK ${number}/${two(deck.count)}`);
-    const known = deck.foreign ? undefined : deck.lengths.get(index);
-    setText(length, `LENGTH ${timeText(known)}`);
-    setText(title, song?.title ?? '');
-    setText(artist, song?.artist ?? '');
-    setAttribute(repeat, 'data-lit', deck.repeat && '');
-    setAttribute(mute, 'data-lit', deck.muted === true && '');
+    show(number, numberFor(deck));
+    show(digits, clockFor(deck, now));
     setText(timer, spokenFor(deck, now));
   };
   return { element, paint };

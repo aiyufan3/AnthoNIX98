@@ -28,21 +28,22 @@ const FIXED = {
   ended: 'The tape has ended.',
   'not-started': 'Not started yet. Press Play again.',
   'no-answer': 'No answer from the player.',
-  'sound-off': 'The sound is off. Press Mute to turn it on.',
+  'sound-off': 'The sound is off. Uncheck Mute to turn it on.',
   foreign: 'Playing something that is not on this tape.',
 } as const;
 
 /** Why a song cannot play, by the documented error codes. Any other code gets no reason. */
 function reason(code: number): string {
-  if (code === 100) return ': it is no longer available';
-  if (code === 101 || code === 150) return ': its owner does not allow it on other sites';
+  if (code === 100) return ' (no longer available)';
+  if (code === 101 || code === 150) return ' (not allowed on other sites)';
   return '';
 }
 
 export function sentence(said: Said, songs: readonly Song[]): string {
   if (!('index' in said)) return FIXED[said.kind];
   const song = songs[said.index] ?? { title: '', artist: '' };
-  if (said.kind === 'refused') return `“${song.title}” cannot be played here${reason(said.code)}.`;
+  // The reason before the title, so that a long title is what two lines leave out, never why.
+  if (said.kind === 'refused') return `Cannot play here${reason(said.code)}: “${song.title}”`;
   if (said.kind === 'loading') return `Loading ${song.title}…`;
   return `Playing: ${song.title}, ${song.artist}`;
 }

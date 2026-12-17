@@ -1,0 +1,144 @@
+/*
+ * Artist, Title, Track and Volume of the music window: words set to the right, and fields that take the rest of the
+ * width. Artist and Title can only be read, so they are grey; Track is a list, with the song's number and the key of
+ * its arrow over its right.
+ */
+.music__fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.music__label {
+  text-align: right;
+}
+
+.music__field {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: 0;
+  background: var(--color-field);
+  box-shadow: var(--bevel-in);
+}
+
+.music__field[readonly] {
+  background: var(--color-face);
+}
+
+/* Nothing can be typed there, so no text cursor shows where the keyboard is: the dotted line does. */
+.music__field[readonly]:focus-visible {
+  outline-offset: -3px;
+}
+
+.music__pick {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+/*
+ * The list keeps room at its right for the song's number, which is never wider than 5ch, a gap before it, and the key of
+ * its arrow: a long title is cut where that room starts.
+ */
+select.music__field {
+  padding-right: calc(var(--control-height) + var(--space-1) + 5ch + var(--space-2));
+  appearance: none;
+}
+
+.music__badge {
+  position: absolute;
+  top: 0;
+  right: calc(var(--control-height) + var(--space-1));
+  bottom: 0;
+  display: grid;
+  justify-items: end;
+  align-items: center;
+  width: 5ch;
+  pointer-events: none;
+}
+
+/* The key of a drop-down list of 1998: raised, at the right inside the sunken edge, with the arrow in its middle. */
+.music__drop {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  width: calc(var(--control-height) - 4px);
+  background: var(--color-face);
+  box-shadow: var(--bevel-out);
+  pointer-events: none;
+  --icon-ink: currentcolor;
+}
+
+.music__arrow {
+  width: 10px;
+  height: 8px;
+}
+
+@media (width < 640px), (pointer: coarse) {
+  .music__arrow {
+    width: 20px;
+    height: 16px;
+  }
+}
+
+/* The Volume row is a row of this grid: its words under the others, the slider and Mute beside them. */
+.music__loud {
+  display: contents;
+}
+
+.music__level {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.music__volume {
+  flex: 1 1 96px;
+  min-width: 96px;
+}
+
+.music__level .music__mute {
+  flex: none;
+  margin-left: auto;
+}
+
+.music__mute input:focus-visible {
+  outline: none;
+}
+
+.music__mute:has(input:focus-visible) span {
+  outline: 1px dotted currentcolor;
+}
+
+/* A Mute that cannot be used, as in 1998: a box of the face colour, and grey words set into the face. */
+.music__mute input[aria-disabled='true'] {
+  background: var(--color-face);
+}
+
+.music__mute:has(input[aria-disabled='true']) {
+  color: var(--color-text-off);
+  text-shadow: 1px 1px var(--edge-lightest);
+}
+
+/*
+ * High contrast draws no sunken or raised edge, so the fields and the key of the list get a line; and a Mute that
+ * cannot be used is grey.
+ */
+@media (forced-colors: active) {
+  .music__field,
+  .music__drop {
+    border: 1px solid CanvasText;
+  }
+
+  .music__mute:has(input[aria-disabled='true']) {
+    color: GrayText;
+  }
+}

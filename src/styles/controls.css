@@ -222,6 +222,16 @@
 
 /* High contrast draws no bevels and no backgrounds of its own, so the groove and the thumb get edges. */
 @media (forced-colors: active) {
+  /* A check box or a radio button gets an edge, and its mark the colour of text. */
+  .choice input {
+    border: 1px solid CanvasText;
+  }
+
+  .choice input[type='checkbox']:checked::before,
+  .choice input[type='radio']:checked::before {
+    background: CanvasText;
+  }
+
   .trackbar::-webkit-slider-runnable-track {
     border: 1px solid CanvasText;
   }

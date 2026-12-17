@@ -1,11 +1,19 @@
-import { pixelIcon, type Icon } from '../icons/pixel.ts';
+import { MARKS } from '../icons/glyphs.ts';
+import { pixelDrawing, pixelIcon, type Icon } from '../icons/pixel.ts';
 import { el } from './element.ts';
 
 export interface MenuEntry {
   readonly label: string;
   readonly icon?: Icon;
   readonly run: () => void;
+  /** A setting that is on or off, or one of several choices of which one is on. */
+  readonly choice?: 'check' | 'radio';
+  readonly checked?: boolean;
+  /** A line goes before it, between two groups. */
+  readonly divided?: boolean;
 }
+
+const ROLES = { check: 'menuitemcheckbox', radio: 'menuitemradio' } as const;
 
 export interface Menu {
   readonly element: HTMLElement;
@@ -23,6 +31,10 @@ export function createMenu(
     changed?: (open: boolean) => void;
     returnFocus: () => void;
     owns?: (node: Node) => boolean;
+    /** The left or right arrow, in a menu of a menu bar: the menu beside it opens in its place. */
+    sideways?: (by: 1 | -1) => void;
+    /** Every item keeps room for a mark, as in a menu bar, so that the words of all its menus line up. */
+    marks?: boolean;
   },
 ): Menu {
   const element = el('div', {
@@ -39,10 +51,20 @@ export function createMenu(
     element.hidden = true;
     hooks.changed?.(false);
   };
-  const itemFor = (entry: MenuEntry) => {
+  /** With `marked`, the item keeps room for a mark, so that every label in the menu starts at the same place. */
+  const itemFor = (entry: MenuEntry, marked: boolean) => {
+    const mark = el('span', { class: 'menu__mark' });
+    if (entry.checked) mark.append(pixelDrawing(MARKS[entry.choice ?? 'check'], 'menu__sign'));
     const item = el(
       'button',
-      { type: 'button', class: 'menu__item', role: 'menuitem', tabindex: '-1' },
+      {
+        type: 'button',
+        class: 'menu__item',
+        role: entry.choice ? ROLES[entry.choice] : 'menuitem',
+        tabindex: '-1',
+        ...(entry.choice && { 'aria-checked': String(entry.checked === true) }),
+      },
+      ...(marked ? [mark] : []),
       ...(entry.icon ? [pixelIcon(entry.icon)] : []),
       entry.label,
     );
@@ -68,6 +90,11 @@ export function createMenu(
       close();
       hooks.returnFocus();
     } else if (event.key === 'Tab') close();
+    else if (hooks.sideways && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      event.preventDefault();
+      close();
+      hooks.sideways(event.key === 'ArrowLeft' ? -1 : 1);
+    }
   });
   document.addEventListener(
     'pointerdown',
@@ -83,8 +110,15 @@ export function createMenu(
     isOpen: () => element.hidden === false,
     close,
     open(entries, first = 0) {
-      items = entries.map(itemFor);
-      element.replaceChildren(...items);
+      const marked = hooks.marks === true || entries.some((entry) => entry.choice);
+      items = entries.map((entry) => itemFor(entry, marked));
+      element.replaceChildren(
+        ...items.flatMap((item, at) =>
+          entries[at]?.divided
+            ? [el('div', { class: 'menu__rule', role: 'separator' }), item]
+            : item,
+        ),
+      );
       element.hidden = false;
       hooks.changed?.(true);
       (first === 'none' ? element : items.at(first))?.focus();

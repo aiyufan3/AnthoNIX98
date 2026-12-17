@@ -1,43 +1,7 @@
 import { expect, test } from 'vitest';
-import {
-  shown,
-  startDeck,
-  step,
-  type Deck,
-  type DeckNews,
-  type Input,
-  type Output,
-} from '../../src/music/deck.ts';
+import { shown, startDeck } from '../../src/music/deck.ts';
 import { position } from '../../src/music/time.ts';
-
-/** Feeds inputs in turn, each at its own time, and keeps what came out. */
-function feed(deck: Deck, ...inputs: (readonly [Input, number])[]) {
-  const out: Output[] = [];
-  for (const [input, now] of inputs) {
-    const next = step(deck, input, now);
-    deck = next.deck;
-    out.push(...next.out);
-  }
-  return { deck, out };
-}
-const news = (said: DeckNews): Input => ({ kind: 'news', news: said });
-const press = (
-  kind: 'play' | 'pause' | 'stop' | 'next' | 'previous' | 'settle' | 'mute' | 'repeat' | 'tick',
-): Input => ({ kind });
-const sent = (out: readonly Output[]) =>
-  out.flatMap((o) => (o.kind === 'send' ? [[o.func, ...o.args].join(' ')] : []));
-const loads = (out: readonly Output[]) => out.flatMap((o) => (o.kind === 'load' ? [o.index] : []));
-
-/** Four songs, the first one playing at 0:00 of 3:20, reported at 100 ms. */
-const playing = () =>
-  feed(
-    startDeck(4),
-    [press('play'), 0],
-    [
-      news({ ready: true, video: 0, state: 1, time: 0, length: 200, volume: 80, muted: false }),
-      100,
-    ],
-  ).deck;
+import { feed, loads, news, playing, press, sent } from './deck-feed.ts';
 
 test('before anything plays, Next and Previous move only the song shown', () => {
   let { deck, out } = feed(startDeck(4), [press('next'), 0], [press('next'), 10]);
@@ -84,9 +48,10 @@ test('Previous goes back to the start of the song after 3 seconds, and to the so
 test('Stop takes the player away and keeps the song it was on', () => {
   const { deck, out } = feed(
     playing(),
-    [{ kind: 'choose', index: 2 }, 1000],
-    [news({ video: 2, state: 1, time: 5 }), 1100],
-    [press('stop'), 1200],
+    [{ kind: 'select', index: 2 }, 1000],
+    [press('settle'), 1300],
+    [news({ video: 2, state: 1, time: 5 }), 1400],
+    [press('stop'), 1500],
   );
   expect(out.at(-1)).toEqual({ kind: 'remove' });
   expect([deck.loaded, deck.cue, deck.playing, deck.time, deck.said]).toEqual([
@@ -96,8 +61,8 @@ test('Stop takes the player away and keeps the song it was on', () => {
     undefined,
     { kind: 'stopped' },
   ]);
-  expect(loads(feed(deck, [press('play'), 1300]).out)).toEqual([2]);
-  expect(feed(deck, [press('stop'), 1300]).out).toEqual([]);
+  expect(loads(feed(deck, [press('play'), 1600]).out)).toEqual([2]);
+  expect(feed(deck, [press('stop'), 1600]).out).toEqual([]);
   // Without a player there is no volume and no sound to show.
   expect([deck.volume, deck.muted]).toEqual([undefined, undefined]);
 });
@@ -118,7 +83,8 @@ test('the end of the round starts it again with Repeat, and stops without it', (
   // The round starts at the second song, so it ends with the first.
   const round = feed(
     startDeck(4),
-    [{ kind: 'choose', index: 1 }, 0],
+    [{ kind: 'select', index: 1 }, 0],
+    [press('play'), 10],
     [news({ video: 1, state: 1 }), 100],
     [news({ video: 2, state: 0 }), 200],
   );
@@ -151,8 +117,9 @@ test('a song that cannot play is marked, and the list waits for one that does', 
   // A song that plays after all is no longer marked.
   ({ deck } = feed(
     deck,
-    [{ kind: 'choose', index: 0 }, 1300],
-    [news({ video: 0, state: 1 }), 1400],
+    [{ kind: 'select', index: 0 }, 1300],
+    [press('settle'), 1600],
+    [news({ video: 0, state: 1 }), 1700],
   ));
   expect([deck.playing, [...deck.refused]]).toEqual([0, []]);
 });
@@ -216,16 +183,30 @@ test('a player that starts without sound says so until the sound is on', () => {
   ]);
 });
 
-test('Play, Pause and the rows ask only for what changes something', () => {
+test('Play, Pause and the Track list ask only for what changes something', () => {
   const deck = playing();
   expect(feed(deck, [press('play'), 1000]).out).toEqual([]);
-  expect(feed(deck, [{ kind: 'choose', index: 0 }, 1000]).out).toEqual([]);
+  expect(feed(deck, [{ kind: 'select', index: 0 }, 1000]).out).toEqual([]);
   expect(sent(feed(deck, [press('pause'), 1000]).out)).toEqual(['pauseVideo']);
   const paused = feed(deck, [news({ state: 2 }), 1000]).deck;
   expect(paused.said).toEqual({ kind: 'paused' });
-  expect(sent(feed(paused, [{ kind: 'choose', index: 0 }, 1100]).out)).toEqual(['playVideo']);
   expect(sent(feed(paused, [press('play'), 1100]).out)).toEqual(['playVideo']);
-  expect(loads(feed(paused, [{ kind: 'choose', index: 2 }, 1100]).out)).toEqual([2]);
+  expect(
+    loads(feed(paused, [{ kind: 'select', index: 2 }, 1100], [press('settle'), 1400]).out),
+  ).toEqual([2]);
+  // Away and back to the song in the player before the choice settles: nothing loads, and it stays paused.
+  const back = feed(
+    paused,
+    [{ kind: 'select', index: 2 }, 1100],
+    [{ kind: 'select', index: 0 }, 1150],
+    [press('settle'), 1400],
+  );
+  expect([loads(back.out), sent(back.out), back.deck.pending, shown(back.deck)]).toEqual([
+    [],
+    [],
+    undefined,
+    0,
+  ]);
   expect(feed(startDeck(3), [press('pause'), 0]).out).toEqual([]);
 });
 
@@ -253,14 +234,18 @@ test('while another song waits to be loaded, no time is known and Previous moves
   const waiting = feed(at10, [press('next'), 1100]).deck;
   expect([shown(waiting), position(waiting, 1100)]).toEqual([1, undefined]);
   const back = feed(waiting, [press('previous'), 1200]);
-  expect([sent(back.out), back.deck.pending]).toEqual([[], { target: 0 }]);
-  // Back on the song in the player, its time is known again.
+  // Back on the song in the player: nothing waits to be loaded any more, and its time is known again.
+  expect([sent(back.out), back.deck.pending, shown(back.deck)]).toEqual([[], undefined, 0]);
   expect(position(back.deck, 1200)).toBe(10.2);
-  expect(feed(waiting, [{ kind: 'seek', to: 50 }, 1200]).out).toEqual([]);
+  expect(feed(waiting, [{ kind: 'skip', by: 10 }, 1200]).out).toEqual([]);
 });
 
 test('a seek shows where it goes until the player gets there, or for 2 seconds', () => {
-  const asked = feed(playing(), [{ kind: 'seek', to: 113 }, 1000]);
+  const asked = feed(
+    playing(),
+    [news({ time: 103, state: 2 }), 900],
+    [{ kind: 'skip', by: 10 }, 1000],
+  );
   let { deck } = asked;
   expect(sent(asked.out)).toEqual(['seekTo 113 true']);
   expect(deck.seek).toEqual({ to: 113, at: 1000 });
@@ -269,7 +254,7 @@ test('a seek shows where it goes until the player gets there, or for 2 seconds',
   ({ deck } = feed(deck, [press('tick'), 3000]));
   expect(deck.seek).toBeUndefined();
   // Without a known length there is nowhere to go.
-  expect(feed(startDeck(2), [press('play'), 0], [{ kind: 'seek', to: 5 }, 10]).out).toEqual([
+  expect(feed(startDeck(2), [press('play'), 0], [{ kind: 'skip', by: 5 }, 10]).out).toEqual([
     { kind: 'load', index: 0 },
   ]);
 });

@@ -81,8 +81,8 @@
   position: absolute;
   right: 3px;
   bottom: 3px;
-  width: 14px;
-  height: 14px;
+  width: var(--grip-size);
+  height: var(--grip-size);
   background: repeating-linear-gradient(
     135deg,
     transparent 0 2px,
@@ -95,7 +95,12 @@
 }
 
 .frame[data-resizable] .frame__body {
-  margin-bottom: 14px;
+  margin-bottom: var(--grip-size);
+}
+
+/* A window with a status bar of its own keeps the grip in its corner, with nothing under it. */
+.frame[data-resizable] .frame__body--status {
+  margin-bottom: 0;
 }
 
 .frame[data-filled] {

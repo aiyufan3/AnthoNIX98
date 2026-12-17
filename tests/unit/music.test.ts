@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { site } from '../../site.config.ts';
 import * as player from '../../src/music/player.ts';
-import { shortTime, spokenTime, timeText } from '../../src/music/time.ts';
+import { spokenTime, timeText } from '../../src/music/time.ts';
 import { sentence, type Said } from '../../src/music/words.ts';
 
 const { checkMusic, commandText, embedUrl, isPlayerMessage, PLAYER_ORIGIN, readPlayerMessage } =
@@ -147,8 +147,6 @@ test('times are shown as a 1998 deck shows them, and read out in words', () => {
   expect(timeText(83.9)).toBe('01:23');
   expect(timeText(0)).toBe('00:00');
   expect(timeText(undefined)).toBe('--:--');
-  expect(shortTime(291)).toBe('4:51');
-  expect(shortTime(65)).toBe('1:05');
   expect(spokenTime(83)).toBe('1 minute 23 seconds');
   expect(spokenTime(60)).toBe('1 minute');
   expect(spokenTime(1)).toBe('1 second');
@@ -179,14 +177,16 @@ test('the window never names where the songs come from, and has a sentence for e
     expect(text, said.kind).not.toMatch(/youtube|mp3|kbps|khz|stereo/i);
   }
   const refused = (code: number) => sentence({ kind: 'refused', index: 0, code }, songs);
-  expect(refused(100)).toBe('“Xtal” cannot be played here: it is no longer available.');
-  expect(refused(101)).toBe(
-    '“Xtal” cannot be played here: its owner does not allow it on other sites.',
-  );
+  expect(refused(100)).toBe('Cannot play here (no longer available): “Xtal”');
+  expect(refused(101)).toBe('Cannot play here (not allowed on other sites): “Xtal”');
   expect(refused(150)).toBe(refused(101));
-  for (const code of [2, 5, 999]) expect(refused(code)).toBe('“Xtal” cannot be played here.');
+  for (const code of [2, 5, 999]) expect(refused(code)).toBe('Cannot play here: “Xtal”');
   expect(sentence({ kind: 'playing', index: 0 }, songs)).toBe('Playing: Xtal, Aphex Twin');
   expect(sentence({ kind: 'loading', index: 0 }, songs)).toBe('Loading Xtal…');
   expect(sentence({ kind: 'not-started' }, songs)).toBe('Not started yet. Press Play again.');
   expect(sentence({ kind: 'no-answer' }, songs)).toBe('No answer from the player.');
+  // Mute is a check box, as in the volume control of 1998.
+  expect(sentence({ kind: 'sound-off' }, songs)).toBe(
+    'The sound is off. Uncheck Mute to turn it on.',
+  );
 });

@@ -23,11 +23,14 @@
   --color-title-idle: #6b6b6b;
   --color-title-idle-end: #808080;
   --color-on-title: #ffffff;
-  /* The music window's display: amber on black, like the readout of a 1998 tape deck. */
+  /*
+   * The music window's readout: green on black, like the trace of Windows 98's Sound Recorder. Lit is what the player
+   * reported, soft what it has not (yet), and dim only the dark half of a blink, never text to be read.
+   */
   --color-display: #000000;
-  --color-display-lit: #ffb000;
-  --color-display-soft: #c08400;
-  --color-display-dim: #3a2800;
+  --color-display-lit: #00ff00;
+  --color-display-soft: #00c000;
+  --color-display-dim: #003a00;
 
   --edge-lightest: #ffffff;
   --edge-light: #dfdfdf;
@@ -53,9 +56,12 @@
 
   --font-ui: Tahoma, Geneva, Verdana, sans-serif;
   --font-mono: 'Lucida Console', Menlo, Consolas, monospace;
+  /* The readout of the music window: a plain sans-serif, as the CD player of 1998 had. Nothing is shipped for it. */
+  --font-readout: Arial, Helvetica, sans-serif;
   --text-small: 12px;
   --text-body: 13px;
   --text-title: 18px;
+  --text-readout: 24px;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -64,6 +70,8 @@
   --bar-height: 32px;
   --title-height: 22px;
   --control-height: 24px;
+  /* The corner that resizes a window. */
+  --grip-size: 14px;
   /* The smallest player YouTube allows, kept hidden under the music window's deck. */
   --player-size: 200px;
 }

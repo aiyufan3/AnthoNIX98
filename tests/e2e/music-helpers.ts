@@ -4,7 +4,7 @@ import { elsewhere, standIn, type Received, type StandInOptions } from '../suppo
 import { frame, shortcut } from './helpers.ts';
 
 export const PLAYER = 'https://www.youtube-nocookie.com';
-export const { tracks } = site.music;
+export const { tracks, title } = site.music;
 const YOUTUBE = /youtube|ytimg|googlevideo/;
 
 /**
@@ -52,14 +52,41 @@ export const key = (page: Page, name: string) =>
   music(page).getByRole('button', { name, exact: true });
 export const slider = (page: Page, name: string) =>
   music(page).getByRole('slider', { name, exact: true });
+/** The time in the readout. */
 export const digits = (page: Page) => music(page).locator('.music__digits');
+/** The song number in the readout, "[02]". */
+export const number = (page: Page) => music(page).locator('.music__number');
 export const display = (page: Page) => music(page).getByRole('group', { name: 'Display' });
-export const current = (page: Page) => music(page).locator('[aria-current="true"]');
-/** A song in the list, by the start of its name. */
-export const song = (page: Page, title: string) =>
-  music(page).getByRole('button', { name: new RegExp(`^${title.replace(/[^\w ]/g, '.')}`) });
+/** The Track list, a select of the songs. */
+export const track = (page: Page) => music(page).getByRole('combobox', { name: 'Track' });
+export const field = (page: Page, name: 'Artist' | 'Title') =>
+  music(page).getByRole('textbox', { name });
+export const mute = (page: Page) => music(page).getByRole('checkbox', { name: 'Mute' });
+/** The two panes of the status bar. */
+export const panes = (page: Page) => music(page).locator('.music__pane');
 export const playing = (index: number) =>
   `Playing: ${tracks[index]!.title}, ${tracks[index]!.artist}`;
+const two = (index: number) => String(index + 1).padStart(2, '0');
+
+/**
+ * The readout and the fields show this song. With `reported`, the player says it plays it: its number is lit and Play
+ * is greyed. Without, nothing is shown as playing.
+ */
+export async function shows(page: Page, index: number, reported: boolean) {
+  await expect(number(page)).toHaveText(`[${two(index)}]`);
+  await expect(track(page)).toHaveValue(String(index));
+  await expect(field(page, 'Artist')).toHaveValue(tracks[index]!.artist);
+  if (reported) {
+    await expect(number(page)).not.toHaveAttribute('data-soft');
+    await expect(key(page, 'Play')).toHaveAttribute('aria-disabled', 'true');
+  } else await expect(key(page, 'Play')).toHaveAttribute('aria-disabled', 'false');
+}
+
+/** Opens a menu of the menu bar with the mouse and presses one of its items. */
+export async function choose(page: Page, menu: string, item: string) {
+  await music(page).getByRole('menubar').getByRole('menuitem', { name: menu, exact: true }).click();
+  await music(page).getByRole('menu', { name: menu }).getByText(item, { exact: true }).click();
+}
 
 /** Every player frame on the page, as the paths they were built with. */
 export const players = (page: Page) =>
@@ -94,8 +121,9 @@ export async function received(page: Page): Promise<Received[]> {
 export const funcs = async (page: Page) => (await received(page)).map(({ func }) => func);
 export const last = async (page: Page) => (await received(page)).at(-1);
 
-/** Presses a song, and waits until the player says it plays. */
+/** Chooses a song in the Track list while stopped, presses Play, and waits until the player says it plays. */
 export async function start(page: Page, index = 0) {
-  await song(page, tracks[index]!.title).click();
+  await track(page).selectOption(String(index));
+  await key(page, 'Play').click();
   await expect(status(page)).toHaveText(playing(index));
 }
