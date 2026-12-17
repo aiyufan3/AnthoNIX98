@@ -8,6 +8,8 @@
 
 [![A Windows 98 style desktop with a terminal, the assistant and the music player open](docs/screenshot.png)](https://rockaneroll.github.io/AnthoNIX98/)
 
+<p align="center"><a href="https://rockaneroll.github.io/AnthoNIX98/"><img src="docs/phone.png" width="300" alt="The same desktop on a phone: the music window floats over the icons, with its own Minimise, Maximise and Close"></a></p>
+
 Two things, done well: a desktop for the browser, and an assistant in it that speaks about you. Static, written in TypeScript, with zero runtime dependencies. The code is [MIT](#licence).
 
 ## Make your own in three steps
@@ -20,7 +22,7 @@ A few minutes later your desktop is at `https://<you>.github.io/<repository>/`, 
 
 ## What is in it
 
-- **A real desktop.** Windows you can drag, resize, minimise and maximise; a taskbar, a Start menu, a selection box, icons that snap to a grid, and a right-click menu. On a phone each window fills the screen.
+- **A real desktop.** Windows you can drag, resize, minimise and maximise; a taskbar, a Start menu, a selection box, icons that snap to a grid, and a right-click menu. A phone has the same windows: drag one by its title bar, size it from its corner, and tap Maximise, or the title bar twice, to fill the screen.
 - **An AI persona assistant.** It answers from a list of facts you write, names its source, and says so when it does not know. It works with no server, and can use a model through your own proxy.
 - **A music player.** Five songs from the story on a CD player laid out as in 1998: a green readout of the track and its time, Play, Pause and Stop over Previous Track, Skip Backwards, Skip Forwards and Next Track, read-only Artist and Title fields, a Track list, Volume with a Mute check box, the Disc, View, Options and Help menus, and a status bar with the total and the track's length. It shows only what the player reports, and dashes until it has; stopped, the time played is 00:00. The sound comes from YouTube's player, kept hidden under the deck, and nothing from YouTube loads until a visitor presses Play. Closing the window stops it. A hidden player goes against YouTube's terms for embedded players, which may stop it working at any time; a copy may want to show the player instead.
 - **A weekly archive.** A job on GitHub reads the public repositories you name and finds what connects them by counting words. The assistant can tell visitors about each one by name. No model, no key, and the site shows when it last ran.
@@ -184,7 +186,7 @@ npm run dev
 
 **Can I skip the start-up screen?** Press any key, or link to your site with `?wake` at the end. To drop it for everyone, set `startUp: false`.
 
-**Does it work on a phone?** Yes. One tap opens an icon and windows fill the screen.
+**Does it work on a phone?** Yes. One tap opens an icon, and a finger drags, sizes, minimises and maximises the windows as a mouse does. The music stops when the screen locks or another app comes to the front: the browser pauses a player that cannot be seen, and YouTube's terms do not allow one to play in the background.
 
 **The weekly job has stopped?** GitHub turns schedules off after 60 days without activity in a repository, and a fork starts with them off. Open **Actions → weekly**, enable it, and press **Run workflow**.
 

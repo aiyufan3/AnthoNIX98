@@ -72,6 +72,8 @@
   --control-height: 24px;
   /* The corner that resizes a window. */
   --grip-size: 14px;
+  /* How far past the window's corner the grip takes a press. */
+  --grip-reach: 0px;
   /* The smallest player YouTube allows, kept hidden under the music window's deck. */
   --player-size: 200px;
 }
@@ -83,5 +85,12 @@
     --bar-height: 52px;
     --title-height: 50px;
     --control-height: 44px;
+  }
+}
+
+@media (pointer: coarse) {
+  :root {
+    --grip-size: 22px;
+    --grip-reach: 22px;
   }
 }

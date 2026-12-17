@@ -46,8 +46,9 @@ export const builtIn = {
     id: 'music',
     title: site.music.title,
     icon: 'cassette',
-    // The CD player of 1998 was 304 by 204; this one has a Volume row and a status line more.
-    size: touch ? { width: 440, height: 520 } : { width: 320, height: 304 },
+    // The CD player of 1998 was 304 by 204; this one has a Volume row and a status line more. On touch the keys are for
+    // a finger, and on a phone held upright they go under the readout, so the window is taller.
+    size: touch ? { width: 440, height: 560 } : { width: 320, height: 304 },
     load: () => import('./music.ts'),
   }),
   story: defineWindow({

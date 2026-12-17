@@ -4,12 +4,13 @@ import { pixelDrawing, pixelIcon } from '../icons/pixel.ts';
 import type { WindowDefinition } from './app.ts';
 import { onDrag } from './drag.ts';
 import { move, resize, type Rect, type Size } from './geometry.ts';
+import { onDoubleTap } from './taps.ts';
 import type { Windows, WindowState } from './windows.ts';
 
 export interface Frame {
   readonly element: HTMLElement;
   readonly body: HTMLElement;
-  render(state: WindowState, view: { layer: number; active: boolean; compact: boolean }): void;
+  render(state: WindowState, view: { layer: number; active: boolean }): void;
 }
 
 const sign = (glyph: keyof typeof GLYPHS) => pixelDrawing(GLYPHS[glyph], 'frame__sign');
@@ -80,20 +81,24 @@ export function createFrame(
   }
   // Pressing the title bar leaves the keyboard where it is inside the window.
   bar.addEventListener('mousedown', (event) => event.preventDefault());
+  // A double-click is the mouse's. A browser may make one of two touches that are no double tap, such as a long press
+  // and a tap, so fingers and pens have their own.
+  let pressedWith: string | undefined;
+  bar.addEventListener('pointerdown', (event) => (pressedWith = event.pointerType));
   bar.addEventListener('dblclick', (event) => {
     const onButton = (event.target as Element).closest('button');
-    if (!onButton && !('compact' in element.dataset)) windows.toggleMaximised(app.id);
+    if (pressedWith === 'mouse' && !onButton) windows.toggleMaximised(app.id);
   });
+  onDoubleTap(bar, () => windows.toggleMaximised(app.id), signal);
 
   return {
     element,
     body,
-    render(state, { layer, active, compact }) {
+    render(state, { layer, active }) {
       rect = state.rect;
-      filled = compact || state.maximised;
+      filled = state.maximised;
       element.hidden = state.minimised;
       element.toggleAttribute('data-active', active);
-      element.toggleAttribute('data-compact', compact);
       element.toggleAttribute('data-filled', filled);
       element.toggleAttribute('data-resizable', !filled);
       if (state.maximised !== maximised) {
