@@ -80,8 +80,6 @@ jobs:
           npm run scan:dist
         env:
           SITE_URL: ${{ steps.address.outputs.base_url }}
-          # Optional: the address of a proxy, when you would rather not write it in site.config.ts.
-          VITE_ASSISTANT_PROXY: ${{ vars.ASSISTANT_PROXY }}
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist

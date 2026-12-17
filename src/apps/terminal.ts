@@ -1,6 +1,6 @@
 import { site } from '../../site.config.ts';
 import { windows } from '../../windows.config.ts';
-import { answerLocally } from '../assistant/answer.ts';
+import { answerLocally } from '../ai/index.ts';
 import type { WindowModule } from '../shell/app.ts';
 import { drive } from '../terminal/files.ts';
 import { createSession } from '../terminal/session.ts';

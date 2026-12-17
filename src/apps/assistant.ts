@@ -1,21 +1,28 @@
-import { answer, type Answer } from '../assistant/answer.ts';
-import { renderBlocks } from '../assistant/blocks.ts';
+import {
+  answer,
+  assistant,
+  createConversation,
+  MAX_QUESTION,
+  sources,
+  withArchive,
+  type Answer,
+  type Entry,
+} from '../ai/index.ts';
 import { loadArchive } from '../archive/archive.ts';
-import { assistant, withArchive } from '../assistant/current.ts';
-import { createConversation, type Entry } from '../assistant/conversation.ts';
-import { MAX_QUESTION } from '../assistant/protocol.ts';
 import type { WindowContext, WindowModule } from '../shell/app.ts';
+import { renderBlocks } from '../ui/blocks.ts';
 import { copyButton } from '../ui/copy.ts';
 import { el } from '../ui/element.ts';
 import { windows as shown } from '../../windows.config.ts';
 import { typeOut } from '../ui/typing.ts';
 
 /** Where an answer came from, in a line under it. */
-function sourceLine({ from, sources, fellBack }: Answer): string {
+function sourceLine({ from, sources: facts, source, missed = [] }: Answer): string {
   const parts = [];
-  if (from === 'model' && !sources.length) parts.push('Not backed by the files');
-  else if (sources.length) parts.push(`From the files: ${sources.join(', ')}`);
-  if (fellBack) parts.push('The model could not be reached');
+  if (from === 'source' && !facts.length) parts.push(`${source}, not backed by the files`);
+  else if (from === 'source') parts.push(`${source}, from the files: ${facts.join(', ')}`);
+  else if (facts.length) parts.push(`From the files: ${facts.join(', ')}`);
+  if (missed.length) parts.push(`${missed.join(', ')} could not be reached`);
   return parts.join('. ');
 }
 
@@ -84,7 +91,7 @@ export const mount: WindowModule['mount'] = (body, { open, signal }: WindowConte
   };
 
   const conversation = createConversation(
-    async (question, before) => answer(question, before, await config, signal),
+    async (question, before) => answer(question, before, await config, signal, sources),
     () => {
       if (signal.aborted) return;
       conversation.entries().forEach(draw);

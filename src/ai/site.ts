@@ -1,12 +1,14 @@
+import { sources as configured } from '../../ai.config.ts';
 import { site } from '../../site.config.ts';
 import type { Archive } from '../archive/archive.ts';
-import type { AssistantConfig } from './config.ts';
+import type { AnswerSource } from './answer.ts';
+import type { AssistantConfig } from './knowledge.ts';
 
-/** The assistant as configured. A build can name another proxy with VITE_ASSISTANT_PROXY. */
-export const assistant: AssistantConfig = {
-  ...site.assistant,
-  proxy: import.meta.env.VITE_ASSISTANT_PROXY || site.assistant.proxy,
-};
+/** The assistant as site.config.ts describes it. */
+export const assistant: AssistantConfig = site.assistant;
+
+/** The answer sources ai.config.ts names, in order. */
+export const sources: readonly AnswerSource[] = configured;
 
 const sentence = (text: string) => (/[.!?。！？]$/.test(text) ? text : `${text}.`);
 

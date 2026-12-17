@@ -1,3 +1,0 @@
-# Copy to .dev.vars for `npm run proxy:dev`. Git ignores the copy.
-API_KEY=
-ALLOWED_ORIGINS=http://localhost:5173

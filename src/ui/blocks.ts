@@ -1,4 +1,4 @@
-import { el } from '../ui/element.ts';
+import { el } from './element.ts';
 
 export type Block =
   | { readonly kind: 'text' | 'heading'; readonly text: string }

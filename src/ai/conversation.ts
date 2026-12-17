@@ -1,5 +1,5 @@
 import type { Answer } from './answer.ts';
-import { MAX_QUESTION, type Turn } from './protocol.ts';
+import { MAX_QUESTION, type Turn } from './turns.ts';
 
 export interface Entry {
   readonly question: string;
@@ -22,10 +22,10 @@ export function createConversation(
     async ask(typed: string): Promise<boolean> {
       const question = [...typed.trim()].slice(0, MAX_QUESTION).join('');
       if (!question || busy()) return false;
-      // Only what a model said goes back to the model, never an answer this page put in its place.
+      // Only what a source said goes back to the sources, never an answer this page put in its place.
       const before = entries.flatMap(({ question: text, answer }): Turn[] => [
         { role: 'user', text },
-        ...(answer?.from === 'model' ? [{ role: 'assistant' as const, text: answer.text }] : []),
+        ...(answer?.from === 'source' ? [{ role: 'assistant' as const, text: answer.text }] : []),
       ]);
       const at = entries.push({ question }) - 1;
       changed();

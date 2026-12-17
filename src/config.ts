@@ -1,4 +1,4 @@
-import type { AssistantConfig } from './assistant/config.ts';
+import type { AssistantConfig } from './ai/index.ts';
 import type { Icon } from './icons/pixel.ts';
 import type { Theme } from './shell/theme.ts';
 import type { Wallpaper } from './shell/wallpaper.ts';

@@ -6,8 +6,6 @@ export const example: AssistantConfig = {
   names: ['Anthony'],
   greeting:
     'Ask about Anthony, the example character: the work, the tools, or how this desktop was made.',
-  /** The address of your own proxy, for answers from a model. Empty means every answer comes from the facts below. */
-  proxy: '',
   suggestions: ['What does Anthony do?', 'Tell me about Tidebook', 'Is the story true?'],
   unknown: 'That is not in my files, so I would be guessing. Try one of these instead.',
   facts: [
