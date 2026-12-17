@@ -20,7 +20,7 @@ interface Description {
   readonly id: string;
   readonly title: string;
   readonly icon: Icon;
-  /** The size it opens at, in pixels. On a phone every window fills the screen. */
+  /** The size it opens at, in pixels, made smaller where the screen is. */
   readonly size: Size;
   readonly openAtStart?: boolean;
 }

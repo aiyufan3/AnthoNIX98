@@ -4,6 +4,7 @@ import { pixelDrawing, pixelIcon } from '../icons/pixel.ts';
 import type { WindowDefinition } from './app.ts';
 import { onDrag } from './drag.ts';
 import { move, resize, type Rect, type Size } from './geometry.ts';
+import { onDoubleTap } from './taps.ts';
 import type { Windows, WindowState } from './windows.ts';
 
 export interface Frame {
@@ -11,10 +12,6 @@ export interface Frame {
   readonly body: HTMLElement;
   render(state: WindowState, view: { layer: number; active: boolean }): void;
 }
-
-/** Two taps on the title bar this close in time and place are a double-click, for a finger or a pen. */
-const DOUBLE_TAP_MS = 400;
-const DOUBLE_TAP_REACH = 24;
 
 const sign = (glyph: keyof typeof GLYPHS) => pixelDrawing(GLYPHS[glyph], 'frame__sign');
 
@@ -84,31 +81,15 @@ export function createFrame(
   }
   // Pressing the title bar leaves the keyboard where it is inside the window.
   bar.addEventListener('mousedown', (event) => event.preventDefault());
-  const onBar = (event: Event) => !(event.target as Element).closest('button');
-  // Not every touch screen makes a double-click of two taps, so the bar counts them itself, and a double-click that
-  // follows the same two taps does nothing more.
-  let down: { x: number; y: number } | undefined;
-  let tap: { at: number; x: number; y: number } | undefined;
-  let toggledByTaps = -Infinity;
-  const near = (a: { x: number; y: number }, b: { x: number; y: number }) =>
-    Math.hypot(a.x - b.x, a.y - b.y) <= DOUBLE_TAP_REACH;
-  bar.addEventListener('pointerdown', (event) => {
-    down = { x: event.clientX, y: event.clientY };
-  });
-  bar.addEventListener('pointerup', (event) => {
-    const here = { at: event.timeStamp, x: event.clientX, y: event.clientY };
-    const still = down !== undefined && near(down, here);
-    if (event.pointerType === 'mouse' || !onBar(event) || !still) return void (tap = undefined);
-    if (tap && here.at - tap.at <= DOUBLE_TAP_MS && near(tap, here)) {
-      tap = undefined;
-      toggledByTaps = here.at;
-      windows.toggleMaximised(app.id);
-    } else tap = here;
-  });
+  // A double-click is the mouse's. A browser may make one of two touches that are no double tap, such as a long press
+  // and a tap, so fingers and pens have their own.
+  let pressedWith: string | undefined;
+  bar.addEventListener('pointerdown', (event) => (pressedWith = event.pointerType));
   bar.addEventListener('dblclick', (event) => {
-    if (onBar(event) && event.timeStamp - toggledByTaps > DOUBLE_TAP_MS)
-      windows.toggleMaximised(app.id);
+    const onButton = (event.target as Element).closest('button');
+    if (pressedWith === 'mouse' && !onButton) windows.toggleMaximised(app.id);
   });
+  onDoubleTap(bar, () => windows.toggleMaximised(app.id), signal);
 
   return {
     element,
