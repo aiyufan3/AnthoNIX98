@@ -23,7 +23,8 @@ A few minutes later your desktop is at `https://<you>.github.io/<repository>/`, 
 ## What is in it
 
 - **A real desktop.** Windows you can drag, resize, minimise and maximise; a taskbar, a Start menu, a selection box, icons that snap to a grid, and a right-click menu. A phone has the same windows: drag one by its title bar, size it from its corner, and tap Maximise, or the title bar twice, to fill the screen. On a phone held sideways, the music window opens filling the screen, with its keys and fields side by side.
-- **An AI persona assistant.** It answers from a list of facts you write, names its source, and says so when it does not know. It works with no server, and can use a model through your own proxy.
+- **An assistant with a persona.** It answers from a list of facts you write, names its source, and says so when it does not know. It runs in the visitor's browser with no server and no key, and it makes nothing up. Its [AI layer](#the-ai-layer) is where a model of your own plugs in.
+- **Readable by AI agents.** The build writes `llms.txt`, the facts as you wrote them, so an agent can read them without asking anyone.
 - **A music player.** Five songs from the story on a CD player laid out as in 1998: a green readout of the track and its time, Play, Pause and Stop over Previous Track, Skip Backwards, Skip Forwards and Next Track, read-only Artist and Title fields, a Track list, Volume with a Mute check box, the Disc, View, Options and Help menus, and a status bar with the total and the track's length. It shows only what the player reports, and dashes until it has; stopped, the time played is 00:00. The sound comes from YouTube's player, kept hidden under the deck, and nothing from YouTube loads until a visitor presses Play. Closing the window stops it. A hidden player goes against YouTube's terms for embedded players, which may stop it working at any time; a copy may want to show the player instead.
 - **A weekly archive.** A job on GitHub reads the public repositories you name and finds what connects them by counting words. The assistant can tell visitors about each one by name. No model, no key, and the site shows when it last ran.
 - **A terminal.** `DIR`, `CD`, `TYPE`, `START`, `ASK`, history and Tab completion.
@@ -32,38 +33,30 @@ A few minutes later your desktop is at `https://<you>.github.io/<repository>/`, 
 - **Pixel icons and wallpaper drawn in letters.** Change them in a text editor, or use your own picture.
 - **Keyboard and screen reader support**, and respect for reduced motion.
 
-## Two ways to run the assistant
-
-|                   | Pages only                    | Pages and a proxy                                   |
-| ----------------- | ----------------------------- | --------------------------------------------------- |
-| Answers come from | The facts in `site.config.ts` | A language model that is given your facts           |
-| You need          | Nothing more                  | A free Cloudflare account and a model key           |
-| Costs             | Nothing                       | What the model charges, up to a daily limit you set |
-| Set-up            | Done                          | About ten minutes: [docs/proxy.md](docs/proxy.md)   |
-
-If the proxy is down or the day's money is spent, the assistant goes back to the facts by itself.
+## How the assistant answers
 
 ```mermaid
 flowchart LR
   config[site.config.ts] --> site[Static site on GitHub Pages]
   visitor([Visitor]) --> site
-  site -- "no proxy, or it fails" --> facts[Answer from the facts]
-  site -- question --> proxy[Your proxy on Cloudflare Workers]
-  proxy -- "key and prompt stay here" --> model[Language model]
+  agent([AI agent]) -- reads --> llms[llms.txt: the facts]
+  site --> ai[The AI layer]
+  ai -- "no answer source, or it fails" --> facts[Answer from the facts]
+  ai -. "only a source you add" .-> yours[Your own server and model]
 ```
 
-The site never needs a key or a prompt. Publishing stops if something shaped like a key, or any text from `proxy/`, turns up in it.
+Everything runs in the visitor's browser: no server, no key and nothing to pay. The site never holds a key or a prompt, and publishing stops if something shaped like a key turns up in it.
 
 ## Configuration
 
 Everything that makes a copy yours is in these files. An update never has a reason to touch them.
 
-| File                                             | Holds                                                                    |
-| ------------------------------------------------ | ------------------------------------------------------------------------ |
-| [`site.config.ts`](site.config.ts)               | Name, texts, colours, wallpaper, the assistant and its facts, your proxy |
-| [`windows.config.ts`](windows.config.ts)         | Which windows there are, and in which order                              |
-| [`story.config.ts`](story.config.ts)             | The start-up screen and the little fiction in the Story window           |
-| [`proxy/proxy.config.ts`](proxy/proxy.config.ts) | Which model and provider your proxy asks, its prices and limits          |
+| File                                     | Holds                                                                                   |
+| ---------------------------------------- | --------------------------------------------------------------------------------------- |
+| [`site.config.ts`](site.config.ts)       | Name, texts, colours, wallpaper, the assistant and its facts                            |
+| [`windows.config.ts`](windows.config.ts) | Which windows there are, and in which order                                             |
+| [`story.config.ts`](story.config.ts)     | The start-up screen and the little fiction in the Story window                          |
+| [`ai.config.ts`](ai.config.ts)           | Answer sources beyond the facts, such as a model behind a server of your own. None here |
 
 The settings in `site.config.ts`:
 
@@ -80,9 +73,8 @@ The settings in `site.config.ts`:
 | `assistant.title`, `names`, `greeting` | Who the assistant speaks about                                                                                              |
 | `assistant.facts`                      | What it may say. The first fact is about the person in general.                                                             |
 | `assistant.suggestions`                | The questions offered as buttons                                                                                            |
-| `assistant.proxy`                      | The address of your proxy, or empty                                                                                         |
 
-These files are public, and all but the last are sent to every visitor. Keys and the prompt for a model have no place in any of them: they are [secrets of your proxy](docs/proxy.md#your-own-voice-and-facts), and the checks refuse a setting made for one. The Anthony in the example has an invented life, and the story is invented too.
+These files are public and reach every visitor. Keys and prompts have no place in any of them, and the checks refuse a setting made for one. The Anthony in the example has an invented life, and the story is invented too.
 
 A picture or sound that you add has to be listed with its origin, or the checks refuse it:
 
@@ -165,12 +157,42 @@ In a drawing, a dot is see-through and each letter is a colour: `k` black, `w` w
 
 ### What is stable
 
-| Stable                                                            | Internal                                                |
-| ----------------------------------------------------------------- | ------------------------------------------------------- |
-| Everything `src/public.ts` exports                                | Every other module in `src/`                            |
-| The settings in the four configuration files                      | How they are read                                       |
-| The classes named above, and the names in `tokens.css`            | All other classes and the structure of the page         |
-| What the site sends the proxy: `POST /ask`, as in `docs/proxy.md` | `proxy/src/`, `scripts/` and the steps of the workflows |
+| Stable                                                  | Internal                                        |
+| ------------------------------------------------------- | ----------------------------------------------- |
+| Everything `src/public.ts` exports                      | Every other module in `src/`                    |
+| The settings in the five configuration files            | How they are read                               |
+| The classes named above, and the names in `tokens.css`  | All other classes and the structure of the page |
+| `llms.txt` and `archive.json`, as the build writes them | `scripts/` and the steps of the workflows       |
+
+### The AI layer
+
+What the assistant knows and how it answers lives in `src/ai/`, and the rest of the site reaches it only through `src/ai/index.ts`: lint refuses any other way in. It knows nothing of the page and opens no connection. It answers from the conversation and the facts in `site.config.ts`, and it is where you add more.
+
+To let it ask something else, such as a language model, name an answer source in `ai.config.ts`:
+
+```ts
+import type { AnswerSource } from './src/public.ts';
+
+const model: AnswerSource = {
+  name: 'The model',
+  async ask(turns, signal) {
+    const response = await fetch('https://answers.example.com/ask', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ turns }),
+      signal,
+    });
+    if (!response.ok) throw new Error(`The server said ${response.status}`);
+    return response.json();
+  },
+};
+
+export const sources: readonly AnswerSource[] = [model];
+```
+
+A source is given the conversation, which ends with the question. It gives back `{ text, sources }`, where `sources` names the facts the answer rests on, or nothing when it has no answer. Sources are asked in order. One that fails, is too slow or gives back something else is named under the answer, and the facts answer instead. A question about a repository the weekly job found, or "what did I ask?", never leaves the page.
+
+A source runs in the visitor's browser, so it can hold no key. Point it at a server of your own, which keeps the key and the prompt, and give that server the same facts: `llms.txt` has them.
 
 ## Run it on your computer
 
@@ -191,7 +213,9 @@ npm run dev
 
 **The weekly job has stopped?** GitHub turns schedules off after 60 days without activity in a repository, and a fork starts with them off. Open **Actions → weekly**, enable it, and press **Run workflow**.
 
-**Is the assistant a chatbot?** Only if you connect a model. Otherwise it picks the fact that fits a question, and it will not make anything up.
+**Is the assistant a chatbot?** Not by itself. It picks the fact that fits a question, and it will not make anything up. An answer source in `ai.config.ts` can bring in a model of your own.
+
+**Can an AI agent read it?** Yes. `llms.txt`, at the root of your site, holds the facts the assistant answers from, as you wrote them. `archive.json` holds what the weekly job found.
 
 **Is this made by Microsoft?** No. It is an independent tribute and is not connected with Microsoft. It contains none of their icons, sounds or code.
 

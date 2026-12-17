@@ -1,5 +1,5 @@
 {
-  "unit": 208,
+  "unit": 185,
   "e2e": 254,
   "removed": {
     "PRD writer": {
@@ -104,6 +104,45 @@
       "e2e": [
         "desktop: in high contrast the time shows only its lit segments, and the lamps and keys show what is on",
         "desktop: in a narrow window no gap opens between the time and the title"
+      ]
+    },
+    "Proxy": {
+      "unit": [
+        "answers a question with the fixed model, its own prompt and the key",
+        "refuses other sites, scripts with no origin, and look-alike addresses",
+        "answers a preflight only for a known site",
+        "refuses anything that is not a question, before spending",
+        "a failing model gives a plain error that names nothing private",
+        "uses the prompt and facts from the secrets, and drops sources that do not exist",
+        "a missing key or broken facts stop it before it spends",
+        "the site and the proxy understand each other",
+        "without secrets it speaks about the facts in site.config.ts",
+        "a missing list of sites lets nobody in",
+        "the log of requests, which would hold addresses, is off",
+        "the settings name a provider over https, and prices that count",
+        "limits each visitor, even when the requests arrive together",
+        "never spends more than the daily limit, whatever arrives at once",
+        "a limit that is missing or not a number allows nothing",
+        "a reservation is never less than the real cost",
+        "a cost that is unknown or makes no sense counts in full",
+        "one IPv6 home is one visitor, and nobody can be recognised",
+        "limits outlive an idle spell, which wipes the memory of the one that counts",
+        "a bundle without proxy text passes",
+        "a bundle that holds the proxy prompt fails",
+        "a prompt written as %s is recognised",
+        "a prompt packed into the bundle as base64 is recognised",
+        "the build stops on any import of proxy code",
+        "lint refuses proxy imports and innerHTML in site code",
+        "asks the proxy with only the conversation, and takes its answer",
+        "falls back to the facts when the proxy fails in any way",
+        "gives up on a proxy that never answers, and stops when the window closes"
+      ],
+      "e2e": [
+        "proxy: shows what a model said, and marks what the files do not back",
+        "proxy: a failing proxy is replaced by the files, is mentioned, and is not sent on",
+        "proxy: what is typed while waiting stays, and nothing else is sent",
+        "proxy: closing the window cancels the question",
+        "proxy: the real proxy answers this site, and a browser keeps other sites out"
       ]
     }
   }

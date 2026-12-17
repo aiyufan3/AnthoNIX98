@@ -8,7 +8,7 @@ export interface Fact {
   readonly window?: string;
   /**
    * Found by the weekly job, not written by the owner. It answers only a question that names it, and is never left to
-   * the proxy, which does not know it.
+   * an answer source, which does not know it.
    */
   readonly found?: boolean;
 }
@@ -18,7 +18,8 @@ export interface AssistantConfig {
   /** What visitors call the person. Asked with nothing else, they get the first fact. */
   readonly names: readonly string[];
   readonly greeting: string;
-  readonly proxy: string;
+  /** @deprecated Not used any more: answer sources are named in ai.config.ts. */
+  readonly proxy?: string;
   readonly suggestions: readonly string[];
   readonly unknown: string;
   /** The first is about the person in general. */

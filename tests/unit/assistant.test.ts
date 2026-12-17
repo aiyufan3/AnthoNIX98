@@ -1,16 +1,16 @@
 import { expect, test, vi } from 'vitest';
 import { site } from '../../site.config.ts';
-import { answer, answerLocally, TIMEOUT_MS } from '../../src/assistant/answer.ts';
-import { readBlocks } from '../../src/assistant/blocks.ts';
-import { createConversation } from '../../src/assistant/conversation.ts';
-import { findFact } from '../../src/assistant/facts.ts';
-import { MAX_QUESTION, MAX_TURNS, recent, type Turn } from '../../src/assistant/protocol.ts';
+import { answer, answerLocally, TIMEOUT_MS, type AnswerSource } from '../../src/ai/answer.ts';
+import { createConversation } from '../../src/ai/conversation.ts';
+import { findFact } from '../../src/ai/facts.ts';
+import { MAX_QUESTION, MAX_TURNS, recent, type Turn } from '../../src/ai/turns.ts';
+import { readBlocks } from '../../src/ui/blocks.ts';
 import { example } from '../support/example.ts';
 
 const config = example;
-const live = { ...config, proxy: 'https://proxy.example' };
 const never = new AbortController().signal;
-const reply = (body: unknown, status = 200) => vi.fn(async () => Response.json(body, { status }));
+const source = (name: string, ask: (...args: Parameters<AnswerSource['ask']>) => unknown) =>
+  ({ name, ask }) as AnswerSource;
 
 const UNKNOWN = 'nothing';
 const GREETING = 'greeting';
@@ -116,50 +116,65 @@ test('site.config.ts answers its own suggestions, and every window it names exis
   expect(new Set(facts.map(({ title }) => title)).size).toBe(facts.length);
 });
 
-test('asks the proxy with only the conversation, and takes its answer', async () => {
-  const ask = reply({ text: ' From a model ', sources: ['Tidebook'] });
+test('asks each source with only the conversation, and takes the first reply', async () => {
+  const quiet = vi.fn(async () => undefined);
+  const model = vi.fn(async () => ({ text: ' From a model ', sources: ['Tidebook'] }));
   const before: Turn[] = [{ role: 'user', text: 'hi' }];
-  const got = await answer('tidebook?', before, live, never, ask);
-  expect(got).toEqual({ text: 'From a model', sources: ['Tidebook'], from: 'model' });
-  const [url, init] = ask.mock.calls[0] as unknown as [URL, RequestInit];
-  expect(String(url)).toBe('https://proxy.example/ask');
-  expect(JSON.parse(String(init.body))).toEqual({
-    turns: [...before, { role: 'user', text: 'tidebook?' }],
+  const sources = [source('Nobody', quiet), source('The model', model)];
+  expect(await answer('tidebook?', before, config, never, sources)).toEqual({
+    text: 'From a model',
+    sources: ['Tidebook'],
+    from: 'source',
+    source: 'The model',
   });
+  expect(quiet).toHaveBeenCalledWith(
+    [...before, { role: 'user', text: 'tidebook?' }],
+    expect.any(AbortSignal),
+  );
+  // A source with nothing to say has not failed: the facts answer, and nothing is said about it.
+  expect(await answer('tidebook?', [], config, never, [source('Nobody', quiet)])).toEqual(
+    answerLocally('tidebook?', [], config),
+  );
 });
 
-test('falls back to the facts when the proxy fails in any way', async () => {
+test('falls back to the facts, and names the source, when it fails in any way', async () => {
   const failures = [
-    reply({ error: 'rate' }, 429),
-    reply({ text: '', sources: [] }),
-    reply({ text: 'no sources' }),
-    reply('nonsense'),
-    vi.fn(async () => new Response('<html>')),
-    vi.fn(async () => Promise.reject(new TypeError('offline'))),
+    async () => ({ text: '', sources: [] }),
+    async () => ({ text: 'no sources' }),
+    async () => 'nonsense',
+    async () => Promise.reject(new TypeError('offline')),
+    () => {
+      throw new Error('broken');
+    },
   ];
-  for (const ask of failures) {
-    expect(await answer('tidebook?', [], live, never, ask)).toMatchObject({
+  for (const ask of failures)
+    expect(await answer('tidebook?', [], config, never, [source('The model', ask)])).toMatchObject({
       sources: ['Tidebook'],
       from: 'facts',
-      fellBack: true,
+      missed: ['The model'],
     });
-  }
-  const unused = reply({});
-  await answer('tidebook?', [], config, never, unused);
-  await answer('what did i ask', [], live, never, unused);
+  const unused = vi.fn(async () => ({ text: 'x', sources: [] }));
+  await answer('what did i ask', [], config, never, [source('Unused', unused)]);
   expect(unused).not.toHaveBeenCalled();
+  // One that fails is named under the answer of the next.
+  const second = source('Second', async () => ({ text: 'b', sources: [] }));
+  expect(
+    await answer('tidebook?', [], config, never, [source('First', failures[3]!), second]),
+  ).toMatchObject({ from: 'source', source: 'Second', missed: ['First'] });
 });
 
-test('gives up on a proxy that never answers, and stops when the window closes', async () => {
-  const hang: typeof fetch = (_, init) =>
-    new Promise((_resolve, reject) =>
-      init?.signal?.addEventListener('abort', () => reject(init.signal?.reason)),
-    );
-  expect(await answer('tidebook?', [], live, never, hang, 20)).toMatchObject({ fellBack: true });
+test('gives up on a source that never answers, even one deaf to the signal, and stops when the window closes', async () => {
+  const deaf = source('Deaf', () => new Promise(() => {}));
+  expect(await answer('tidebook?', [], config, never, [deaf], 20)).toMatchObject({
+    from: 'facts',
+    missed: ['Deaf'],
+  });
   const closing = new AbortController();
-  const pending = answer('tidebook?', [], live, closing.signal, hang);
+  const later = vi.fn(async () => ({ text: 'x', sources: [] }));
+  const pending = answer('tidebook?', [], config, closing.signal, [deaf, source('Later', later)]);
   closing.abort();
-  expect(await pending).toMatchObject({ fellBack: true });
+  expect(await pending).toMatchObject({ from: 'facts', missed: ['Deaf'] });
+  expect(later).not.toHaveBeenCalled();
   expect(TIMEOUT_MS).toBe(20_000);
 });
 
@@ -184,7 +199,7 @@ test('one question at a time, and a failure never enters the history', async () 
       return {
         text: `about ${question}`,
         sources: [],
-        ...(question === 'odd' ? { from: 'facts', fellBack: true } : { from: 'model' }),
+        ...(question === 'odd' ? { from: 'facts', missed: ['The model'] } : { from: 'source' }),
       };
     },
     () => {},

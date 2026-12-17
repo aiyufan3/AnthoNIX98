@@ -1,13 +1,29 @@
 import tseslint from 'typescript-eslint';
 
-const PROXY = {
-  group: ['**/proxy', '**/proxy/**'],
-  message: 'The site must not import proxy code.',
+/** The rest of the site uses the AI layer through its front door only. */
+const AI_DOOR = {
+  regex: '(^|/)ai/(?!index\\.ts$)',
+  message: 'Use the AI layer through src/ai/index.ts.',
 };
-const NO_PROXY = {
-  selector: 'ImportExpression[source.value=/(^|\\/)proxy(\\/|$)/]',
-  message: 'The site must not import proxy code.',
+
+/** The AI layer reads the configuration and the archive, and nothing else outside it. */
+const AI_ALONE = {
+  regex: '^\\.\\./(?!archive/archive\\.ts$|\\.\\./(?:site|ai)\\.config\\.ts$)',
+  message:
+    'The AI layer knows nothing of the page: it may read only the configuration and the archive.',
 };
+const AI_OFFLINE = [
+  'document',
+  'window',
+  'fetch',
+  'XMLHttpRequest',
+  'WebSocket',
+  'localStorage',
+].map((name) => ({
+  name,
+  message:
+    'The AI layer knows nothing of the page and opens no connection: an answer source does that.',
+}));
 
 /** Words that name a secret wherever they are in a name: "secretValue", "authHeader", "tokenList". */
 const ANYWHERE =
@@ -20,16 +36,17 @@ const ORDINARY =
 /** A name that asks for a key, a token or a prompt. */
 const SECRET = `/${ANYWHERE}|^(?!${ORDINARY}).*(?:keys?|tokens?|prompts?|instructions?)$|^system/i`;
 
+const CONFIGURATION = '{site,story,windows,ai}.config.ts';
+
 export default tseslint.config(
-  { ignores: ['dist/', '**/.wrangler/', 'playwright-report/', 'test-results/'] },
+  { ignores: ['dist/', 'playwright-report/', 'test-results/'] },
   ...tseslint.configs.recommended,
   { rules: { 'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }] } },
   {
-    files: ['src/**/*.{ts,js,mjs}', 'windows/**/*.ts', '{site,story,windows}.config.ts'],
+    files: ['src/**/*.{ts,js,mjs}', 'windows/**/*.ts', CONFIGURATION],
     rules: {
       'no-console': 'error',
-      'no-restricted-imports': ['error', { patterns: [PROXY] }],
-      'no-restricted-syntax': ['error', NO_PROXY],
+      'no-restricted-imports': ['error', { patterns: [AI_DOOR] }],
       'no-restricted-properties': [
         'error',
         { property: 'innerHTML', message: 'Build elements and set textContent.' },
@@ -39,14 +56,20 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/ai/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [AI_ALONE] }],
+      'no-restricted-globals': ['error', ...AI_OFFLINE],
+    },
+  },
+  {
     // What a copy writes itself leans on the stable interface, so that updates do not break it.
-    files: ['windows/**/*.ts', '{site,story,windows}.config.ts'],
+    files: ['windows/**/*.ts', CONFIGURATION],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
-            PROXY,
             {
               regex: '(^|/)src/(?!public\\.ts$)',
               message: 'Import from src/public.ts: the rest of src/ may change at any time.',
@@ -58,14 +81,13 @@ export default tseslint.config(
   },
   {
     // The fields of the story are names of files, so it is left out.
-    files: ['{site,windows}.config.ts', 'proxy/proxy.config.ts'],
+    files: ['{site,windows,ai}.config.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',
-        NO_PROXY,
         {
           selector: `Property[key.name=${SECRET}], Property[key.value=${SECRET}]`,
-          message: 'Keys and prompts are secrets of the proxy: see docs/proxy.md.',
+          message: 'Keys and prompts never go in configuration: every visitor can read it.',
         },
       ],
     },

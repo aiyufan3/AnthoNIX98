@@ -1,13 +1,12 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { answersUrl } from '../../playwright.config.ts';
+import { answerLocally } from '../../src/ai/answer.ts';
 import { site } from '../support/config/site.config.ts';
-import { answerLocally } from '../../src/assistant/answer.ts';
-import { proxyUrl } from '../../playwright.config.ts';
-import { completion, startProxy } from '../support/worker.ts';
 import { frame, shortcut } from './helpers.ts';
 
 const { assistant } = site;
 const [suggestion = ''] = assistant.suggestions;
-const [source] = answerLocally(suggestion, [], assistant).sources;
+const [fact] = answerLocally(suggestion, [], assistant).sources;
 const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
 const question = (page: Page) => page.getByRole('textbox', { name: 'Question' });
 const log = (page: Page) => page.getByRole('log', { name: 'Conversation' });
@@ -16,45 +15,48 @@ const askFor = async (page: Page, text: string) => {
   await page.keyboard.press('Enter');
 };
 
-async function open(page: Page, id: string, answer: (route: Route) => unknown) {
-  await page.route(`${proxyUrl}/**`, (route) =>
+/** Opens the assistant, with `answer` standing in for the server its answer source asks. */
+async function open(page: Page, answer: (route: Route) => unknown) {
+  await page.route(`${answersUrl}/**`, (route) =>
     route.request().method() === 'OPTIONS' ? route.fulfill({ headers }) : answer(route),
   );
   await page.goto('./?wake');
   await expect(frame(page, 'about')).toBeVisible();
-  await shortcut(page, id).focus();
+  await shortcut(page, 'assistant').focus();
   await page.keyboard.press('Enter');
-  await expect(frame(page, id)).toBeVisible();
+  await expect(frame(page, 'assistant')).toBeVisible();
 }
 const reply = (text: string, sources: string[] = []) => ({ headers, json: { text, sources } });
 
-test('shows what a model said, and marks what the files do not back', async ({ page }) => {
-  await open(page, 'assistant', (route) => {
+test('shows what a source said, names it, and marks what the files do not back', async ({
+  page,
+}) => {
+  await open(page, (route) => {
     const { turns } = route.request().postDataJSON() as { turns: { text: string }[] };
     const backed = turns.at(-1)?.text === 'one';
     return route.fulfill(
-      backed ? reply('Backed <i>x</i>', [source ?? '']) : reply('[link](javascript:alert(1))'),
+      backed ? reply('Backed <i>x</i>', [fact ?? '']) : reply('[link](javascript:alert(1))'),
     );
   });
   await askFor(page, 'one');
   await expect(log(page)).toContainText('Backed <i>x</i>');
-  await expect(log(page)).toContainText(`From the files: ${source}`);
-  await expect(log(page)).not.toContainText('Not backed');
+  await expect(log(page)).toContainText(`The model, from the files: ${fact}`);
+  await expect(log(page)).not.toContainText('not backed');
   await askFor(page, 'two');
-  await expect(log(page)).toContainText('Not backed by the files');
+  await expect(log(page)).toContainText('The model, not backed by the files');
   await expect(log(page).locator('i, a')).toHaveCount(0);
 });
 
-test('a failing proxy is replaced by the files, is mentioned, and is not sent on', async ({
+test('a failing source is replaced by the files, is named, and is not sent on', async ({
   page,
 }) => {
   const sent: unknown[] = [];
-  await open(page, 'assistant', (route) => {
+  await open(page, (route) => {
     sent.push(route.request().postDataJSON());
     return route.fulfill({ status: 500, headers, body: 'no' });
   });
   await askFor(page, suggestion);
-  await expect(log(page)).toContainText(`From the files: ${source}`);
+  await expect(log(page)).toContainText(`From the files: ${fact}`);
   await expect(log(page)).toContainText('The model could not be reached');
   await askFor(page, 'again');
   await expect.poll(() => sent.length).toBe(2);
@@ -69,7 +71,7 @@ test('a failing proxy is replaced by the files, is mentioned, and is not sent on
 test('what is typed while waiting stays, and nothing else is sent', async ({ page }) => {
   let release = () => {};
   let calls = 0;
-  await open(page, 'assistant', async (route) => {
+  await open(page, async (route) => {
     calls += 1;
     await new Promise<void>((resolve) => (release = resolve));
     await route.fulfill(reply('done'));
@@ -87,40 +89,11 @@ test('what is typed while waiting stays, and nothing else is sent', async ({ pag
 });
 
 test('closing the window cancels the question', async ({ page }) => {
-  await open(page, 'assistant', () => undefined);
+  await open(page, () => undefined);
   const cancelled = page.waitForEvent('requestfailed', { timeout: 5000 });
-  const asked = page.waitForRequest(`${proxyUrl}/ask`);
+  const asked = page.waitForRequest(`${answersUrl}/ask`);
   await askFor(page, 'first');
   await asked;
   await frame(page, 'assistant').getByRole('button', { name: 'Close' }).click();
-  expect((await cancelled).url()).toBe(`${proxyUrl}/ask`);
-});
-
-test('the real proxy answers this site, and a browser keeps other sites out', async ({
-  page,
-  baseURL,
-}) => {
-  const proxy = await startProxy(
-    () => completion({ text: 'Straight from the worker', sources: [] }),
-    { ALLOWED_ORIGINS: new URL(baseURL ?? '').origin },
-    { port: Number(new URL(proxyUrl).port) },
-  );
-  try {
-    await page.goto('./?wake');
-    await expect(frame(page, 'about')).toBeVisible();
-    await shortcut(page, 'assistant').focus();
-    await page.keyboard.press('Enter');
-    await askFor(page, 'hello there');
-    await expect(log(page)).toContainText('Straight from the worker');
-
-    // The same site under another name is another site.
-    await page.goto((baseURL ?? '').replace('127.0.0.1', 'localhost') + '?wake');
-    await expect(frame(page, 'about')).toBeVisible();
-    await shortcut(page, 'assistant').focus();
-    await page.keyboard.press('Enter');
-    await askFor(page, suggestion);
-    await expect(log(page)).toContainText('The model could not be reached');
-  } finally {
-    await proxy.stop();
-  }
+  expect((await cancelled).url()).toBe(`${answersUrl}/ask`);
 });

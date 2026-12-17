@@ -1,4 +1,4 @@
-/** What the site sends the proxy and gets back. Both sides use this file, and the proxy checks it again. */
+/** A conversation, as an answer source is given it, and what it gives back. */
 export interface Turn {
   readonly role: 'user' | 'assistant';
   readonly text: string;

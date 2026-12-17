@@ -10,7 +10,6 @@ dist/
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
-.wrangler/
 .claude/
 .kiro/settings/
 .vscode/

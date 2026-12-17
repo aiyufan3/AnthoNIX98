@@ -13,7 +13,7 @@ export { copyButton } from './ui/copy.ts';
 export { el } from './ui/element.ts';
 export { createGauge } from './ui/gauge.ts';
 
-export type { AssistantConfig, Fact } from './assistant/config.ts';
+export type { AnswerSource, AssistantConfig, Fact, Reply, Turn } from './ai/index.ts';
 export type { MusicConfig, SiteConfig, StoryConfig, Track } from './config.ts';
 export type { Icon, IconName } from './icons/pixel.ts';
 export type { Theme } from './shell/theme.ts';

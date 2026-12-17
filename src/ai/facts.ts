@@ -1,4 +1,4 @@
-import type { AssistantConfig, Fact } from './config.ts';
+import type { AssistantConfig, Fact } from './knowledge.ts';
 
 /** Words that say nothing about what a question is about. */
 const COMMON = new Set(

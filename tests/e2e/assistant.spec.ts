@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { site } from '../support/config/site.config.ts';
-import { answerLocally } from '../../src/assistant/answer.ts';
-import { readBlocks } from '../../src/assistant/blocks.ts';
+import { answerLocally } from '../../src/ai/answer.ts';
+import { readBlocks } from '../../src/ui/blocks.ts';
 import { frame, shortcut } from './helpers.ts';
 
 const { assistant } = site;
@@ -18,7 +18,7 @@ const question = (page: Page) => page.getByRole('textbox', { name: 'Question' })
 const log = (page: Page) => page.getByRole('log', { name: 'Conversation' });
 
 test.beforeEach(async ({ page }) => {
-  // A proxy named in site.config.ts is never really asked.
+  // Nothing beyond this machine is asked.
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
   await page.goto('./?wake');
   await expect(frame(page, 'about')).toBeVisible();

@@ -40,3 +40,11 @@ for (const size of [
     expect(problems).toEqual([]);
   });
 }
+
+test('an AI agent can read the facts of this site in llms.txt', async ({ request }) => {
+  const response = await request.get('./llms.txt');
+  expect(response.status()).toBe(200);
+  const text = await response.text();
+  expect(text.startsWith(`# ${site.name}\n`)).toBe(true);
+  for (const { title } of site.assistant.facts) expect(text).toContain(`### ${title}`);
+});

@@ -3,8 +3,8 @@ import { crawl, keep, readFromGitHub } from '../../scripts/crawl.ts';
 import { EMPTY, lastRun, readArchive, type Archive } from '../../src/archive/archive.ts';
 import { linksBetween, termsOf } from '../../src/archive/digest.ts';
 import { published } from '../../scripts/published.ts';
-import { answer, answerLocally } from '../../src/assistant/answer.ts';
-import { assistant, withArchive } from '../../src/assistant/current.ts';
+import { answer, answerLocally } from '../../src/ai/answer.ts';
+import { assistant, withArchive } from '../../src/ai/site.ts';
 
 const repo = (name: string, more: Record<string, unknown> = {}) => ({
   name,
@@ -235,11 +235,11 @@ test('the assistant can speak about what was found, but its own facts win', asyn
     'What quillwort costs least?',
   ])
     expect(answerLocally(question, [], config).sources, question).not.toContain('quillwort');
-  // The proxy has never heard of it, so it is not asked.
-  const ask = vi.fn(async () => Response.json({ text: 'x', sources: [] }));
-  const proxied = { ...config, proxy: 'https://proxy.example' };
+  // An answer source has never heard of it, so it is not asked.
+  const ask = vi.fn(async () => ({ text: 'x', sources: [] }));
+  const sources = [{ name: 'The model', ask }];
   const { signal } = new AbortController();
-  expect((await answer('What is quillwort?', [], proxied, signal, ask)).from).toBe('facts');
+  expect((await answer('What is quillwort?', [], config, signal, sources)).from).toBe('facts');
   expect(ask).not.toHaveBeenCalled();
-  expect((await answer('Is it raining?', [], proxied, signal, ask)).from).toBe('model');
+  expect((await answer('Is it raining?', [], config, signal, sources)).from).toBe('source');
 });

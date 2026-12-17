@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "windows", "proxy", "scripts", "tests", "*.ts"]
+  "include": ["src", "windows", "scripts", "tests", "*.ts"]
 }

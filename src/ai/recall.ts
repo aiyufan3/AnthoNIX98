@@ -1,4 +1,4 @@
-import type { Turn } from './protocol.ts';
+import type { Turn } from './turns.ts';
 
 const ASKS_BACK = [
   /\bwhat\s+(?:did|do|was it)\s+i\s+(?:just\s+)?ask/,
