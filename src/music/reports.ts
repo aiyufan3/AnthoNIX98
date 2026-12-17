@@ -34,7 +34,8 @@ export function tick(d: Draft, now: number) {
 /** A trusted message from the player. */
 export function hear(d: Draft, news: DeckNews, now: number, { send, load, unload }: Answers) {
   if (!d.loaded) return;
-  if (!d.heard) {
+  const first = !d.heard;
+  if (first) {
     d.heard = true;
     d.answerBy = undefined;
     if (d.wantVolume !== undefined) send('setVolume', d.wantVolume);
@@ -54,6 +55,8 @@ export function hear(d: Draft, news: DeckNews, now: number, { send, load, unload
     const answered = d.sentVolumes?.indexOf(news.volume) ?? -1;
     if (answered >= 0) d.sentVolumes = d.sentVolumes!.slice(answered + 1);
   }
+  // The volume sent again to a new player waits to be said back like any other, after the player's own first word.
+  if (first && d.wantVolume !== undefined) d.sentVolumes = [d.wantVolume];
   if (news.muted !== undefined) d.muted = news.muted;
   if (news.error !== undefined) {
     d.state = -1;

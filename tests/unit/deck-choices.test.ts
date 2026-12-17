@@ -144,8 +144,12 @@ test('a late report of an earlier volume answers only that one, never the volume
   deck = feed(deck, [volume(60), 900], [volume(65), 950], [news({ volume: 40 }), 1000]).deck;
   expect(deck.sentVolumes).toEqual([60, 65]);
   expect(feed(deck, [news({ volume: 65 }), 1100]).deck.sentVolumes).toEqual([]);
-  // A new player owes nothing.
-  expect(feed(deck, [press('next'), 1200], [press('settle'), 1500]).deck.sentVolumes).toBe(
-    undefined,
-  );
+  // A new player owes nothing until it answers; then it owes the volume sent to it again, even when its own first
+  // word is that same volume.
+  const fresh = feed(deck, [press('next'), 1200], [press('settle'), 1500]).deck;
+  expect(fresh.sentVolumes).toBe(undefined);
+  const heard = feed(fresh, [news({ ready: true, video: 1, volume: 65 }), 1600]);
+  expect(sent(heard.out)).toContain('setVolume 65');
+  expect(heard.deck.sentVolumes).toEqual([65]);
+  expect(feed(heard.deck, [news({ volume: 65 }), 2000]).deck.sentVolumes).toEqual([]);
 });
