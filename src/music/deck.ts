@@ -1,6 +1,9 @@
 import type { PlayerNews } from './player.ts';
-import { lengthOf, position } from './time.ts';
+import { hear, tick } from './reports.ts';
+import { lengthOf, position, shown } from './time.ts';
 import type { Said } from './words.ts';
+
+export { shown };
 
 /**
  * The rules of the music window, with no page and no timers: what each press and each report from the player does.
@@ -29,6 +32,8 @@ export interface Deck {
   /** Lengths the player reported, by song, kept while the window is open. */
   readonly lengths: ReadonlyMap<number, number>;
   readonly volume?: number;
+  /** When the player last said its volume. */
+  readonly volumeAt?: number;
   readonly muted?: boolean;
   /** The visitor's last choices, sent again to every new player. */
   readonly wantVolume?: number;
@@ -78,15 +83,13 @@ export type Output =
   | { readonly kind: 'settle' }
   | { readonly kind: 'send'; readonly func: string; readonly args: readonly Arg[] };
 
-type Arg = number | boolean;
+export type Arg = number | boolean;
 
-type Draft = { -readonly [K in keyof Deck]: Deck[K] };
+/** The deck while a step changes it. */
+export type Draft = { -readonly [K in keyof Deck]: Deck[K] };
 
 const START_MS = 4000;
 const ANSWER_MS = 8000;
-const SEEK_MS = 2000;
-/** A seek is confirmed by a report this close to where it went. */
-const NEAR = 2;
 /** What is known of a player that was just built or taken away: nothing, not even its volume or sound. */
 const UNKNOWN = {
   inPlayer: -1,
@@ -95,6 +98,7 @@ const UNKNOWN = {
   heard: false,
   time: undefined,
   volume: undefined,
+  volumeAt: undefined,
   muted: undefined,
   pending: undefined,
   seek: undefined,
@@ -115,14 +119,6 @@ export const startDeck = (count: number): Deck => ({
   refused: new Set(),
   said: { kind: count ? 'ready' : 'empty' },
 });
-
-/** The song the display shows. */
-export const shown = (deck: Deck) =>
-  deck.pending?.target ??
-  (deck.inPlayer >= 0 ? deck.inPlayer : deck.loaded ? deck.start : deck.cue);
-
-/** The last song of the round that began at `start`. */
-const lastOfRound = (deck: Deck) => (deck.start - 1 + deck.count) % deck.count;
 
 const wrap = (deck: Deck, index: number) => (index + deck.count) % deck.count;
 
@@ -147,16 +143,24 @@ export function step(deck: Deck, input: Input, now: number): { deck: Deck; out: 
     send('seekTo', to, true);
     d.seek = { to, at: now };
   };
+  /**
+   * A song chosen while a player is there waits for the choices to settle. Back on the song the player has, and that has
+   * neither failed nor ended, nothing waits any more: whatever the player is doing with it goes on.
+   */
+  const choose = (index: number) => {
+    if (index === d.inPlayer && d.state !== 0 && !d.refused.has(index)) d.pending = undefined;
+    else {
+      d.pending = { target: index };
+      out.push({ kind: 'settle' });
+    }
+  };
   const move = (by: number) => {
     const at = position(d, now);
     if (by < 0 && d.loaded && at !== undefined && at > 3 && (d.state === 1 || d.state === 2))
       return seek(0);
     if (d.count < 2) return;
     if (!d.loaded) d.cue = wrap(d, d.cue + by);
-    else {
-      d.pending = { target: wrap(d, shown(d) + by) };
-      out.push({ kind: 'settle' });
-    }
+    else choose(wrap(d, shown(d) + by));
   };
 
   switch (input.kind) {
@@ -185,13 +189,7 @@ export function step(deck: Deck, input: Input, now: number): { deck: Deck; out: 
     case 'select':
       // Stopped, a choice only cues the song: nothing loads until Play.
       if (!d.loaded) d.cue = input.index;
-      // Back on the song the player is on: nothing waits any more.
-      else if (input.index === d.inPlayer && (d.state === 1 || d.state === 2))
-        d.pending = undefined;
-      else {
-        d.pending = { target: input.index };
-        out.push({ kind: 'settle' });
-      }
+      else choose(input.index);
       break;
     case 'skip': {
       const length = lengthOf(d);
@@ -225,95 +223,8 @@ export function step(deck: Deck, input: Input, now: number): { deck: Deck; out: 
       tick(d, now);
       break;
     case 'news':
-      hear(d, input.news, now, send, load, unload);
+      hear(d, input.news, now, { send, load, unload });
       break;
   }
   return { deck: d, out };
-}
-
-function tick(d: Draft, now: number) {
-  if (!d.loaded) return;
-  // Said only of a player that answers: one that does not gets its own sentence later.
-  if (d.startBy !== undefined && d.startBy <= now && d.heard && (d.state === -1 || d.state === 5)) {
-    d.said = { kind: 'not-started' };
-    d.startBy = undefined;
-  }
-  if (d.answerBy !== undefined && d.answerBy <= now && !d.heard) {
-    d.said = { kind: 'no-answer' };
-    d.answerBy = undefined;
-  }
-  if (d.seek && d.seek.at + SEEK_MS <= now) d.seek = undefined;
-}
-
-/** A trusted message from the player. */
-function hear(
-  d: Draft,
-  news: DeckNews,
-  now: number,
-  send: (func: string, ...args: Arg[]) => void,
-  load: (index: number) => void,
-  unload: (cue: number, said: Said) => void,
-) {
-  if (!d.loaded) return;
-  if (!d.heard) {
-    d.heard = true;
-    d.answerBy = undefined;
-    if (d.wantVolume !== undefined) send('setVolume', d.wantVolume);
-    if (d.wantMuted !== undefined) send(d.wantMuted ? 'mute' : 'unMute');
-    else if (news.muted === true) d.said = { kind: 'sound-off' };
-  }
-  if (news.foreign) {
-    Object.assign(d, { inPlayer: -1, foreign: true, state: -1, time: undefined, seek: undefined });
-  } else if (news.video !== undefined && (news.video !== d.inPlayer || d.foreign)) {
-    // A new name alone never moves the list: only a report that it plays does.
-    Object.assign(d, { inPlayer: news.video, foreign: false, state: -1 });
-    Object.assign(d, { time: undefined, seek: undefined });
-  }
-  if (news.volume !== undefined) d.volume = news.volume;
-  if (news.muted !== undefined) d.muted = news.muted;
-  if (news.error !== undefined) {
-    d.state = -1;
-    const index = d.inPlayer >= 0 ? d.inPlayer : d.start;
-    d.refused = new Set(d.refused).add(index);
-    d.said = { kind: 'refused', index, code: news.error };
-    d.startBy = undefined;
-  }
-  if (news.state !== undefined) {
-    // The time counts on from when the player says it plays, not from the report before it stopped.
-    if (news.state === 1 && d.state !== 1 && d.time) d.time = { seconds: d.time.seconds, at: now };
-    d.state = news.state;
-    if (news.state === 1 && d.inPlayer >= 0) {
-      const changed = d.playing !== d.inPlayer;
-      d.playing = d.inPlayer;
-      d.startBy = undefined;
-      // A song that plays after all is no longer marked as one that cannot play here.
-      if (d.refused.has(d.playing)) {
-        const refused = new Set(d.refused);
-        refused.delete(d.playing);
-        d.refused = refused;
-      }
-      const quiet = d.said.kind === 'sound-off' && d.muted === true;
-      const said = d.said.kind === 'playing' && d.said.index === d.playing;
-      if (!quiet && (changed || !said)) d.said = { kind: 'playing', index: d.playing };
-    } else if (news.state === 1 && d.foreign) {
-      d.playing = -1;
-      d.said = { kind: 'foreign' };
-    } else if (news.state === 2) d.said = { kind: 'paused' };
-    else if (news.state === 0 && d.inPlayer >= 0 && d.inPlayer === lastOfRound(d)) {
-      if (d.repeat) load(d.start);
-      else unload(d.start, { kind: 'ended' });
-      return;
-    }
-  }
-  if (d.said.kind === 'sound-off' && d.muted === false) {
-    if (d.state === 2) d.said = { kind: 'paused' };
-    else if (d.state === 1 && d.inPlayer >= 0) d.said = { kind: 'playing', index: d.inPlayer };
-    else d.said = { kind: 'loading', index: shown(d) };
-  }
-  if (news.time !== undefined && d.inPlayer >= 0) {
-    d.time = { seconds: news.time, at: now };
-    if (d.seek && Math.abs(news.time - d.seek.to) <= NEAR) d.seek = undefined;
-  }
-  if (news.length !== undefined && d.inPlayer >= 0)
-    d.lengths = new Map(d.lengths).set(d.inPlayer, news.length);
 }

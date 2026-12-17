@@ -91,3 +91,41 @@ test('Disc Time Remaining and Total Play are known only once every length they n
   expect(discLeft(last, 20)).toBe(100);
   expect(totalLength(startDeck(0))).toBe(0);
 });
+
+test('back on the song the player has, the wait ends and nothing loads, whatever it is doing', () => {
+  // Next, then Previous back to the song that plays before the choice settles.
+  const back = feed(
+    playing(),
+    [news({ time: 120, state: 1 }), 900],
+    [press('next'), 1000],
+    [press('previous'), 1050],
+  );
+  expect(back.deck.pending).toBeUndefined();
+  expect(loads(feed(back.deck, [press('settle'), 1350]).out)).toEqual([]);
+  expect(feed(back.deck, [press('play'), 1100]).out).toEqual([]);
+  // A skip in the wait is not lost to a load of the same song.
+  const skipped = feed(back.deck, [{ kind: 'skip', by: 10 }, 1100], [press('settle'), 1350]);
+  expect(skipped.deck.seek?.to).toBeCloseTo(130.2);
+  expect(loads(skipped.out)).toEqual([]);
+  // Buffering, cued or not started yet: the player has the song all the same.
+  for (const state of [3, 5, -1]) {
+    const chosen = feed(
+      playing(),
+      [news({ state }), 900],
+      [{ kind: 'select', index: 2 }, 1000],
+      [{ kind: 'select', index: 0 }, 1050],
+    );
+    expect(chosen.deck.pending, `state ${state}`).toBeUndefined();
+    expect(loads(feed(chosen.deck, [press('settle'), 1350]).out), `state ${state}`).toEqual([]);
+  }
+  // A song that failed, or that has ended, is loaded again.
+  for (const said of [{ error: 150 }, { state: 0 }]) {
+    const again = feed(
+      playing(),
+      [news(said), 900],
+      [{ kind: 'select', index: 0 }, 1000],
+      [press('settle'), 1300],
+    );
+    expect(loads(again.out), JSON.stringify(said)).toEqual([0]);
+  }
+});

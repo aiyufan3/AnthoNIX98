@@ -19,6 +19,7 @@ import {
   standInFrame,
   start,
   status,
+  title,
   track,
   tracks,
 } from './music-helpers.ts';
@@ -55,7 +56,7 @@ test('before anything plays, the track keys, the Track list, Continuous Play and
 }) => {
   const asked = await openMusic(page);
   await shows(page, 0, false);
-  await expect(field(page, 'Title')).toHaveValue('Harbour Radio');
+  await expect(field(page, 'Title')).toHaveValue(title);
   await key(page, 'Next Track').click();
   await shows(page, 1, false);
   await key(page, 'Previous Track').click();
@@ -71,7 +72,9 @@ test('before anything plays, the track keys, the Track list, Continuous Play and
   await page.keyboard.press('Escape');
   await key(page, 'Track Time Elapsed').click();
   await expect(key(page, 'Track Time Remaining')).toBeVisible();
-  await expect(digits(page)).toHaveText('00:00');
+  // Nothing has said how long the song is, so nothing is known to be left of it.
+  await expect(digits(page)).toHaveText('--:--');
+  await expect(digits(page)).toHaveAttribute('data-soft', '');
   await expect(number(page)).toHaveText('[03]');
   await expect(status(page)).toHaveText('Ready');
   await expect(music(page).locator('iframe')).toHaveCount(0);

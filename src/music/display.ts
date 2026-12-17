@@ -1,7 +1,7 @@
 import { el } from '../ui/element.ts';
 import { setAttribute, setText } from '../ui/update.ts';
 import { shown, type Deck, type Input, type TimeMode } from './deck.ts';
-import { discLeft, lengthOf, position, spokenTime, timeText } from './time.ts';
+import { discLeft, lengthOf, position, spokenTime, timeText, totalLength } from './time.ts';
 
 /** The names of the time modes, as the View menu and the readout give them. */
 export const MODE_NAMES: Readonly<Record<TimeMode, string>> = {
@@ -27,16 +27,27 @@ function numberFor(deck: Deck): Shown {
   return { text, lit: deck.inPlayer === index && (deck.state === 1 || deck.state === 2) };
 }
 
+const unknown: Shown = { text: '--:--', lit: false };
+
 /**
- * The time in the mode chosen, from the player's reports only. With no player it is 00:00, as a deck that is stopped
- * shows it. A seek on its way shows where it goes until the player says it is there.
+ * Stopped, nothing has played yet: 00:00 played, as a deck that is stopped shows it, and the whole of the song or of the
+ * round left, once a player has said how long they are.
+ */
+function stoppedFor(deck: Deck): Shown {
+  if (deck.mode === 'elapsed') return { text: '00:00', lit: true };
+  const left = deck.mode === 'remaining' ? deck.lengths.get(shown(deck)) : totalLength(deck);
+  return left === undefined ? unknown : { text: `-${timeText(left)}`, lit: true };
+}
+
+/**
+ * The time in the mode chosen, from the player's reports only. A seek on its way shows where it goes until the player
+ * says it is there.
  */
 function clockFor(deck: Deck, now: number): Shown {
-  if (!deck.loaded) return { text: '00:00', lit: true };
+  if (!deck.loaded) return stoppedFor(deck);
   const length = lengthOf(deck);
   const going = length === undefined ? undefined : deck.seek?.to;
   const at = going ?? position(deck, now);
-  const unknown = { text: '--:--', lit: false };
   if (at === undefined) return unknown;
   if (deck.mode === 'elapsed') return { text: timeText(at), lit: going === undefined };
   const left =

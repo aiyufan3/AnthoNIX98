@@ -1,15 +1,18 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { frame, openSampler } from './helpers.ts';
+import { box, frame, openSampler } from './helpers.ts';
+import { contrast, pixels } from './pictures.ts';
 import {
+  digits,
+  field,
   key,
   music,
   mute,
   number,
-  digits,
   openMusic,
   slider,
   start,
   status,
+  track,
 } from './music-helpers.ts';
 
 /** In high contrast the page has only system colours, and draws no bevels and no background pictures. */
@@ -19,35 +22,23 @@ test.beforeEach(async ({ page }) => {
 
 /**
  * How much of each row of a picture of the element is drawn: the share of its pixels that differ from the colour most
- * of them have. Read from a screenshot, because the parts of a slider have no style of their own to read.
+ * of them have.
  */
 async function drawn(page: Page, target: Locator): Promise<number[]> {
-  const picture = [...(await target.screenshot())];
-  return page.evaluate(async (bytes) => {
-    const image = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }));
-    const canvas = document.createElement('canvas');
-    Object.assign(canvas, { width: image.width, height: image.height });
-    const context = canvas.getContext('2d');
-    context?.drawImage(image, 0, 0);
-    const pixels = context?.getImageData(0, 0, image.width, image.height).data ?? [];
-    const colour = (at: number) => [pixels[at * 4]!, pixels[at * 4 + 1]!, pixels[at * 4 + 2]!];
-    const counts = new Map<string, number>();
-    for (let at = 0; at < image.width * image.height; at++) {
-      const name = colour(at).join();
-      counts.set(name, (counts.get(name) ?? 0) + 1);
-    }
-    const back = [...counts]
-      .sort((a, b) => b[1] - a[1])[0]![0]
+  const { width, height, at } = await pixels(page, target);
+  const counts = new Map<string, number>();
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) counts.set(at(x, y), (counts.get(at(x, y)) ?? 0) + 1);
+  const back = ([...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '').split(',').map(Number);
+  const differs = (x: number, y: number) =>
+    at(x, y)
       .split(',')
-      .map(Number);
-    const differs = (at: number) =>
-      colour(at).reduce((sum, value, i) => sum + Math.abs(value - back[i]!), 0) > 120;
-    return Array.from({ length: image.height }, (_, y) => {
-      let count = 0;
-      for (let x = 0; x < image.width; x++) if (differs(y * image.width + x)) count++;
-      return count / image.width;
-    });
-  }, picture);
+      .reduce((sum, value, i) => sum + Math.abs(Number(value) - back[i]!), 0) > 120;
+  return Array.from({ length: height }, (_, y) => {
+    let count = 0;
+    for (let x = 0; x < width; x++) if (differs(x, y)) count++;
+    return count / width;
+  });
 }
 
 test('in high contrast the sliders keep their groove and their thumb', async ({ page }) => {
@@ -69,28 +60,30 @@ test('in high contrast the sliders keep their groove and their thumb', async ({ 
 
 /** A picture of the element: the colour at each place, the colour most of it has, and the one after that. */
 async function picture(page: Page, target: Locator) {
-  const bytes = [...(await target.screenshot())];
-  const { width, height, data } = await page.evaluate(async (png) => {
-    const image = await createImageBitmap(new Blob([new Uint8Array(png)], { type: 'image/png' }));
-    const canvas = document.createElement('canvas');
-    Object.assign(canvas, { width: image.width, height: image.height });
-    const context = canvas.getContext('2d');
-    context?.drawImage(image, 0, 0);
-    const pixels = context?.getImageData(0, 0, image.width, image.height).data ?? [];
-    return { width: image.width, height: image.height, data: [...pixels] };
-  }, bytes);
-  const at = (x: number, y: number) =>
-    data.slice((y * width + x) * 4, (y * width + x) * 4 + 3).join();
+  const { width, height, at } = await pixels(page, target);
   const counts = new Map<string, number>();
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) counts.set(at(x, y), (counts.get(at(x, y)) ?? 0) + 1);
   const [back = '', ink] = [...counts].sort((a, b) => b[1] - a[1]).map(([colour]) => colour);
-  /** How many places inside, two in from the edge, are not the colour most of it has. */
-  const marked = () => {
+  /** How many places inside, two in from the edge, are not the colour most of it has: all, or those in some columns. */
+  const marked = (from = 2, to = width - 2) => {
     let count = 0;
     for (let y = 2; y < height - 2; y++)
-      for (let x = 2; x < width - 2; x++) if (at(x, y) !== back) count++;
+      for (let x = Math.max(from, 2); x < Math.min(to, width - 2); x++)
+        if (at(x, y) !== back) count++;
     return count;
+  };
+  /**
+   * The contrast with the colour most of it has of what stands out most inside, two in from the edge, where words are
+   * and edges are not. A colour drawn only once may be a blend at the side of a letter, so it does not count.
+   */
+  const strongest = () => {
+    const inside = new Map<string, number>();
+    for (let y = 2; y < height - 2; y++)
+      for (let x = 2; x < width - 2; x++) inside.set(at(x, y), (inside.get(at(x, y)) ?? 0) + 1);
+    return [...inside]
+      .filter(([colour, count]) => colour !== back && count > 1)
+      .reduce((most, [colour]) => Math.max(most, contrast(colour, back)), 1);
   };
   /**
    * How much of the box round what is drawn inside is drawn: words leave most of it empty, while a plate of another
@@ -117,7 +110,7 @@ async function picture(page: Page, target: Locator) {
     side([mid[0], 0], [mid[0], 1]),
     side([mid[0], height - 1], [mid[0], height - 2]),
   ];
-  return { back, ink, edges, marked, fill };
+  return { width, back, ink, edges, marked, fill, strongest };
 }
 
 test('in high contrast the keys, the readout, the fields and both bars keep their edges', async ({
@@ -199,4 +192,49 @@ test('in high contrast the Mute box keeps its edge and shows its tick', async ({
   await expect(box).toBeChecked();
   const on = await picture(page, box);
   expect(on.marked(), 'the tick').toBeGreaterThan(off.marked() + 4);
+});
+
+test('in high contrast the Track list keeps the key of its arrow, unlike a field that is only read', async ({
+  page,
+}) => {
+  await openMusic(page);
+  const size = (await box(key(page, 'Pause'))).height;
+  const end = async (target: Locator) => {
+    const shown = await picture(page, target);
+    return shown.marked(shown.width - size, shown.width - 2);
+  };
+  const [list, artist] = [await end(track(page)), await end(field(page, 'Artist'))];
+  // The arrow alone is some 20 places; with the edge of its key, several times that.
+  expect(list, 'the right end of Track').toBeGreaterThan(artist + 48);
+});
+
+test('in high contrast, light or dark, the words of the open heading and of the item under the keyboard can be read', async ({
+  page,
+}) => {
+  await openMusic(page);
+  const heading = music(page).getByRole('menubar').getByRole('menuitem', { name: 'View' });
+  const item = music(page).getByRole('menuitemradio', { name: 'Track Time Elapsed' });
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ forcedColors: 'active', colorScheme });
+    await heading.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(item).toBeFocused();
+    expect(
+      (await picture(page, heading)).strongest(),
+      `${colorScheme}: the heading`,
+    ).toBeGreaterThan(4.5);
+    expect((await picture(page, item)).strongest(), `${colorScheme}: the item`).toBeGreaterThan(
+      4.5,
+    );
+    await page.keyboard.press('Escape');
+  }
+});
+
+test('in high contrast a radio button that is on shows its dot', async ({ page }) => {
+  await page.goto('./?wake');
+  await openSampler(page);
+  const radio = (name: string) =>
+    picture(page, frame(page, 'controls').getByRole('radio', { name }));
+  const [on, off] = [await radio('Tile'), await radio('Centre')];
+  expect(on.marked(), 'the dot').toBeGreaterThan(off.marked() + 4);
 });

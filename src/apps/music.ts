@@ -165,7 +165,7 @@ export const mount: WindowModule['mount'] = (body, { signal, close }) => {
     clearTimeout(settling);
   });
 
-  body.classList.add('frame__body--flush');
+  body.classList.add('frame__body--flush', 'frame__body--status');
   body.append(
     el(
       'div',

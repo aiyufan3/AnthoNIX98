@@ -2,6 +2,11 @@ import type { Deck } from './deck.ts';
 
 const two = (value: number) => String(value).padStart(2, '0');
 
+/** The song the deck shows: one that waits to be loaded, the one in the player, or the one cued. */
+export const shown = (deck: Deck) =>
+  deck.pending?.target ??
+  (deck.inPlayer >= 0 ? deck.inPlayer : deck.loaded ? deck.start : deck.cue);
+
 /** Minutes and seconds as the display shows them: "01:23", or "--:--" when not known. */
 export const timeText = (seconds: number | undefined) =>
   seconds === undefined

@@ -20,15 +20,24 @@ export function createMenuBar(headings: readonly Heading[], signal: AbortSignal)
     parts.forEach(({ button }, index) =>
       setAttribute(button, 'tabindex', index === at ? '0' : '-1'),
     );
+  /** Moves an open menu to the left as far as it needs to stay inside the window, but never past its left edge. */
+  const fit = (menu: HTMLElement) => {
+    menu.style.left = '';
+    const room = element.getBoundingClientRect();
+    const { left, right } = menu.getBoundingClientRect();
+    const over = Math.min(right - room.right, left - room.left);
+    if (over > 0) menu.style.left = `${-over}px`;
+  };
   const openAt = (at: number, first: 0 | -1 | 'none') => {
     const index = wrap(at);
     parts.forEach(({ menu }, other) => other !== index && menu.close());
     stopAt(index);
     parts[index]?.button.focus();
     parts[index]?.menu.open(headings[index]?.entries() ?? [], first);
+    if (parts[index]) fit(parts[index].menu.element);
   };
 
-  const element = el('div', { class: 'music__menubar', role: 'menubar' });
+  const element = el('div', { class: 'music__menubar', role: 'menubar', 'aria-label': 'Menu' });
   headings.forEach(({ label }, index) => {
     const id = `music-menu-${label.toLowerCase()}`;
     const button = el(
@@ -49,6 +58,7 @@ export function createMenuBar(headings: readonly Heading[], signal: AbortSignal)
       returnFocus: () => button.focus(),
       owns: (node) => button.contains(node),
       sideways: (by) => openAt(index + by, 0),
+      marks: true,
     });
     menu.element.id = id;
     parts.push({ button, menu });

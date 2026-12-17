@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { box, control, frame } from './helpers.ts';
 import {
   digits,
+  display,
   field,
   key,
   music,
@@ -12,6 +13,7 @@ import {
   slider,
   start,
   status,
+  title,
 } from './music-helpers.ts';
 
 test('a paused time blinks for at most 5 seconds, and not at all with less motion', async ({
@@ -107,6 +109,8 @@ test('the readout is green on black in a plain sans-serif, lit for reports and s
   const soft = ['rgb(0, 192, 0)', ...lit.slice(1)];
   expect(await look(number(page))).toEqual(lit);
   expect(await look(digits(page))).toEqual(lit);
+  // One group, which a screen reader hears as one: the readout and its time in words.
+  await expect(display(page).getByRole('timer')).toHaveText('Song 1 of 4, stopped');
   // Loading, and the player has said only where it is: the time is its word, the song not yet.
   await key(page, 'Play').click();
   await expect(status(page)).toHaveText(/^Loading/);
@@ -114,7 +118,7 @@ test('the readout is green on black in a plain sans-serif, lit for reports and s
   expect(await look(number(page))).toEqual(soft);
   await expect(digits(page)).not.toHaveAttribute('data-soft');
   expect(await look(digits(page))).toEqual(lit);
-  await expect(field(page, 'Title')).toHaveValue('Harbour Radio');
+  await expect(field(page, 'Title')).toHaveValue(title);
   await expect(panes(page)).toHaveCount(2);
 });
 

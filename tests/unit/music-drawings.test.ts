@@ -29,3 +29,15 @@ test('the keys of the second row are drawn, Skip Backwards as the mirror of Skip
   for (const glyph of [MEDIA.back, MEDIA.forward])
     expect(readPixels(glyph).filter((row) => row.split('k').length - 1 === 8)).toHaveLength(2);
 });
+
+test('every key sign sits in the middle of its square', () => {
+  for (const [name, glyph] of Object.entries(MEDIA)) {
+    const rows = readPixels(glyph);
+    const columns = rows.flatMap((row) =>
+      [...row].flatMap((pixel, x) => (pixel === 'k' ? [x] : [])),
+    );
+    const lines = rows.flatMap((row, y) => (row.includes('k') ? [y] : []));
+    expect(Math.min(...columns), `${name}: left and right`).toBe(9 - Math.max(...columns));
+    expect(Math.min(...lines), `${name}: top and bottom`).toBe(7 - Math.max(...lines));
+  }
+});

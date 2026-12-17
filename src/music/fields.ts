@@ -1,3 +1,5 @@
+import { ARROW } from '../icons/glyphs.ts';
+import { pixelDrawing } from '../icons/pixel.ts';
 import { el } from '../ui/element.ts';
 import { setText } from '../ui/update.ts';
 import { shown, type Deck, type Input } from './deck.ts';
@@ -29,8 +31,14 @@ export function createFields(
   const options = songs.map((song, index) => el('option', { value: index }, song.title));
   const list = el('select', { id: 'music-track', class: 'music__field' }, ...options);
   list.addEventListener('change', () => dispatch({ kind: 'select', index: Number(list.value) }));
-  // The song's number over the closed list, for the eye: the list says the song by its name.
+  // The song's number over the closed list, for the eye: the list says the song by its name. Then the key of its
+  // arrow, raised as in 1998: drawn over the list, which takes the press under it.
   const badge = el('span', { class: 'music__badge', 'aria-hidden': 'true' });
+  const drop = el(
+    'span',
+    { class: 'music__drop', 'aria-hidden': 'true' },
+    pixelDrawing(ARROW, 'music__arrow'),
+  );
 
   const element = el(
     'div',
@@ -40,7 +48,7 @@ export function createFields(
     label('music-title', 'Title:'),
     tape,
     label('music-track', 'Track:'),
-    el('span', { class: 'music__pick' }, list, badge),
+    el('span', { class: 'music__pick' }, list, badge, drop),
   );
 
   const paint = (deck: Deck) => {

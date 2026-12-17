@@ -15,7 +15,8 @@
   align-items: center;
   justify-content: center;
   min-width: 0;
-  min-height: 48px;
+  /* Twice the height of the words, so that a doubled readout keeps its room above and below them too. */
+  min-height: 2em;
   padding: 0 var(--space-1);
   overflow: hidden;
   border: 0;

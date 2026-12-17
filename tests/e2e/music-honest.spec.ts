@@ -224,6 +224,38 @@ test('every Volume key counts while the player is slow, and the thumb never goes
   expect(seen.at(-1)).toBe(50);
 });
 
+test('a Volume key the other way while the player is slow counts too, and the thumb never goes back', async ({
+  page,
+}) => {
+  await openMusic(page, { slow: 400 });
+  await start(page);
+  const volume = slider(page, 'Volume');
+  await expect(volume).toHaveValue('80');
+  await volume.focus();
+  await volume.evaluate((node: HTMLInputElement) => {
+    const seen: number[] = [];
+    Object.assign(window, { seen });
+    const look = () => {
+      if (seen.at(-1) !== node.valueAsNumber) seen.push(node.valueAsNumber);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  // Down, then up before the player has said where the first step went, then up again after it has.
+  for (const [press, pause] of [
+    ['ArrowDown', 200],
+    ['ArrowUp', 250],
+    ['ArrowUp', 0],
+  ] as const) {
+    await page.keyboard.press(press);
+    await page.waitForTimeout(pause);
+  }
+  await expect.poll(() => sent(page, 'setVolume')).toEqual([[75], [80], [85]]);
+  await expect(volume).toHaveAttribute('aria-valuetext', '85 percent');
+  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+  expect(seen).toEqual([80, 75, 80, 85]);
+});
+
 test('a song that could not play, and then plays, is shown as playing', async ({ page }) => {
   await openMusic(page);
   await start(page);

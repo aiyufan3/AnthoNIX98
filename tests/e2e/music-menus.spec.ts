@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { control } from './helpers.ts';
+import { box, control } from './helpers.ts';
 import {
   choose,
   digits,
@@ -13,6 +13,7 @@ import {
   slider,
   start,
   status,
+  title,
   tracks,
 } from './music-helpers.ts';
 
@@ -28,6 +29,7 @@ test('the menu bar is one stop for Tab, and the arrow keys open and move through
 }) => {
   await openMusic(page);
   const names = ['Disc', 'View', 'Options', 'Help'];
+  await expect(music(page).getByRole('menubar', { name: 'Menu' })).toBeVisible();
   await expect(music(page).getByRole('menubar').getByRole('menuitem')).toHaveText(names);
   await heading(page, 'Disc').focus();
   for (const [press, name] of [
@@ -130,7 +132,7 @@ test('Volume Control gives the slider the keyboard, About opens Info, and Exit c
   await openMusic(page);
   await choose(page, 'View', 'Volume Control');
   await expect(slider(page, 'Volume')).toBeFocused();
-  await choose(page, 'Help', 'About Harbour Radio');
+  await choose(page, 'Help', `About ${title}`);
   const info = key(page, 'Info');
   await expect(info).toHaveAttribute('aria-expanded', 'true');
   await expect(music(page).locator('#music-info')).toBeVisible();
@@ -154,4 +156,98 @@ test('where the device sets the loudness itself, Volume Control goes to Mute', a
   await choose(page, 'View', 'Volume Control');
   await expect(mute(page)).toBeFocused();
   await control(music(page), 'Close').click();
+});
+
+test('only the item that is on draws its mark', async ({ page }) => {
+  await openMusic(page);
+  const marked = (name: string) => menu(page, name).locator('.menu__item:has(.menu__sign)');
+  await heading(page, 'View').click();
+  await expect(marked('View')).toHaveCount(1);
+  await expect(marked('View')).toHaveAccessibleName('Track Time Elapsed');
+  await radio(page, 'Disc Time Remaining').click();
+  await heading(page, 'View').click();
+  await expect(marked('View')).toHaveCount(1);
+  await expect(marked('View')).toHaveAccessibleName('Disc Time Remaining');
+  await page.keyboard.press('Escape');
+  const continuous = music(page).getByRole('menuitemcheckbox', { name: 'Continuous Play' });
+  await heading(page, 'Options').click();
+  await expect(continuous).toHaveAttribute('aria-checked', 'false');
+  await expect(marked('Options')).toHaveCount(0);
+  await continuous.click();
+  await heading(page, 'Options').click();
+  await expect(continuous).toHaveAttribute('aria-checked', 'true');
+  await expect(marked('Options')).toHaveCount(1);
+});
+
+test('every menu starts its words at one place, in rows no taller than a key, with no shadow', async ({
+  page,
+}) => {
+  await openMusic(page);
+  const tall = (await box(key(page, 'Pause'))).height;
+  const starts = new Set<number>();
+  for (const name of ['Disc', 'View', 'Options', 'Help']) {
+    const corner = async () => {
+      const { x, y, width, height } = await box(menu(page, name));
+      return { x: x + width, y: y + height - 4, width: 2, height: 2 };
+    };
+    await heading(page, name).click();
+    const beside = await corner();
+    const open = await page.screenshot({ clip: beside });
+    for (const item of await menu(page, name).locator('.menu__item').all()) {
+      expect((await box(item)).height, name).toBeLessThanOrEqual(tall);
+      starts.add(
+        await item.evaluate((node) => {
+          const words = [...node.childNodes].find((child) => child.nodeType === Node.TEXT_NODE);
+          const range = document.createRange();
+          if (words) range.selectNodeContents(words);
+          return Math.round(range.getBoundingClientRect().left - node.getBoundingClientRect().left);
+        }),
+      );
+    }
+    await page.keyboard.press('Escape');
+    await expect(menu(page, name)).toBeHidden();
+    expect(open.equals(await page.screenshot({ clip: beside })), `${name}: a shadow`).toBe(true);
+  }
+  expect([...starts]).toHaveLength(1);
+});
+
+test('on a narrow screen every menu stays inside the window', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openMusic(page);
+  const window = await box(music(page).locator('.music'));
+  for (const name of ['Disc', 'View', 'Options', 'Help']) {
+    await heading(page, name).click();
+    const { x, width } = await box(menu(page, name));
+    expect(x, name).toBeGreaterThanOrEqual(window.x - 0.5);
+    expect(x + width, name).toBeLessThanOrEqual(window.x + window.width + 0.5);
+    const sideways = await music(page).evaluate((node) =>
+      ['.frame__body', '.music', '.music__deck'].map((part) => {
+        const scroller = node.querySelector(part) ?? node;
+        return scroller.scrollWidth - scroller.clientWidth;
+      }),
+    );
+    expect(sideways, name).toEqual([0, 0, 0]);
+    await page.keyboard.press('Escape');
+  }
+});
+
+test('stopped, the times left are lengths the player reported, or dashes', async ({ page }) => {
+  await openMusic(page);
+  const shows = async (text: string, lit: boolean) => {
+    await expect(digits(page)).toHaveText(text);
+    if (lit) await expect(digits(page)).not.toHaveAttribute('data-soft');
+    else await expect(digits(page)).toHaveAttribute('data-soft', '');
+  };
+  await choose(page, 'View', 'Track Time Remaining');
+  await shows('--:--', false);
+  await start(page);
+  await hook(page, 'tick', 120, 200);
+  await key(page, 'Stop').click();
+  await expect(status(page)).toHaveText('Stopped');
+  await shows('-03:20', true);
+  // Only one song of the round has said how long it is.
+  await choose(page, 'View', 'Disc Time Remaining');
+  await shows('--:--', false);
+  await choose(page, 'View', 'Track Time Elapsed');
+  await shows('00:00', true);
 });

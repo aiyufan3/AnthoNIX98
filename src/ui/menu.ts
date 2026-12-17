@@ -33,6 +33,8 @@ export function createMenu(
     owns?: (node: Node) => boolean;
     /** The left or right arrow, in a menu of a menu bar: the menu beside it opens in its place. */
     sideways?: (by: 1 | -1) => void;
+    /** Every item keeps room for a mark, as in a menu bar, so that the words of all its menus line up. */
+    marks?: boolean;
   },
 ): Menu {
   const element = el('div', {
@@ -108,7 +110,7 @@ export function createMenu(
     isOpen: () => element.hidden === false,
     close,
     open(entries, first = 0) {
-      const marked = entries.some((entry) => entry.choice);
+      const marked = hooks.marks === true || entries.some((entry) => entry.choice);
       items = entries.map((entry) => itemFor(entry, marked));
       element.replaceChildren(
         ...items.flatMap((item, at) =>

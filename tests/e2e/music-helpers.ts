@@ -4,7 +4,7 @@ import { elsewhere, standIn, type Received, type StandInOptions } from '../suppo
 import { frame, shortcut } from './helpers.ts';
 
 export const PLAYER = 'https://www.youtube-nocookie.com';
-export const { tracks } = site.music;
+export const { tracks, title } = site.music;
 const YOUTUBE = /youtube|ytimg|googlevideo/;
 
 /**

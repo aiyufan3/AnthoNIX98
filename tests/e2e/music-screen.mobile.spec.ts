@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { box } from './helpers.ts';
+
+type Box = Awaited<ReturnType<typeof box>>;
 import { key, music, openMusic, playing, start, status } from './music-helpers.ts';
 
 test('every key, slider and song of the music window is at least 44 pixels high', async ({
@@ -82,5 +84,28 @@ test('on a touch screen as large as a tablet the window opens with room for keys
     }
     expect((await box(key(page, 'Play'))).height, size).toBeGreaterThanOrEqual(44);
     await page.unrouteAll({ behavior: 'ignoreErrors' });
+  }
+});
+
+test('beside the keys, the readout is as tall as their two rows', async ({ page }) => {
+  await openMusic(page);
+  await start(page);
+  for (const [width, height] of [
+    [844, 390],
+    [568, 320],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(200);
+    const [readout, play, previous] = (await Promise.all(
+      [music(page).locator('.music__readout'), key(page, 'Play'), key(page, 'Previous Track')].map(
+        box,
+      ),
+    )) as [Box, Box, Box];
+    const size = `${width}x${height}`;
+    expect(play.x, size).toBeGreaterThan(readout.x + readout.width - 1);
+    expect(Math.abs(readout.y - play.y), size).toBeLessThan(2);
+    expect(Math.abs(readout.height - (previous.y + previous.height - play.y)), size).toBeLessThan(
+      2,
+    );
   }
 });

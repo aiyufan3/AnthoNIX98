@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { box, control } from './helpers.ts';
+import { lightness, pixels } from './pictures.ts';
 import {
   funcs,
   hook,
@@ -177,4 +178,69 @@ test('the keys sit beside the readout, or under it on a phone, and the fields ta
     await expect.poll(async () => (await parts()).deck.width).toBeLessThan(260);
     await under('260 wide');
   }
+});
+
+test('a Track choice loads 300 ms after the last choice, not the first', async ({ page }) => {
+  const built: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/embed/')) built.push(new URL(request.url()).pathname);
+  });
+  await openMusic(page);
+  await start(page);
+  // Spread over more than 300 ms, each one before the last has settled.
+  for (const index of ['1', '2', '3']) {
+    await track(page).selectOption(index);
+    await page.waitForTimeout(150);
+  }
+  await expect.poll(() => players(page)).toEqual([path(3)]);
+  await page.waitForTimeout(500);
+  expect(built).toEqual([path(0), path(3)]);
+});
+
+test('a long song title in the Track list stops short of the song’s number', async ({ page }) => {
+  await openMusic(page);
+  const longest = tracks.reduce(
+    (most, { title }, index) => (title.length > tracks[most]!.title.length ? index : most),
+    0,
+  );
+  await track(page).selectOption(String(longest));
+  const { room, words, gap } = await music(page)
+    .locator('.music__pick')
+    .evaluate((pick) => {
+      const list = pick.querySelector('select')!;
+      const style = getComputedStyle(list);
+      const end = list.getBoundingClientRect().right - parseFloat(style.paddingRight);
+      const range = document.createRange();
+      range.selectNodeContents(pick.querySelector('.music__badge')!);
+      const context = document.createElement('canvas').getContext('2d')!;
+      context.font = style.font;
+      return {
+        room: end - list.getBoundingClientRect().left - parseFloat(style.paddingLeft),
+        words: context.measureText(list.selectedOptions[0]?.textContent ?? '').width,
+        gap: range.getBoundingClientRect().left - end,
+      };
+    });
+  // The title is longer than the room for it, so it is cut where that room ends: well before the number.
+  expect(words).toBeGreaterThan(room);
+  expect(gap).toBeGreaterThanOrEqual(4);
+});
+
+test('the arrow of the Track list sits on a raised key, as in 1998, and grows with the keys', async ({
+  page,
+}) => {
+  await openMusic(page);
+  const { width, height, at } = await pixels(page, track(page));
+  // The key fills the right end of the list, inside its sunken edge: as wide as a key is high, less that edge.
+  const size = (await box(key(page, 'Pause'))).height;
+  const [middle, face] = [width - size / 2, at(width - size + 6, height >> 1)];
+  expect(lightness(at(middle, 2)), 'its top edge').toBeGreaterThan(lightness(face));
+  expect(lightness(at(middle, height - 3)), 'its bottom edge').toBeLessThan(lightness(face));
+  // The widest row of the arrow, inside the edge of its key: a third as wide as the key is high.
+  let arrow = 0;
+  for (let y = 4; y < height - 4; y++) {
+    let row = 0;
+    for (let x = width - size + 4; x < width - 4; x++) if (lightness(at(x, y)) < 150) row++;
+    arrow = Math.max(arrow, row);
+  }
+  expect(arrow).toBeGreaterThanOrEqual(size / 3);
 });

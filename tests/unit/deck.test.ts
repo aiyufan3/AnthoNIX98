@@ -234,8 +234,8 @@ test('while another song waits to be loaded, no time is known and Previous moves
   const waiting = feed(at10, [press('next'), 1100]).deck;
   expect([shown(waiting), position(waiting, 1100)]).toEqual([1, undefined]);
   const back = feed(waiting, [press('previous'), 1200]);
-  expect([sent(back.out), back.deck.pending]).toEqual([[], { target: 0 }]);
-  // Back on the song in the player, its time is known again.
+  // Back on the song in the player: nothing waits to be loaded any more, and its time is known again.
+  expect([sent(back.out), back.deck.pending, shown(back.deck)]).toEqual([[], undefined, 0]);
   expect(position(back.deck, 1200)).toBe(10.2);
   expect(feed(waiting, [{ kind: 'skip', by: 10 }, 1200]).out).toEqual([]);
 });

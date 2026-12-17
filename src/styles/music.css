@@ -149,6 +149,8 @@
     align-self: start;
   }
 
+  /* The fields beside them may be taller: the readout stays as tall as the keys. */
+  .music__top,
   .music__bar {
     align-self: start;
   }
@@ -158,22 +160,25 @@
   }
 }
 
+/* The sentence takes a second line rather than lose its end, and Info stays at the top beside it. */
 .music__bar {
   display: flex;
+  align-items: start;
   gap: var(--space-1);
 }
 
 .music__status {
+  display: grid;
   flex: 1;
+  align-items: center;
   min-width: 0;
+  min-height: var(--control-height);
   margin: 0;
   padding: 2px var(--space-2);
-  overflow: hidden;
   box-shadow: var(--bevel-thin);
   font-size: var(--text-small);
-  line-height: calc(var(--control-height) - 4px);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 16px;
+  overflow-wrap: anywhere;
 }
 
 .music__info {
@@ -185,7 +190,11 @@
   font-size: var(--text-small);
 }
 
-/* The status bar of two panes, at the foot of the window. They wrap on a phone when they do not fit side by side. */
+/*
+ * The status bar of two panes, at the foot of the window. Their widths do not follow their words, so the line between
+ * them stays where it is, and the last one is wide enough to hold the size grip in its corner beyond its words, as in
+ * 1998. They wrap on a phone when they do not fit side by side.
+ */
 .music__panes {
   position: relative;
   z-index: 1;
@@ -198,7 +207,7 @@
 }
 
 .music__pane {
-  flex: 1 1 max-content;
+  flex: 1 1 140px;
   min-width: 0;
   padding: 1px var(--space-1);
   overflow: hidden;

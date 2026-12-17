@@ -30,10 +30,20 @@
   box-shadow: var(--bevel-thin);
 }
 
+/*
+ * The menus of a menu bar of 1998 cast no shadow, and their rows are lower than the Start menu's: as low as a key, which
+ * is as small as a press of the mouse should have to hit.
+ */
 .music__menu .menu {
   top: 100%;
   left: 0;
   width: max-content;
+  box-shadow: var(--bevel-out);
+}
+
+.music__menu .menu__item {
+  min-height: var(--control-height);
+  padding-block: 0;
 }
 
 @media (width < 640px), (pointer: coarse) {

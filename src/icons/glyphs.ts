@@ -38,7 +38,7 @@ export const GLYPHS = {
 .kk....kk.`,
 } as const;
 
-/** The signs on the music window's keys, 10 wide and 8 high, in the same letters. */
+/** The signs on the music window's keys, 10 wide and 8 high, in the same letters, each in the middle of its square. */
 export const MEDIA = {
   play: `
 ...k......
@@ -86,24 +86,35 @@ kkk.kkk..k
 kk..kk...k
 k...k....k`,
   back: `
-....k....k
-...kk...kk
-..kkk..kkk
-.kkkk.kkkk
-.kkkk.kkkk
-..kkk..kkk
-...kk...kk
-....k....k`,
+....k...k.
+...kk..kk.
+..kkk.kkk.
+.kkkkkkkk.
+.kkkkkkkk.
+..kkk.kkk.
+...kk..kk.
+....k...k.`,
   forward: `
-k....k....
-kk...kk...
-kkk..kkk..
-kkkk.kkkk.
-kkkk.kkkk.
-kkk..kkk..
-kk...kk...
-k....k....`,
+.k...k....
+.kk..kk...
+.kkk.kkk..
+.kkkkkkkk.
+.kkkkkkkk.
+.kkk.kkk..
+.kk..kk...
+.k...k....`,
 } as const;
+
+/** The arrow on the key of a drop-down list, 10 wide and 8 high, in the middle of its square. */
+export const ARROW = `
+..........
+..........
+.kkkkkkkk.
+..kkkkkk..
+...kkkk...
+....kk....
+..........
+..........`;
 
 /** The marks of menu items that are on: a tick for a setting, a dot for the one chosen of several. */
 export const MARKS = {
