@@ -29,6 +29,12 @@ export interface Windows {
   subscribe(listener: () => void): void;
 }
 
+/**
+ * A screen shorter than this, such as a phone on its side, leaves too little of a window it cuts short to use: such a
+ * window opens filling the screen instead.
+ */
+const SHORT_AREA = 400;
+
 /** Which windows are open, where, and in what order. Knows nothing about the page. */
 export function createWindows(area: Size): Windows {
   const states = new Map<string, WindowState>();
@@ -65,7 +71,8 @@ export function createWindows(area: Size): Windows {
       if (!states.has(id)) {
         if (!states.size) opened = 0;
         const rect = place(size, area, opened++);
-        states.set(id, { id, rect, home: rect, minimised: false, maximised: false });
+        const maximised = size.height > area.height && area.height < SHORT_AREA;
+        states.set(id, { id, rect, home: rect, minimised: false, maximised });
       }
       focus(id);
     },

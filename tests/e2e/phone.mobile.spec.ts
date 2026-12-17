@@ -169,6 +169,8 @@ test('two taps that bring a window back leave the window behind it alone', async
   await expect(frame(page, 'about')).toBeVisible();
   await shortcut(page, 'music').tap();
   await expect(music(page).locator('.music')).toBeVisible();
+  // Too tall for a phone on its side, it opened filling the screen.
+  await control(music(page), 'Restore').tap();
   // Clear of the bar of the window behind.
   const from = await middle(page, 'music');
   await swipe(page, from, { x: from.x + 200, y: from.y });
@@ -278,6 +280,36 @@ test('on a phone held sideways a window stays on the screen, and Maximise fills 
   expect(window.y + window.height).toBeLessThanOrEqual(area.y + area.height);
   await control(about, 'Maximise').tap();
   expect(await box(about)).toEqual(area);
+});
+
+test('on a phone held sideways a window too tall for the screen opens filling it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.reload();
+  const area = await box(page.locator('.area'));
+  // About is low enough to keep its own size.
+  expect((await box(frame(page, 'about'))).height).toBeLessThan(area.height);
+  await shortcut(page, 'music').tap();
+  await expect(music(page).locator('.music')).toBeVisible();
+  expect(await box(music(page))).toEqual(area);
+  // Nothing in it scrolls, and Restore gives a window of its own that fits the screen.
+  for (const part of ['.frame__body', '.music', '.music__deck']) {
+    const spare = await music(page)
+      .locator(part)
+      .evaluate((node) => node.clientHeight - node.scrollHeight);
+    expect(spare, part).toBeGreaterThanOrEqual(0);
+  }
+  await control(music(page), 'Restore').tap();
+  const restored = await box(music(page));
+  expect(restored.width).toBeLessThan(area.width);
+  expect(restored.height).toBe(area.height);
+  // Upright, a window opened now keeps its own size.
+  await control(music(page), 'Close').tap();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await shortcut(page, 'music').tap();
+  await expect(music(page).locator('.music')).toBeVisible();
+  expect((await box(music(page))).height).toBeLessThan((await box(page.locator('.area'))).height);
 });
 
 test('no start-up line wraps on the narrowest phone', async ({ page }) => {
