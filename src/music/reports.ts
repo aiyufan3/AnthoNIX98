@@ -48,7 +48,12 @@ export function hear(d: Draft, news: DeckNews, now: number, { send, load, unload
     Object.assign(d, { inPlayer: news.video, foreign: false, state: -1 });
     Object.assign(d, { time: undefined, seek: undefined });
   }
-  if (news.volume !== undefined) Object.assign(d, { volume: news.volume, volumeAt: now });
+  if (news.volume !== undefined) {
+    d.volume = news.volume;
+    // The player says the volumes in the order they were sent: this one answers the oldest it matches, and those before.
+    const answered = d.sentVolumes?.indexOf(news.volume) ?? -1;
+    if (answered >= 0) d.sentVolumes = d.sentVolumes!.slice(answered + 1);
+  }
   if (news.muted !== undefined) d.muted = news.muted;
   if (news.error !== undefined) {
     d.state = -1;

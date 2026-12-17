@@ -32,8 +32,8 @@ export interface Deck {
   /** Lengths the player reported, by song, kept while the window is open. */
   readonly lengths: ReadonlyMap<number, number>;
   readonly volume?: number;
-  /** When the player last said its volume. */
-  readonly volumeAt?: number;
+  /** Volumes sent that the player has not said back yet, oldest first. */
+  readonly sentVolumes?: readonly number[];
   readonly muted?: boolean;
   /** The visitor's last choices, sent again to every new player. */
   readonly wantVolume?: number;
@@ -89,6 +89,8 @@ export type Arg = number | boolean;
 export type Draft = { -readonly [K in keyof Deck]: Deck[K] };
 
 const START_MS = 4000;
+/** How many sent volumes wait for the player to say them back; a player that never does forgets the oldest. */
+const SENT_KEPT = 20;
 const ANSWER_MS = 8000;
 /** What is known of a player that was just built or taken away: nothing, not even its volume or sound. */
 const UNKNOWN = {
@@ -98,7 +100,7 @@ const UNKNOWN = {
   heard: false,
   time: undefined,
   volume: undefined,
-  volumeAt: undefined,
+  sentVolumes: undefined,
   muted: undefined,
   pending: undefined,
   seek: undefined,
@@ -201,7 +203,10 @@ export function step(deck: Deck, input: Input, now: number): { deck: Deck; out: 
     }
     case 'volume':
       d.wantVolume = input.value;
-      if (d.loaded && d.heard) send('setVolume', input.value);
+      if (d.loaded && d.heard) {
+        send('setVolume', input.value);
+        d.sentVolumes = [...(d.sentVolumes ?? []), input.value].slice(-SENT_KEPT);
+      }
       if (d.muted === true && input.value > 0) {
         if (d.loaded && d.heard) send('unMute');
         d.wantMuted = false;

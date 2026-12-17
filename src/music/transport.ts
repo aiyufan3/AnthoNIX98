@@ -81,9 +81,9 @@ export function createLoudness({ dispatch, read, fixedLoudness, signal }: Option
   });
   const mute = el('label', { class: 'choice music__mute' }, box, el('span', {}, 'Mute'));
 
-  // The thumb stays where the visitor put it until the player, after the last volume was sent, reports that volume, so
-  // that the next key steps on from there: a slow player's report of an earlier step never moves it back, even when it
-  // happens to be the volume asked for now.
+  // The thumb stays where the visitor put it until the player has said back every volume sent, so that the next key
+  // steps on from there: a slow player's report of an earlier step never moves it back, even when it happens to be the
+  // volume asked for now.
   const loudness = fixedLoudness
     ? undefined
     : createTrackbar('Volume', { min: 0, max: 100, step: 5 });
@@ -132,7 +132,7 @@ export function createLoudness({ dispatch, read, fixedLoudness, signal }: Option
     if (box.checked !== muted) box.checked = muted;
     if (!loudness) return;
     disable(loudness.element, deck.volume === undefined);
-    const answered = deck.volume === sentValue && (deck.volumeAt ?? -Infinity) >= (asked ?? 0);
+    const answered = !deck.sentVolumes?.length;
     if (asked !== undefined && (answered || now >= asked + ASKED_MS)) asked = undefined;
     if (deck.volume === undefined) return loudness.show(0, 100, 'Not known yet');
     // Under the visitor's hand, or asked for and not reported yet: said as asked, never as the player's own.

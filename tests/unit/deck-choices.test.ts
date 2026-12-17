@@ -129,3 +129,23 @@ test('back on the song the player has, the wait ends and nothing loads, whatever
     expect(loads(again.out), JSON.stringify(said)).toEqual([0]);
   }
 });
+
+test('a late report of an earlier volume answers only that one, never the volume sent last', () => {
+  const volume = (value: number) => ({ kind: 'volume', value }) as const;
+  // Down, up and down again before the player says anything back.
+  let { deck } = feed(playing(), [volume(75), 200], [volume(80), 300], [volume(75), 400]);
+  expect(deck.sentVolumes).toEqual([75, 80, 75]);
+  // The first 75 is the answer to the first send, though it equals the last.
+  deck = feed(deck, [news({ volume: 75 }), 600]).deck;
+  expect([deck.volume, deck.sentVolumes]).toEqual([75, [80, 75]]);
+  deck = feed(deck, [news({ volume: 80 }), 700], [news({ volume: 75 }), 800]).deck;
+  expect([deck.volume, deck.sentVolumes]).toEqual([75, []]);
+  // A volume nobody asked for answers nothing, and a player that says only the last one answers all.
+  deck = feed(deck, [volume(60), 900], [volume(65), 950], [news({ volume: 40 }), 1000]).deck;
+  expect(deck.sentVolumes).toEqual([60, 65]);
+  expect(feed(deck, [news({ volume: 65 }), 1100]).deck.sentVolumes).toEqual([]);
+  // A new player owes nothing.
+  expect(feed(deck, [press('next'), 1200], [press('settle'), 1500]).deck.sentVolumes).toBe(
+    undefined,
+  );
+});
