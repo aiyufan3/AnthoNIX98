@@ -177,12 +177,10 @@ test('the window never names where the songs come from, and has a sentence for e
     expect(text, said.kind).not.toMatch(/youtube|mp3|kbps|khz|stereo/i);
   }
   const refused = (code: number) => sentence({ kind: 'refused', index: 0, code }, songs);
-  expect(refused(100)).toBe('“Xtal” cannot be played here: it is no longer available.');
-  expect(refused(101)).toBe(
-    '“Xtal” cannot be played here: its owner does not allow it on other sites.',
-  );
+  expect(refused(100)).toBe('Cannot play here (no longer available): “Xtal”');
+  expect(refused(101)).toBe('Cannot play here (not allowed on other sites): “Xtal”');
   expect(refused(150)).toBe(refused(101));
-  for (const code of [2, 5, 999]) expect(refused(code)).toBe('“Xtal” cannot be played here.');
+  for (const code of [2, 5, 999]) expect(refused(code)).toBe('Cannot play here: “Xtal”');
   expect(sentence({ kind: 'playing', index: 0 }, songs)).toBe('Playing: Xtal, Aphex Twin');
   expect(sentence({ kind: 'loading', index: 0 }, songs)).toBe('Loading Xtal…');
   expect(sentence({ kind: 'not-started' }, songs)).toBe('Not started yet. Press Play again.');

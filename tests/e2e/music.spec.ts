@@ -184,7 +184,7 @@ test('a song that cannot play here says why, and nothing is shown as playing unt
   await start(page);
   await hook(page, 'fail', 150);
   await expect(status(page)).toHaveText(
-    `“${first!.title}” cannot be played here: its owner does not allow it on other sites.`,
+    `Cannot play here (not allowed on other sites): “${first!.title}”`,
   );
   await expect(music(page).getByRole('link')).toHaveCount(0);
   expect(await music(page).textContent()).not.toMatch(/youtube/i);

@@ -99,7 +99,7 @@ test('a player slow to listen is called until it answers, and asked again for it
   // Errors reach the window only when it asked for them again.
   await hook(page, 'fail', 150);
   await expect(status(page)).toHaveText(
-    `“${first!.title}” cannot be played here: its owner does not allow it on other sites.`,
+    `Cannot play here (not allowed on other sites): “${first!.title}”`,
   );
 });
 

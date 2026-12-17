@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { box } from './helpers.ts';
 
 type Box = Awaited<ReturnType<typeof box>>;
-import { key, music, openMusic, playing, start, status } from './music-helpers.ts';
+import { hook, key, music, openMusic, playing, start, status } from './music-helpers.ts';
 
 test('every key, slider and song of the music window is at least 44 pixels high', async ({
   page,
@@ -108,4 +108,17 @@ test('beside the keys, the readout is as tall as their two rows', async ({ page 
       2,
     );
   }
+});
+
+test('on touch the status line is never cut: a long sentence takes the lines it needs', async ({
+  page,
+}) => {
+  await openMusic(page);
+  await start(page, 3);
+  await hook(page, 'fail', 150);
+  const said = status(page).locator('.music__said');
+  await expect(said).toHaveText(/^Cannot play here/);
+  const hidden = await said.evaluate((node) => node.scrollHeight - node.clientHeight);
+  expect(hidden).toBe(0);
+  await expect(said).toHaveCSS('-webkit-line-clamp', 'none');
 });

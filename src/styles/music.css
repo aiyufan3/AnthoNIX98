@@ -181,13 +181,18 @@
   overflow-wrap: anywhere;
 }
 
-/* Two lines at most, whatever the font: what does not fit ends in an ellipsis, so the window never has to scroll. */
-.music__said {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+/*
+ * With a mouse the window opens small and must not scroll: two lines at most, whatever the font, and what does not
+ * fit ends in an ellipsis and is whole under the pointer. On touch there is room, and nothing is cut.
+ */
+@media (pointer: fine) {
+  .music__said {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
 }
 
 .music__info {
