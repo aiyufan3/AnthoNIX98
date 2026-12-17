@@ -181,6 +181,15 @@
   overflow-wrap: anywhere;
 }
 
+/* Two lines at most, whatever the font: what does not fit ends in an ellipsis, so the window never has to scroll. */
+.music__said {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
 .music__info {
   flex: none;
 }

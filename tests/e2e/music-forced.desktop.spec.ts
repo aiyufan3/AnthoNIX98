@@ -138,17 +138,24 @@ test('in high contrast an unavailable key, an unavailable Mute and a time not re
   // A player that has said where it is, but not that it plays.
   await openMusic(page, { hold: true });
   const ink = async (target: Locator) => (await picture(page, target)).ink;
+  /**
+   * Grey words stand out less than words in the colour of text. Measured by the colour that stands out most, the
+   * letters themselves, since the colours at their sides can be the same for both however the font is smoothed.
+   */
+  const strength = async (target: Locator) => (await picture(page, target)).strongest();
   const sign = (name: string) => key(page, name).locator('.music__sign');
   const words = music(page).locator('.music__mute span');
-  const muteOff = await ink(words);
+  const muteOff = await strength(words);
   expect(await ink(sign('Pause')), 'Pause before anything plays').not.toBe(await ink(sign('Play')));
   await key(page, 'Play').click();
   await expect(status(page)).toHaveText(/^Loading/);
   await expect(mute(page)).toHaveAttribute('aria-disabled', 'false');
-  expect(await ink(words), 'Mute').not.toBe(muteOff);
+  expect(await strength(words), 'Mute').toBeGreaterThan(muteOff + 2);
   await expect(number(page)).toHaveAttribute('data-soft', '');
   await expect(digits(page)).not.toHaveAttribute('data-soft');
-  expect(await ink(number(page)), 'a song not reported').not.toBe(await ink(digits(page)));
+  expect(await strength(digits(page)), 'a song not reported').toBeGreaterThan(
+    (await strength(number(page))) + 2,
+  );
 });
 
 test('in high contrast the open menu, its edge and the item under the keyboard are shown', async ({
@@ -167,7 +174,8 @@ test('in high contrast the open menu, its edge and the item under the keyboard a
   const open = await picture(page, heading('View'));
   expect(open.back, 'the open heading').not.toBe(closed);
   expect(open.marked(), 'the words of the open heading').toBeGreaterThan(20);
-  expect(open.fill(), 'the words of the open heading').toBeLessThan(0.7);
+  // A plate under the words fills the box round them; words alone leave some of it empty, in any font.
+  expect(open.fill(), 'the words of the open heading').toBeLessThan(0.9);
   const { back, edges } = await picture(page, menu);
   for (const edge of edges) expect(edge, 'the edge of the menu').not.toBe(back);
   const item = (name: string) => picture(page, menu.getByRole('menuitemradio', { name }));
@@ -178,7 +186,7 @@ test('in high contrast the open menu, its edge and the item under the keyboard a
   // In the system's colours of a selection, as the open heading is.
   expect(under.back, 'the item under the keyboard').toBe(open.back);
   expect(under.marked(), 'its words').toBeGreaterThan(40);
-  expect(under.fill(), 'its words').toBeLessThan(0.7);
+  expect(under.fill(), 'its words').toBeLessThan(0.9);
 });
 
 test('in high contrast the Mute box keeps its edge and shows its tick', async ({ page }) => {

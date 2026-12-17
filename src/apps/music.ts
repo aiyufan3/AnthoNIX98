@@ -18,7 +18,7 @@ import { sentence } from '../music/words.ts';
 import type { WindowModule } from '../shell/app.ts';
 import { el } from '../ui/element.ts';
 import type { MenuEntry } from '../ui/menu.ts';
-import { setText } from '../ui/update.ts';
+import { setAttribute, setText } from '../ui/update.ts';
 
 const TICK_MS = 250;
 const SETTLE_MS = 300;
@@ -104,7 +104,8 @@ export const mount: WindowModule['mount'] = (body, { signal, close }) => {
   });
   fields.element.append(loudness.element);
   const panes = createPanes();
-  const status = el('p', { class: 'music__status', role: 'status' });
+  const said = el('span', { class: 'music__said' });
+  const status = el('p', { class: 'music__status', role: 'status' }, said);
   const about = el('div', { id: 'music-info', class: 'well prose music__about', hidden: true });
   const info = el(
     'button',
@@ -157,7 +158,10 @@ export const mount: WindowModule['mount'] = (body, { signal, close }) => {
     fields.paint(deck);
     loudness.paint(deck, now);
     panes.paint(deck);
-    setText(status, sentence(deck.said, tracks));
+    const words = sentence(deck.said, tracks);
+    setText(said, words);
+    // What two lines cannot hold ends in an ellipsis, and is whole under the pointer.
+    setAttribute(said, 'title', words);
   }
 
   signal.addEventListener('abort', () => {

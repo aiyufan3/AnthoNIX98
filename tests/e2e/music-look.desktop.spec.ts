@@ -57,24 +57,43 @@ test('the status bar keeps its divider where it is, and holds the size grip in i
   expect(words).toBeLessThanOrEqual(grip.x);
 });
 
-test('a long status sentence is shown whole, and the window as it opens still does not scroll', async ({
-  page,
-}) => {
-  await openMusic(page);
-  await start(page, 3);
-  const cut = await status(page).evaluate((node) => node.scrollWidth - node.clientWidth);
-  expect(cut).toBe(0);
-  // Info stays one key high beside the two lines.
-  const [line, info] = [await box(status(page)), await box(key(page, 'Info'))];
-  expect(line.height).toBeGreaterThan(info.height + 8);
-  expect(info.height).toBe((await box(key(page, 'Pause'))).height);
-  for (const part of ['.frame__body', '.music', '.music__deck']) {
-    const spare = await music(page)
-      .locator(part)
-      .evaluate((node) => node.clientHeight - node.scrollHeight);
-    expect(spare, part).toBeGreaterThanOrEqual(0);
-  }
-});
+// The site's own font, and a far wider one in its place, as a computer without Tahoma may draw it.
+for (const font of ['', 'Verdana, "DejaVu Sans", sans-serif']) {
+  test(`a long status sentence takes two lines at most, is whole under the pointer, and the window as it opens does not scroll${font ? ', in a wider font' : ''}`, async ({
+    page,
+  }) => {
+    if (font)
+      await page.addInitScript((font) => {
+        addEventListener('DOMContentLoaded', () =>
+          document.documentElement.style.setProperty('--font-ui', font),
+        );
+      }, font);
+    await openMusic(page);
+    await start(page, 3);
+    const said = status(page).locator('.music__said');
+    const sentence = await said.textContent();
+    await expect(said).toHaveAttribute('title', sentence!);
+    const { cut, lines, hidden } = await said.evaluate((node) => ({
+      cut: node.scrollWidth - node.clientWidth,
+      lines: node.clientHeight / parseFloat(getComputedStyle(node).lineHeight),
+      hidden: node.scrollHeight - node.clientHeight,
+    }));
+    expect(cut).toBe(0);
+    expect(lines).toBeLessThanOrEqual(2);
+    // In the wider font the sentence needs a third line, which the ellipsis stands for.
+    if (font) expect(hidden).toBeGreaterThan(0);
+    // Info stays one key high beside the two lines.
+    const [line, info] = [await box(status(page)), await box(key(page, 'Info'))];
+    expect(line.height).toBeGreaterThan(info.height + 8);
+    expect(info.height).toBe((await box(key(page, 'Pause'))).height);
+    for (const part of ['.frame__body', '.music', '.music__deck']) {
+      const spare = await music(page)
+        .locator(part)
+        .evaluate((node) => node.clientHeight - node.scrollHeight);
+      expect(spare, part).toBeGreaterThanOrEqual(0);
+    }
+  });
+}
 
 test('a Mute that cannot be used has a box of the face colour and words set into the face, as in 1998', async ({
   page,
@@ -84,12 +103,16 @@ test('a Mute that cannot be used has a box of the face colour and words set into
     const { width, height, at } = await pixels(page, mute(page));
     return at(width >> 1, height >> 1);
   };
-  /** How many places of the words are as light as the lightest edge: the light under grey words set into the face. */
+  /**
+   * How many places of the words are lighter than the face: the light under grey words set into the face. Measured
+   * against the face, not as pure white, since a light line one pixel wide is blended at its sides.
+   */
   const lit = async () => {
     const { width, height, at } = await pixels(page, music(page).locator('.music__mute span'));
+    const face = lightness(at(0, 0));
     let count = 0;
     for (let y = 0; y < height; y++)
-      for (let x = 0; x < width; x++) if (lightness(at(x, y)) === 765) count++;
+      for (let x = 0; x < width; x++) if (lightness(at(x, y)) > face + 60) count++;
     return count;
   };
   await expect(mute(page)).toHaveAttribute('aria-disabled', 'true');
