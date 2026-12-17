@@ -182,10 +182,11 @@
 }
 
 /*
- * With a mouse the window opens small and must not scroll: two lines at most, whatever the font, and what does not
- * fit ends in an ellipsis and is whole under the pointer. On touch there is room, and nothing is cut.
+ * Without touch the window opens small and must not scroll: two lines at most, whatever the font, and what does not
+ * fit ends in an ellipsis and is whole under the pointer. On touch there is room, and nothing is cut. The query is the
+ * opposite of the one that picks the larger window, so a computer with no pointer at all is treated as one with a mouse.
  */
-@media (pointer: fine) {
+@media not all and (pointer: coarse) {
   .music__said {
     display: -webkit-box;
     overflow: hidden;
