@@ -140,12 +140,10 @@ test('the signs on the window buttons sit in the middle, inside the border', asy
       expect([left % 1, top % 1], name).toEqual([0, 0]);
     }
   };
-  const compact = info.project.name === 'mobile';
-  await check('about', compact ? ['Minimise', 'Close'] : ['Minimise', 'Maximise', 'Close']);
+  await check('about', ['Minimise', 'Maximise', 'Close']);
   await frame(page, 'about')
     .locator('.frame__bar')
     .screenshot({ path: `test-results/screens/${info.project.name}-buttons.png` });
-  if (compact) return;
   await control(frame(page, 'about'), 'Maximise').click();
   await check('about', ['Minimise', 'Restore', 'Close']);
   await control(frame(page, 'about'), 'Restore').click();

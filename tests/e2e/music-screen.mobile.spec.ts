@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { box } from './helpers.ts';
+import { box, control } from './helpers.ts';
 
 type Box = Awaited<ReturnType<typeof box>>;
 import { hook, key, music, openMusic, playing, start, status } from './music-helpers.ts';
@@ -90,6 +90,8 @@ test('on a touch screen as large as a tablet the window opens with room for keys
 test('beside the keys, the readout is as tall as their two rows', async ({ page }) => {
   await openMusic(page);
   await start(page);
+  // A phone on its side has the room only when the window fills it.
+  await control(music(page), 'Maximise').tap();
   for (const [width, height] of [
     [844, 390],
     [568, 320],

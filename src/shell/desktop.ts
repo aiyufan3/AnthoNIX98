@@ -11,14 +11,6 @@ import type { MenuEntry } from '../ui/menu.ts';
 import { createWallpaper } from './wallpaper.ts';
 import { createWindows } from './windows.ts';
 
-const COMPACT_WIDTH = 640;
-const COMPACT_TOUCH_HEIGHT = 500;
-
-/** Too narrow for windows side by side, or a phone on its side. */
-const isCompact = ({ width, height }: Size) =>
-  width < COMPACT_WIDTH ||
-  (height < COMPACT_TOUCH_HEIGHT && matchMedia('(pointer: coarse)').matches);
-
 interface OpenWindow {
   readonly frame: Frame;
   readonly closing: AbortController;
@@ -121,12 +113,11 @@ export function createDesktop(
     removeClosed();
     const front = windows.active();
     const order = windows.order();
-    const compact = isCompact(size());
     const left = [...frames].find(([, open]) =>
       open.frame.element.contains(document.activeElement),
     );
     for (const state of windows.list()) {
-      const view = { layer: order.indexOf(state.id) + 1, active: state.id === front, compact };
+      const view = { layer: order.indexOf(state.id) + 1, active: state.id === front };
       frames.get(state.id)?.frame.render(state, view);
     }
     renderTasks();

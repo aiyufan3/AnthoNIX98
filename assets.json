@@ -167,6 +167,12 @@
       "sha256": "39ac3d3596c7a84a7623bc92bc746d2869fcab8f47f4e2131e9d3695c84f85d5",
       "origin": "Screenshot of this project, by scripts/pictures.ts",
       "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "docs/phone.png",
+      "sha256": "6f423754e2065ee349c07827a756a3b79219be6fc83cf511510297622652b773",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
     }
   ]
 }

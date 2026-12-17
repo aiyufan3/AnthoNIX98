@@ -77,10 +77,22 @@
   overscroll-behavior: contain;
 }
 
+/* Where it takes the pointer: on touch it reaches past the corner of the window, so a finger finds it. */
 .frame__grip {
   position: absolute;
-  right: 3px;
-  bottom: 3px;
+  right: calc(3px - var(--grip-reach));
+  bottom: calc(3px - var(--grip-reach));
+  width: calc(var(--grip-size) + var(--grip-reach));
+  height: calc(var(--grip-size) + var(--grip-reach));
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+/* The ridges, in the corner of the window. */
+.frame__grip::after {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: var(--grip-size);
   height: var(--grip-size);
   background: repeating-linear-gradient(
@@ -90,8 +102,7 @@
     var(--edge-lightest) 3px 4px
   );
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
-  cursor: nwse-resize;
-  touch-action: none;
+  content: '';
 }
 
 .frame[data-resizable] .frame__body {
@@ -107,8 +118,7 @@
   box-shadow: none;
 }
 
-.frame[data-filled] .frame__grip,
-.frame[data-compact] .frame__toggle {
+.frame[data-filled] .frame__grip {
   display: none;
 }
 

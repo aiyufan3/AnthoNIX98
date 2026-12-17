@@ -157,13 +157,15 @@ test('the keys sit beside the readout, or under it on a phone, and the fields ta
   if (info.project.name === 'mobile') {
     // Upright, the keys are under the readout.
     await under('390x844');
-    // On its side the phone has room for the keys beside the readout, and the fields beside both.
+    // On its side, maximised, the phone has room for the keys beside the readout, and the fields beside both.
     await page.setViewportSize({ width: 844, height: 390 });
+    await control(music(page), 'Maximise').tap();
     await expect.poll(async () => (await parts()).deck.width).toBeGreaterThan(800);
     const { shown, keys, artist } = await parts();
     expect(keys.x).toBeGreaterThanOrEqual(shown.x + shown.width);
     expect(artist.x).toBeGreaterThan(keys.x + keys.width);
     expect(artist.y).toBeLessThan(shown.y + shown.height);
+    await control(music(page), 'Restore').tap();
     await page.setViewportSize({ width: 320, height: 568 });
     await expect.poll(async () => (await parts()).deck.width).toBeLessThan(330);
     await under('320x568');

@@ -9,8 +9,12 @@ import type { Windows, WindowState } from './windows.ts';
 export interface Frame {
   readonly element: HTMLElement;
   readonly body: HTMLElement;
-  render(state: WindowState, view: { layer: number; active: boolean; compact: boolean }): void;
+  render(state: WindowState, view: { layer: number; active: boolean }): void;
 }
+
+/** Two taps on the title bar this close in time and place are a double-click, for a finger or a pen. */
+const DOUBLE_TAP_MS = 400;
+const DOUBLE_TAP_REACH = 24;
 
 const sign = (glyph: keyof typeof GLYPHS) => pixelDrawing(GLYPHS[glyph], 'frame__sign');
 
@@ -80,20 +84,40 @@ export function createFrame(
   }
   // Pressing the title bar leaves the keyboard where it is inside the window.
   bar.addEventListener('mousedown', (event) => event.preventDefault());
+  const onBar = (event: Event) => !(event.target as Element).closest('button');
+  // Not every touch screen makes a double-click of two taps, so the bar counts them itself, and a double-click that
+  // follows the same two taps does nothing more.
+  let down: { x: number; y: number } | undefined;
+  let tap: { at: number; x: number; y: number } | undefined;
+  let toggledByTaps = -Infinity;
+  const near = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+    Math.hypot(a.x - b.x, a.y - b.y) <= DOUBLE_TAP_REACH;
+  bar.addEventListener('pointerdown', (event) => {
+    down = { x: event.clientX, y: event.clientY };
+  });
+  bar.addEventListener('pointerup', (event) => {
+    const here = { at: event.timeStamp, x: event.clientX, y: event.clientY };
+    const still = down !== undefined && near(down, here);
+    if (event.pointerType === 'mouse' || !onBar(event) || !still) return void (tap = undefined);
+    if (tap && here.at - tap.at <= DOUBLE_TAP_MS && near(tap, here)) {
+      tap = undefined;
+      toggledByTaps = here.at;
+      windows.toggleMaximised(app.id);
+    } else tap = here;
+  });
   bar.addEventListener('dblclick', (event) => {
-    const onButton = (event.target as Element).closest('button');
-    if (!onButton && !('compact' in element.dataset)) windows.toggleMaximised(app.id);
+    if (onBar(event) && event.timeStamp - toggledByTaps > DOUBLE_TAP_MS)
+      windows.toggleMaximised(app.id);
   });
 
   return {
     element,
     body,
-    render(state, { layer, active, compact }) {
+    render(state, { layer, active }) {
       rect = state.rect;
-      filled = compact || state.maximised;
+      filled = state.maximised;
       element.hidden = state.minimised;
       element.toggleAttribute('data-active', active);
-      element.toggleAttribute('data-compact', compact);
       element.toggleAttribute('data-filled', filled);
       element.toggleAttribute('data-resizable', !filled);
       if (state.maximised !== maximised) {

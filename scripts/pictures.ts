@@ -36,10 +36,12 @@ async function ask(page: Page, place: number) {
   await page.locator('.chat__answer').waitFor();
 }
 
-async function desktop(width: number, height: number) {
+/** A phone is touch, and twice as sharp, so its picture can be shown small and still be read. */
+async function desktop(width: number, height: number, phone = false) {
   const context = await browser.newContext({
     viewport: { width, height },
     reducedMotion: 'reduce',
+    ...(phone && { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }),
   });
   // Nothing in a picture plays, so nothing may reach YouTube or Google.
   await context.route(
@@ -113,6 +115,14 @@ try {
   }, site);
   await card.mouse.move(1270, 560);
   await save(card, `public/${PICTURE.file}`);
+
+  // On a phone the windows are the desktop's own: the music window floats over the icons, as it opens.
+  const phone = await desktop(390, 844, true);
+  if (windows.some((window) => window.id === 'music')) {
+    await phone.locator('[data-shortcut="music"]').tap();
+    await phone.locator('[data-window="music"] .music__readout').waitFor();
+  }
+  await save(phone, 'docs/phone.png');
 } finally {
   await browser.close();
   await server.close();
