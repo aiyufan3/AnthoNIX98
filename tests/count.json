@@ -1,5 +1,5 @@
 {
-  "unit": 185,
+  "unit": 187,
   "e2e": 254,
   "removed": {
     "PRD writer": {
@@ -140,8 +140,6 @@
       "e2e": [
         "proxy: shows what a model said, and marks what the files do not back",
         "proxy: a failing proxy is replaced by the files, is mentioned, and is not sent on",
-        "proxy: what is typed while waiting stays, and nothing else is sent",
-        "proxy: closing the window cancels the question",
         "proxy: the real proxy answers this site, and a browser keeps other sites out"
       ]
     }

@@ -41,13 +41,12 @@ export function answerLocally(
 
 /** Waits for a source no longer than `signal` allows, even one that never looks at it. */
 const within = <T>(asked: Promise<T>, signal: AbortSignal) =>
-  Promise.race([
-    asked,
-    new Promise<never>((_, reject) => {
-      if (signal.aborted) reject(signal.reason);
-      signal.addEventListener('abort', () => reject(signal.reason), { once: true });
-    }),
-  ]);
+  new Promise<T>((resolve, reject) => {
+    const stop = () => reject(signal.reason);
+    if (signal.aborted) return stop();
+    signal.addEventListener('abort', stop, { once: true });
+    asked.then(resolve, reject).finally(() => signal.removeEventListener('abort', stop));
+  });
 
 /**
  * Asks each answer source in turn, and answers from the conversation and the facts when there is none, when none
@@ -65,19 +64,22 @@ export async function answer(
   const known = config.facts.some(({ title, found }) => found && title === local.sources[0]);
   if (!sources.length || known || recallQuestion(question, before)) return local;
   const turns = recent([...before, { role: 'user', text: question }]);
+  // An answer may rest only on facts that are really in the files: a source cannot add one.
+  const titles = new Set(config.facts.map(({ title }) => title));
   const missed: string[] = [];
   for (const source of sources) {
     if (signal.aborted) break;
     try {
-      const given = await within(
-        source.ask(turns, AbortSignal.any([signal, AbortSignal.timeout(timeout)])),
-        AbortSignal.any([signal, AbortSignal.timeout(timeout)]),
-      );
+      const deadline = AbortSignal.any([signal, AbortSignal.timeout(timeout)]);
+      const given = await within(Promise.resolve(source.ask(turns, deadline)), deadline);
       // Nothing to say is not a failure; something that is not a reply is.
       if (given === undefined) continue;
       const reply = readReply(given);
-      if (reply)
-        return { ...reply, from: 'source', source: source.name, ...(missed.length && { missed }) };
+      if (reply) {
+        const backed = reply.sources.filter((title) => titles.has(title));
+        const told: Answer = { ...reply, sources: backed, from: 'source', source: source.name };
+        return missed.length ? { ...told, missed } : told;
+      }
     } catch {
       // Offline, refused, too slow or broken: all the same to the visitor.
     }

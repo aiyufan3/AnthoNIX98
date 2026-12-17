@@ -160,7 +160,7 @@ In a drawing, a dot is see-through and each letter is a colour: `k` black, `w` w
 | Stable                                                  | Internal                                        |
 | ------------------------------------------------------- | ----------------------------------------------- |
 | Everything `src/public.ts` exports                      | Every other module in `src/`                    |
-| The settings in the five configuration files            | How they are read                               |
+| The settings in the four configuration files            | How they are read                               |
 | The classes named above, and the names in `tokens.css`  | All other classes and the structure of the page |
 | `llms.txt` and `archive.json`, as the build writes them | `scripts/` and the steps of the workflows       |
 
@@ -193,6 +193,8 @@ export const sources: readonly AnswerSource[] = [model];
 A source is given the conversation, which ends with the question. It gives back `{ text, sources }`, where `sources` names the facts the answer rests on, or nothing when it has no answer. Sources are asked in order. One that fails, is too slow or gives back something else is named under the answer, and the facts answer instead. A question about a repository the weekly job found, or "what did I ask?", never leaves the page.
 
 A source runs in the visitor's browser, so it can hold no key. Point it at a server of your own, which keeps the key and the prompt, and give that server the same facts: `llms.txt` has them.
+
+A copy made before this layer may have named a proxy in `site.config.ts`. It is no longer asked, and the build says so. The example above posts the same `{ turns }` to `/ask` that the proxy took, so an answer source can point at a proxy that is still running.
 
 ## Run it on your computer
 

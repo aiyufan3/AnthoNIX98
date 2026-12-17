@@ -5,20 +5,39 @@ const AI_DOOR = {
   regex: '(^|/)ai/(?!index\\.ts$)',
   message: 'Use the AI layer through src/ai/index.ts.',
 };
-
-/** The AI layer reads the configuration and the archive, and nothing else outside it. */
-const AI_ALONE = {
-  regex: '^\\.\\./(?!archive/archive\\.ts$|\\.\\./(?:site|ai)\\.config\\.ts$)',
-  message:
-    'The AI layer knows nothing of the page: it may read only the configuration and the archive.',
+const DYNAMIC_AI = {
+  selector: 'ImportExpression[source.value=/(^|\\/)ai\\/(?!index\\.ts$)/]',
+  message: AI_DOOR.message,
 };
+
+/** The AI layer reads its own files, the configuration and the archive's types, and nothing else. */
+const AI_ALONE = [
+  {
+    regex:
+      '^(?!(?:\\./[\\w-]+\\.ts|\\.\\./archive/archive\\.ts|\\.\\./\\.\\./(?:site|ai)\\.config\\.ts)$)',
+    message:
+      'The AI layer knows nothing of the page: it reads only its own files and the configuration.',
+  },
+  {
+    regex: '^\\.\\./archive/archive\\.ts$',
+    allowTypeImports: true,
+    message: "The AI layer takes only the archive's types: loading it is the page's work.",
+  },
+];
 const AI_OFFLINE = [
   'document',
   'window',
+  'self',
+  'globalThis',
+  'navigator',
+  'location',
   'fetch',
   'XMLHttpRequest',
   'WebSocket',
+  'EventSource',
   'localStorage',
+  'sessionStorage',
+  'indexedDB',
 ].map((name) => ({
   name,
   message:
@@ -33,8 +52,17 @@ const ANYWHERE =
 const ORDINARY =
   '.*(?:max|new|min|budget|top_n|prompt|completion|output|input|special|reasoning|cached|thinking|return|banned)_?tokens$|(?:prompt_cache_key|safe_prompt|cache_prompt|add_generation_prompt)$';
 
-/** A name that asks for a key, a token or a prompt. */
-const SECRET = `/${ANYWHERE}|^(?!${ORDINARY}).*(?:keys?|tokens?|prompts?|instructions?)$|^system/i`;
+/** A name that asks for a key, a token or a prompt. `headers`, the option of fetch, is no secret by itself. */
+const SECRET = `/^(?!headers$)(?:.*(?:${ANYWHERE})|(?!${ORDINARY}).*(?:keys?|tokens?|prompts?|instructions?)$|system)/i`;
+
+const SRC_DOOR = {
+  regex: '(^|/)src/(?!public\\.ts$)',
+  message: 'Import from src/public.ts: the rest of src/ may change at any time.',
+};
+const DYNAMIC_SRC = {
+  selector: 'ImportExpression[source.value=/(^|\\/)src\\/(?!public\\.ts$)/]',
+  message: SRC_DOOR.message,
+};
 
 const CONFIGURATION = '{site,story,windows,ai}.config.ts';
 
@@ -47,6 +75,7 @@ export default tseslint.config(
     rules: {
       'no-console': 'error',
       'no-restricted-imports': ['error', { patterns: [AI_DOOR] }],
+      'no-restricted-syntax': ['error', DYNAMIC_AI],
       'no-restricted-properties': [
         'error',
         { property: 'innerHTML', message: 'Build elements and set textContent.' },
@@ -58,7 +87,11 @@ export default tseslint.config(
   {
     files: ['src/ai/**/*.ts'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [AI_ALONE] }],
+      'no-restricted-imports': ['error', { patterns: AI_ALONE }],
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'ImportExpression', message: 'The AI layer loads nothing while it runs.' },
+      ],
       'no-restricted-globals': ['error', ...AI_OFFLINE],
     },
   },
@@ -66,17 +99,8 @@ export default tseslint.config(
     // What a copy writes itself leans on the stable interface, so that updates do not break it.
     files: ['windows/**/*.ts', CONFIGURATION],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              regex: '(^|/)src/(?!public\\.ts$)',
-              message: 'Import from src/public.ts: the rest of src/ may change at any time.',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': ['error', { patterns: [SRC_DOOR] }],
+      'no-restricted-syntax': ['error', DYNAMIC_SRC],
     },
   },
   {
@@ -85,6 +109,7 @@ export default tseslint.config(
     rules: {
       'no-restricted-syntax': [
         'error',
+        DYNAMIC_SRC,
         {
           selector: `Property[key.name=${SECRET}], Property[key.value=${SECRET}]`,
           message: 'Keys and prompts never go in configuration: every visitor can read it.',

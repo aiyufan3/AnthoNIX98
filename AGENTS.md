@@ -29,7 +29,7 @@ A 1998-style desktop that runs in the browser, with a configurable assistant. Th
 
 ## Stable and internal
 
-- **Stable:** what `src/public.ts` exports, the settings in the five configuration files, the classes `prose`, `row`, `button`, `field`, `group`, `choice` and `well`, the variable names in `src/styles/tokens.css`, and what the build writes to `llms.txt`. Change these only by adding to them. Anything else needs a word in the pull request about what a copy has to do.
+- **Stable:** what `src/public.ts` exports, the settings in the four configuration files, the classes `prose`, `row`, `button`, `field`, `group`, `choice` and `well`, the variable names in `src/styles/tokens.css`, and what the build writes to `llms.txt`. Change these only by adding to them. Anything else needs a word in the pull request about what a copy has to do.
 - **Internal:** everything else. Move it freely.
 - Keep the core small. A new window, look or persona goes through configuration and `defineWindow`. When that is not enough, widen `src/public.ts` by the least that helps, with a test and a line in `README.md`.
 - Configuration files and `windows/` import from `src/public.ts` only. The linter checks it.
@@ -60,7 +60,7 @@ The site is one build with clear inner borders. Each folder in `src/` has one jo
 
 ## The AI layer
 
-- Everything else uses `src/ai/` through `src/ai/index.ts` only. Inside, it imports its own files, the configuration and the archive's types, and it never touches `document`, `window`, `fetch` or storage. Lint checks both.
+- Everything else uses `src/ai/` through `src/ai/index.ts` only, also with `import()`. Inside, it imports only its own files, `site.config.ts`, `ai.config.ts` and the archive's types, loads nothing while it runs, and never touches the page, the network or storage. Lint checks all of it; it is a border for honest work, not a sandbox.
 - It answers from the conversation and the facts in `site.config.ts`, with no network. The answer sources in `ai.config.ts` are asked first, in order. A failure falls back to the facts, and the page names the source.
 - A question about a repository the weekly job found, or about the conversation itself, never goes to a source.
 - The build writes `llms.txt` from the facts, with `scripts/lib/llms.ts`, for AI agents to read.

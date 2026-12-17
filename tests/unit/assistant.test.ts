@@ -137,6 +137,20 @@ test('asks each source with only the conversation, and takes the first reply', a
   );
 });
 
+test('a source can rest its answer only on facts that are in the files', async () => {
+  const invented = source('The model', async () => ({
+    text: 'Anthony studied at Oxford.',
+    sources: ['Education', 'Tidebook'],
+  }));
+  expect(await answer('school?', [], config, never, [invented])).toMatchObject({
+    text: 'Anthony studied at Oxford.',
+    sources: ['Tidebook'],
+    from: 'source',
+  });
+  const unbacked = source('The model', async () => ({ text: 'Maybe.', sources: ['Education'] }));
+  expect((await answer('school?', [], config, never, [unbacked])).sources).toEqual([]);
+});
+
 test('falls back to the facts, and names the source, when it fails in any way', async () => {
   const failures = [
     async () => ({ text: '', sources: [] }),

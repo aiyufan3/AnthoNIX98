@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
-import { llmsText } from './scripts/lib/llms.ts';
+import { llmsText, oldProxy } from './scripts/lib/llms.ts';
 import { pageTags } from './scripts/lib/page-tags.ts';
 
 /**
@@ -26,9 +26,19 @@ const describePage = (): Plugin => ({
   transformIndexHtml: () => pageTags(site, process.env.SITE_URL),
 });
 
-/** llms.txt, so that an AI agent can read the facts without a server to ask. */
+/** llms.txt, so that an AI agent can read the facts without a server to ask, in a build and on the dev server. */
 const forAgents = (): Plugin => ({
   name: 'for-agents',
+  buildStart() {
+    const warning = oldProxy(site, process.env);
+    if (warning) this.warn(warning);
+  },
+  configureServer(server) {
+    server.middlewares.use('/llms.txt', (_, response) => {
+      response.setHeader('content-type', 'text/plain; charset=utf-8');
+      response.end(llmsText(site));
+    });
+  },
   generateBundle() {
     this.emitFile({ type: 'asset', fileName: 'llms.txt', source: llmsText(site) });
   },

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
@@ -63,11 +63,21 @@ test('lint refuses innerHTML, and any way into the AI layer but its front door',
   expect(await rules(deep, 'src/apps/sample.js')).toContain('no-restricted-imports');
   const door = `import { answer } from '../ai/index.ts';\nanswer.toString();\n`;
   expect(await rules(door, 'src/apps/sample.ts')).toEqual([]);
+  expect(await rules(`await import('../ai/facts.ts');\n`, 'src/apps/sample.ts')).toEqual([
+    'no-restricted-syntax',
+  ]);
+  expect(await rules(`await import('../ai/index.ts');\n`, 'src/apps/sample.ts')).toEqual([]);
   // Inside, the layer reads only the configuration and the archive, and never the page or the network.
   const inside = (code: string) => rules(code, 'src/ai/sample.ts');
-  expect(await inside(`import { el } from '../ui/element.ts';\nel('p');\n`)).toEqual([
-    'no-restricted-imports',
-  ]);
+  for (const from of ['../ui/element.ts', './../ui/element.ts', 'vite', './sub/a.ts'])
+    expect(await inside(`import { el } from '${from}';\nel('p');\n`), from).toEqual([
+      'no-restricted-imports',
+    ]);
+  expect(
+    await inside(`import { loadArchive } from '../archive/archive.ts';\nloadArchive();\n`),
+  ).toEqual(['no-restricted-imports']);
+  expect(await inside(`import { a } from './facts.ts';\nexport const b = a;\n`)).toEqual([]);
+  expect(await inside(`await import('./facts.ts');\n`)).toEqual(['no-restricted-syntax']);
   expect(
     await inside(`import { site } from '../../site.config.ts';\nexport const n = site.name;\n`),
   ).toEqual([]);
@@ -81,6 +91,11 @@ test('lint refuses innerHTML, and any way into the AI layer but its front door',
     'void fetch("/a");',
     'export const n = window.name;',
     'localStorage.clear();',
+    'sessionStorage.clear();',
+    'void globalThis.fetch("/a");',
+    'export const l = location.href;',
+    'export const u = navigator.userAgent;',
+    'export const e = new EventSource("/a");',
   ])
     expect(await inside(`${use}\n`), use).toEqual(['no-restricted-globals']);
 });
@@ -96,6 +111,17 @@ test('lint keeps your own files on the stable interface, and keys out of every s
     'no-restricted-imports',
   ]);
   expect(await rules(el('../src/ai/index.ts'), 'ai.config.ts')).toEqual(['no-restricted-imports']);
+  expect(await rules(`await import('./src/ui/element.ts');\n`, 'ai.config.ts')).toEqual([
+    'no-restricted-syntax',
+  ]);
+  expect(await rules(`await import('../src/ai/facts.ts');\n`, 'windows/a.ts')).toContain(
+    'no-restricted-syntax',
+  );
+  // The README's example of an answer source passes as it is.
+  const readme = readFileSync('README.md', 'utf8');
+  const example = /### The AI layer[\s\S]*?```ts\n([\s\S]*?)```/.exec(readme)?.[1];
+  expect(example).toContain('AnswerSource');
+  expect(await rules(example ?? '', 'ai.config.ts')).toEqual([]);
   for (const file of ['site.config.ts', 'ai.config.ts'])
     for (const field of [
       'apiKey',
@@ -155,6 +181,7 @@ test('lint keeps your own files on the stable interface, and keys out of every s
     'cache_prompt',
     'add_generation_prompt',
   ];
+  ordinary.push('headers');
   const fine = `export const a = { extra: { ${ordinary.map((name) => `${name}: 1`).join(', ')} } };\n`;
   expect(await rules(fine, 'ai.config.ts')).toEqual([]);
   const files = `export const a = { 'SYSTEM.LOG': 'x', 'SECRET.TXT': 'x' };\n`;
