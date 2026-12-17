@@ -39,8 +39,9 @@ jobs:
         env:
           REQUIRE_GITLEAKS: '1'
           REQUIRE_BASELINE: '1'
-          # Commit identity is this repository's own rule; forks keep theirs.
-          SCAN_IDENTITY: ${{ github.repository == 'aiyufan3/AnthoNIX98' && 'strict' || '' }}
+          # Commit identity is this repository's own rule; forks keep theirs. Matched by the repository's id, which a
+          # rename of the repository or its owner does not change.
+          SCAN_IDENTITY: ${{ github.repository_id == '1498489729' && 'strict' || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
