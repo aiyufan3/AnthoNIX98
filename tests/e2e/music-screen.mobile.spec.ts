@@ -59,3 +59,28 @@ test('turning the phone keeps the keyboard where it was and the music playing', 
   await page.waitForTimeout(1200);
   await expect(status(page)).toHaveText(playing(0));
 });
+
+test('on a touch screen as large as a tablet the window opens with room for keys of 44 pixels', async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    [768, 1024],
+    [1024, 600],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await openMusic(page);
+    const size = `${width}x${height}`;
+    // A window of its own, not one that fills the screen, and nothing in it scrolls.
+    const window = await box(page.locator('[data-window="music"]'));
+    expect(window.width, size).toBeLessThan(width);
+    expect(window.y + window.height, size).toBeLessThanOrEqual(height);
+    for (const part of ['.frame__body', '.music__deck']) {
+      const spare = await music(page)
+        .locator(part)
+        .evaluate((node) => node.clientHeight - node.scrollHeight);
+      expect(spare, `${size}: ${part}`).toBeGreaterThanOrEqual(0);
+    }
+    expect((await box(key(page, 'Play'))).height, size).toBeGreaterThanOrEqual(44);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  }
+});

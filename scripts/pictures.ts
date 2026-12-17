@@ -72,7 +72,7 @@ try {
   mkdirSync('public', { recursive: true });
 
   const readme = await desktop(1280, 760);
-  // The tape deck as it opens, clear of the others: nothing is loaded from YouTube until a song is pressed.
+  // The music window as it opens, clear of the others: nothing is loaded from YouTube until Play is pressed.
   await open(readme, 'music', 806, 24);
   if (await open(readme, 'terminal', 110, 40)) {
     await readme.keyboard.type('dir programs');
@@ -84,7 +84,7 @@ try {
   await save(readme, 'docs/screenshot.png');
 
   const card = await desktop(PICTURE.width, PICTURE.height);
-  // The deck shows its display and its keys above the note.
+  // The music window shows its readout, its keys and its fields above the note.
   await open(card, 'music', 300, 12);
   if (await open(card, 'assistant', 770, 90)) await ask(card, 0);
   // A window made for the picture alone, in letters that can be read on a small card.
