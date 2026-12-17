@@ -95,6 +95,7 @@ export function createLoudness({ dispatch, read, fixedLoudness, signal }: Option
   let asked: number | undefined;
   const sendVolume = (value: number) => {
     clearTimeout(later);
+    later = undefined;
     last = performance.now();
     sentValue = value;
     asked = last;
@@ -115,7 +116,10 @@ export function createLoudness({ dispatch, read, fixedLoudness, signal }: Option
       else later = setTimeout(() => sendVolume(slider.valueAsNumber), wait);
     });
     slider.addEventListener('change', () => {
-      if (!off(slider) && slider.valueAsNumber !== sentValue) sendVolume(slider.valueAsNumber);
+      // A send put off for later goes now, even when it asks for the volume sent last: the player may have changed since.
+      const waiting = later !== undefined;
+      if (!off(slider) && (waiting || slider.valueAsNumber !== sentValue))
+        sendVolume(slider.valueAsNumber);
       dragging = false;
       const { deck, now } = read();
       paint(deck, now);

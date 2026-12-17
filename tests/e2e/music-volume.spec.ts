@@ -152,3 +152,31 @@ for (const [name, before, after] of AGAIN) {
     expect(await seenOf(page)).toEqual([from, ...want]);
   });
 }
+
+test('a key pressed as a new player answers counts, though it asks for the volume sent just before', async ({
+  page,
+}) => {
+  await openMusic(page, { slow: 400 });
+  await start(page);
+  const volume = slider(page, 'Volume');
+  await volume.focus();
+  await page.keyboard.press('ArrowDown');
+  // Stop and Play at once, by script, so that the keyboard stays on the slider.
+  for (const name of ['Stop', 'Play'])
+    await key(page, name).evaluate((button: HTMLElement) => button.click());
+  const player = await standInFrame(page);
+  await player.waitForFunction(
+    () =>
+      (window as unknown as { received?: { func: string }[] }).received?.some(
+        ({ func }) => func === 'setVolume',
+      ),
+    undefined,
+    { polling: 'raf' },
+  );
+  // The new player says its own 80 and is sent 75 again; Down from 80 asks for 75 too, inside 150 ms of the last send.
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(1400);
+  expect(await sent(page)).toEqual([75, 75]);
+  await expect(volume).toHaveAttribute('aria-valuetext', '75 percent');
+  await expect(volume).toHaveValue('75');
+});
