@@ -90,15 +90,16 @@ test('pressing the desktop leaves no window active until one is used', () => {
   expect(windows.active()).toBe('a');
 });
 
-test('on a short screen a window too tall for it opens filling it, and keeps a size that fits to restore to', () => {
+test('a window can open filling the area, and keeps a size that fits to restore to', () => {
   const sideways = createWindows({ width: 844, height: 338 });
-  sideways.open('tall', { width: 440, height: 560 });
-  sideways.open('low', { width: 420, height: 300 });
-  const [tall, low] = sideways.list();
-  expect(tall).toMatchObject({ maximised: true, rect: { width: 440, height: 338 } });
-  expect(low?.maximised).toBe(false);
-  // A screen tall enough to use a window cut short leaves it at its own size.
-  const tablet = createWindows({ width: 1024, height: 548 });
-  tablet.open('tall', { width: 440, height: 560 });
-  expect(tablet.list()[0]).toMatchObject({ maximised: false, rect: { height: 548 } });
+  sideways.open('music', { width: 440, height: 560 }, true);
+  sideways.open('about', { width: 420, height: 360 });
+  expect(sideways.list()).toMatchObject([
+    { maximised: true, rect: { width: 440, height: 338 } },
+    { maximised: false, rect: { width: 420, height: 338 } },
+  ]);
+  // Opened again, it stays as it is.
+  sideways.toggleMaximised('music');
+  sideways.open('music', { width: 440, height: 560 }, true);
+  expect(sideways.list()[0]?.maximised).toBe(false);
 });

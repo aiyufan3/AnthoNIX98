@@ -3,6 +3,8 @@ import { defineWindow } from '../shell/app.ts';
 
 /** A touch screen gets keys of 44 pixels, so a window with many of them opens larger there. */
 const touch = globalThis.matchMedia?.('(pointer: coarse)').matches === true;
+/** The desktop that a filled music window lays out side by side on: see the container query in music.css. */
+const SIDE_BY_SIDE = { width: 740, height: 400 };
 
 /** The windows that come with the desktop. windows.config.ts says which of them are shown, and in which order. */
 export const builtIn = {
@@ -49,6 +51,9 @@ export const builtIn = {
     // The CD player of 1998 was 304 by 204; this one has a Volume row and a status line more. On touch the keys are for
     // a finger, and on a phone held upright they go under the readout, so the window is taller.
     size: touch ? { width: 440, height: 560 } : { width: 320, height: 304 },
+    // A phone on its side is too short for the window, but wide enough, filled, for the keys and the fields side by side.
+    opensFilled: ({ width, height }) =>
+      touch && width >= SIDE_BY_SIDE.width && height < SIDE_BY_SIDE.height,
     load: () => import('./music.ts'),
   }),
   story: defineWindow({

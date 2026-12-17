@@ -23,6 +23,8 @@ interface Description {
   /** The size it opens at, in pixels, made smaller where the screen is. */
   readonly size: Size;
   readonly openAtStart?: boolean;
+  /** Given the size of the desktop, whether it opens maximised there, as on a screen it has a layout for. */
+  readonly opensFilled?: (area: Size) => boolean;
 }
 
 /** One window. With `load` in place of `mount`, its code is fetched when it is first opened. */
