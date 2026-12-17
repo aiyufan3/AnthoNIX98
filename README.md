@@ -6,7 +6,7 @@
 
 [![check](https://github.com/rockaneroll/AnthoNIX98/actions/workflows/check.yml/badge.svg)](https://github.com/rockaneroll/AnthoNIX98/actions/workflows/check.yml) [![Live demo](https://img.shields.io/badge/demo-live-008080)](https://rockaneroll.github.io/AnthoNIX98/) [![Code: MIT](https://img.shields.io/badge/code-MIT-000080)](#licence)
 
-[![A Windows 98 style desktop with a terminal, the assistant and the music player open](docs/screenshot.png)](https://rockaneroll.github.io/AnthoNIX98/)
+[![AnthoNIX98, a Windows 98 desktop in your browser, with the music player and the assistant open](public/social-preview.png)](https://rockaneroll.github.io/AnthoNIX98/)
 
 <p align="center"><a href="https://rockaneroll.github.io/AnthoNIX98/"><img src="docs/phone.png" width="300" alt="The same desktop on a phone: the music window floats over the icons, with its own Minimise, Maximise and Close"></a></p>
 
@@ -180,7 +180,7 @@ npm ci
 npm run dev
 ```
 
-`npm run check` runs every check that CI runs. Run `npm run format` first, because it also looks at the layout of the code. `npm run pictures` takes the screenshot above and the picture for shared links again, from your own desktop. Publishing does the second by itself.
+`npm run check` runs every check that CI runs. Run `npm run format` first, because it also looks at the layout of the code. `npm run pictures` takes the pictures above again from your own desktop: the first is also the picture for shared links, and publishing takes that one by itself.
 
 ## FAQ
 

@@ -73,18 +73,7 @@ try {
   mkdirSync('docs', { recursive: true });
   mkdirSync('public', { recursive: true });
 
-  const readme = await desktop(1280, 760);
-  // The music window as it opens, clear of the others: nothing is loaded from YouTube until Play is pressed.
-  await open(readme, 'music', 806, 24);
-  if (await open(readme, 'terminal', 110, 40)) {
-    await readme.keyboard.type('dir programs');
-    await readme.keyboard.press('Enter');
-  }
-  // Over the empty corner of the terminal only.
-  if (await open(readme, 'assistant', 320, 270)) await ask(readme, 1);
-  await readme.mouse.move(1200, 700);
-  await save(readme, 'docs/screenshot.png');
-
+  // The picture for shared links is also the README's first picture.
   const card = await desktop(PICTURE.width, PICTURE.height);
   // The music window shows its readout, its keys and its fields above the note.
   await open(card, 'music', 300, 12);
