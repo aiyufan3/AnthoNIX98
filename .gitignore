@@ -7,6 +7,9 @@ dist/
 .env
 .env.*
 !.env.example
+# a local secret of the old proxy, if a copy still has one
+.dev.vars
+.dev.vars.*
 .claude/
 .kiro/settings/
 .vscode/

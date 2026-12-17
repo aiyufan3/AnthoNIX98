@@ -67,6 +67,10 @@ test('lint refuses innerHTML, and any way into the AI layer but its front door',
     'no-restricted-syntax',
   ]);
   expect(await rules(`await import('../ai/index.ts');\n`, 'src/apps/sample.ts')).toEqual([]);
+  for (const hidden of ['`../ai/facts.ts`', "'../ai/' + 'facts.ts'"])
+    expect(await rules(`await import(${hidden});\n`, 'src/apps/sample.ts'), hidden).toEqual([
+      'no-restricted-syntax',
+    ]);
   // Inside, the layer reads only the configuration and the archive, and never the page or the network.
   const inside = (code: string) => rules(code, 'src/ai/sample.ts');
   for (const from of ['../ui/element.ts', './../ui/element.ts', 'vite', './sub/a.ts'])

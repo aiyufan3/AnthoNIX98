@@ -10,6 +10,12 @@ const DYNAMIC_AI = {
   message: AI_DOOR.message,
 };
 
+/** A path that lint can read, so that the borders above hold for import() too. */
+const PLAIN_IMPORT = {
+  selector: "ImportExpression[source.type!='Literal']",
+  message: 'Write the path of import() as plain text, so that lint can see where it goes.',
+};
+
 /** The AI layer reads its own files, the configuration and the archive's types, and nothing else. */
 const AI_ALONE = [
   {
@@ -75,7 +81,7 @@ export default tseslint.config(
     rules: {
       'no-console': 'error',
       'no-restricted-imports': ['error', { patterns: [AI_DOOR] }],
-      'no-restricted-syntax': ['error', DYNAMIC_AI],
+      'no-restricted-syntax': ['error', DYNAMIC_AI, PLAIN_IMPORT],
       'no-restricted-properties': [
         'error',
         { property: 'innerHTML', message: 'Build elements and set textContent.' },
@@ -100,7 +106,7 @@ export default tseslint.config(
     files: ['windows/**/*.ts', CONFIGURATION],
     rules: {
       'no-restricted-imports': ['error', { patterns: [SRC_DOOR] }],
-      'no-restricted-syntax': ['error', DYNAMIC_SRC],
+      'no-restricted-syntax': ['error', DYNAMIC_SRC, PLAIN_IMPORT],
     },
   },
   {
@@ -110,6 +116,7 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         DYNAMIC_SRC,
+        PLAIN_IMPORT,
         {
           selector: `Property[key.name=${SECRET}], Property[key.value=${SECRET}]`,
           message: 'Keys and prompts never go in configuration: every visitor can read it.',
