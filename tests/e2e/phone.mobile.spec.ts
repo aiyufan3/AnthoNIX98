@@ -221,6 +221,35 @@ test('a drag, a long press or two fingers before a tap are not a double tap', as
   expect(await filled(), 'two taps').toBe(true);
 });
 
+test('right after two taps, a tap anywhere else counts, and the side button of a pen is no tap', async ({
+  page,
+}) => {
+  const about = frame(page, 'about');
+  const area = await box(page.locator('.area'));
+  const before = await box(about);
+  const at = await middle(page, 'about');
+  await page.touchscreen.tap(at.x, at.y);
+  await page.touchscreen.tap(at.x, at.y);
+  expect(await box(about)).toEqual(area);
+  await control(about, 'Restore').tap();
+  expect(await box(about)).toEqual(before);
+  await page.waitForTimeout(600);
+  await about.locator('.frame__title').evaluate((title) => {
+    for (let press = 0; press < 2; press++)
+      for (const type of ['pointerdown', 'pointerup'])
+        title.dispatchEvent(
+          new PointerEvent(type, {
+            pointerType: 'pen',
+            pointerId: 9,
+            button: 2,
+            isPrimary: true,
+            bubbles: true,
+          }),
+        );
+  });
+  expect(await box(about)).toEqual(before);
+});
+
 test('one tap opens an icon', async ({ page }) => {
   await control(frame(page, 'about'), 'Close').tap();
   await shortcut(page, 'about').tap();

@@ -14,23 +14,24 @@ const near = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) <= DOUBLE_
 /**
  * After the second tap the page has changed, but the browser still makes mouse presses, a click and perhaps a
  * double-click of that tap, which would land on whatever is under the finger now. They are dropped before anything
- * on the page hears them.
+ * on the page hears them. A press anywhere else, or a key, still counts.
  */
-function dropWhatTheTapMakes() {
+function dropWhatTheTapMakes(tap: Point) {
   const until = new AbortController();
-  const drop = (event: Event) => {
+  const drop = (event: MouseEvent) => {
+    if (!near(tap, { x: event.clientX, y: event.clientY })) return;
     event.preventDefault();
     event.stopImmediatePropagation();
   };
-  for (const type of ['mousedown', 'mouseup', 'click', 'dblclick'])
+  for (const type of ['mousedown', 'mouseup', 'click', 'dblclick'] as const)
     window.addEventListener(type, drop, { capture: true, signal: until.signal });
   setTimeout(() => until.abort(), DOUBLE_TAP_MS);
 }
 
 /**
- * Calls `run` for two quick taps in one place on `target`, by one finger or a pen and not on a button, which is what a
- * double-click is with a mouse. Not every touch screen makes a double-click of them. A drag, a long press or a second
- * finger is not a tap.
+ * Calls `run` for two quick taps in one place on `target`, by one finger or the tip of a pen and not on a button,
+ * which is what a double-click is with a mouse. Not every touch screen makes a double-click of them. A drag, a long
+ * press, a second finger or the side button of a pen is not a tap.
  */
 export function onDoubleTap(target: HTMLElement, run: () => void, signal: AbortSignal): void {
   let press: (Point & { id: number; at: number; moved: boolean }) | undefined;
@@ -46,7 +47,8 @@ export function onDoubleTap(target: HTMLElement, run: () => void, signal: AbortS
 
   listen('pointerdown', (event) => {
     const onButton = (event.target as Element).closest('button');
-    if (event.pointerType === 'mouse' || !event.isPrimary || onButton) return forget();
+    const tip = event.button === 0 && event.isPrimary;
+    if (event.pointerType === 'mouse' || !tip || onButton) return forget();
     const at = event.timeStamp;
     press = { id: event.pointerId, x: event.clientX, y: event.clientY, at, moved: false };
   });
@@ -62,7 +64,7 @@ export function onDoubleTap(target: HTMLElement, run: () => void, signal: AbortS
     if (moved || event.timeStamp - at > TAP_MS) return void (tap = undefined);
     if (tap && at - tap.at <= DOUBLE_TAP_MS && near(tap, { x, y })) {
       tap = undefined;
-      dropWhatTheTapMakes();
+      dropWhatTheTapMakes({ x, y });
       run();
     } else tap = { x, y, at: event.timeStamp };
   });
