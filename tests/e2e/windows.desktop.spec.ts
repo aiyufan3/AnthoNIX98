@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { box, control, frame } from './helpers.ts';
+import { music, openMusic } from './music-helpers.ts';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./?wake');
@@ -56,4 +57,13 @@ test('a double-click on the title bar maximises and restores', async ({ page }) 
   expect(await box(about)).toEqual(await box(page.locator('.area')));
   await about.locator('.frame__title').dblclick();
   expect(await box(about)).toEqual(before);
+});
+
+test('with a mouse, a short wide screen leaves the music window at its own size', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await openMusic(page);
+  expect((await box(music(page))).width).toBeLessThan(400);
+  await expect(control(music(page), 'Maximise')).toBeVisible();
 });

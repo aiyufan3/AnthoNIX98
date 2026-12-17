@@ -16,7 +16,8 @@ export interface Windows {
   order(): readonly string[];
   /** The front window that is not minimised, unless the desktop itself was pressed last. */
   active(): string | undefined;
-  open(id: string, size: Size): void;
+  /** A window that is not open yet opens at `size`, made to fit, or maximised when `filled`. */
+  open(id: string, size: Size, filled?: boolean): void;
   focus(id: string): void;
   /** Makes no window active, as when the desktop is pressed. */
   release(): void;
@@ -61,11 +62,11 @@ export function createWindows(area: Size): Windows {
       released = true;
       emit();
     },
-    open(id, size) {
+    open(id, size, filled = false) {
       if (!states.has(id)) {
         if (!states.size) opened = 0;
         const rect = place(size, area, opened++);
-        states.set(id, { id, rect, home: rect, minimised: false, maximised: false });
+        states.set(id, { id, rect, home: rect, minimised: false, maximised: filled });
       }
       focus(id);
     },

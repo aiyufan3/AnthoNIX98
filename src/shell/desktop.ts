@@ -56,7 +56,7 @@ export function createDesktop(
         })
         .catch(() => frame.body.append(el('p', { role: 'alert' }, 'This window could not load.')));
     }
-    windows.open(id, app.size);
+    windows.open(id, app.size, app.opensFilled?.(size()));
     focusWindow(id);
   };
 

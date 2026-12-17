@@ -89,3 +89,17 @@ test('pressing the desktop leaves no window active until one is used', () => {
   windows.focus('a');
   expect(windows.active()).toBe('a');
 });
+
+test('a window can open filling the area, and keeps a size that fits to restore to', () => {
+  const sideways = createWindows({ width: 844, height: 338 });
+  sideways.open('music', { width: 440, height: 560 }, true);
+  sideways.open('about', { width: 420, height: 360 });
+  expect(sideways.list()).toMatchObject([
+    { maximised: true, rect: { width: 440, height: 338 } },
+    { maximised: false, rect: { width: 420, height: 338 } },
+  ]);
+  // Opened again, it stays as it is.
+  sideways.toggleMaximised('music');
+  sideways.open('music', { width: 440, height: 560 }, true);
+  expect(sideways.list()[0]?.maximised).toBe(false);
+});
